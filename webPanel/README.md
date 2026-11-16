@@ -48,10 +48,26 @@ Antes de un PR: `pnpm typecheck && pnpm lint && pnpm test && pnpm build`.
 |---|---|
 | `VITE_SUPABASE_URL` | URL del proyecto. En local, `http://127.0.0.1:54321` |
 | `VITE_SUPABASE_ANON_KEY` | Clave **anon / publishable**. En local sale de `supabase status -o env` |
+| `VITE_GOOGLE_MAPS_API_KEY` | Opcional. Clave de navegador de la API de JavaScript de Google Maps. Sin ella el panel funciona y los mapas muestran «El mapa no está disponible: falta la clave de Google Maps» |
+| `VITE_GOOGLE_MAP_ID` | Opcional. Map ID de Google; por defecto `DEMO_MAP_ID` |
 
 **Jamás la `service_role` ni una clave `sb_secret_…`.** Todo lo que empieza por `VITE_` termina en el JavaScript que
 descarga el navegador. Si falta una variable, o si la clave es de servidor, la app muestra «Falta configurar» en lugar
 de arrancar. `.env.local` está ignorado por git.
+
+### Google Maps
+
+- **Tope de 300 cargas de mapa por día.** Cada `new google.maps.Map()` cuenta como una carga. Por eso cada vista crea una
+  sola instancia, los refrescos de datos solo actualizan los marcadores y no se montan mapas ocultos ni en listas. En
+  desarrollo, cada recarga completa de página con un mapa visible gasta una carga: evita dejar el servidor con
+  recarga en caliente sobre una vista de mapa durante horas.
+- **Map ID.** Los marcadores avanzados (`AdvancedMarkerElement`) exigen un `mapId`. Sin `VITE_GOOGLE_MAP_ID` se usa
+  `DEMO_MAP_ID`, válido para probar. Lo recomendable es crear un Map ID propio (Google Cloud Console, *Map Management*,
+  tipo JavaScript vectorial) para controlar el estilo y no depender del demo.
+- **Tema.** El mapa toma el tema claro u oscuro al crearse (`colorScheme` no se puede cambiar después); si cambias el
+  tema con el mapa abierto, se aplica al volver a abrir la vista, para no gastar otra carga.
+- **Clave.** Es una clave de navegador, pública por diseño: restríngela por referrer HTTP (el dominio de Vercel y
+  `localhost`) y a la API Maps JavaScript API.
 
 ## Datos de prueba en local
 
@@ -86,8 +102,17 @@ Es una SPA estática; `vercel.json` ya trae el rewrite a `index.html`, las cabec
 5. En el proyecto real, activa el MFA TOTP (*Authentication → Multi-Factor*) y traduce al español las plantillas de
    correo (*Authentication → Email Templates*): las de fábrica salen en inglés.
 
-La CSP permite `https://*.supabase.co` (API, Storage y Realtime) y `https://tiles.openfreemap.org` (estilo, teselas,
-sprites y tipografías del mapa). Si usas un dominio propio para Supabase, añádelo a `connect-src` e `img-src`.
+La CSP permite `https://*.supabase.co` (API, Storage y Realtime) y, para Google Maps JS, lo mínimo de su guía de CSP
+(modo con lista de orígenes; el modo con nonce no es viable en una SPA estática):
+
+- `script-src https://maps.googleapis.com`: el script de la API y sus módulos.
+- `connect-src https://maps.googleapis.com`: peticiones de la API (por ejemplo, teselas vectoriales y estilos).
+- `img-src https://*.googleapis.com https://maps.gstatic.com https://*.googleusercontent.com`: teselas (`mts*`, `khms*`),
+  iconos y logotipo, y atribuciones.
+- `style-src https://fonts.googleapis.com` y `font-src https://fonts.gstatic.com`: la fuente Roboto de los controles.
+- `worker-src blob:` ya estaba: el renderizado vectorial usa workers `blob:`.
+
+Se quitó `tiles.openfreemap.org`. Si usas un dominio propio para Supabase, añádelo a `connect-src` e `img-src`.
 `pnpm preview` añade automáticamente el origen de Supabase local a la CSP cuando no es `*.supabase.co`.
 
 ## Estructura
@@ -107,4 +132,4 @@ docs/capturas/ capturas de la verificación en navegador
 
 - La lista usa `listar_incidentes_panel`, que devuelve como máximo 500 filas. El detalle sale de esa misma lista (no hay
   una RPC de detalle por id), así que un incidente fuera de esas 500 no se puede abrir por enlace.
-- El mapa usa el estilo claro de OpenFreeMap también en el tema oscuro.
+- El mapa de Google no cambia de tema en caliente (ver «Google Maps» arriba).
