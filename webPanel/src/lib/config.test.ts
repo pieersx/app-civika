@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { leerConfiguracion } from './config'
+import { leerConfiguracion, leerConfiguracionMapa } from './config'
 
 // JWT de mentira (sin firma válida) solo para comprobar que se lee el campo `role`.
 function jwtConRol(role: string): string {
@@ -39,5 +39,25 @@ describe('leerConfiguracion', () => {
       expect(config.ok).toBe(false)
       expect(config.ok === false && config.motivo).toMatch(/service_role/)
     }
+  })
+})
+
+describe('leerConfiguracionMapa', () => {
+  it('sin clave el mapa queda no disponible, sin romper nada', () => {
+    expect(leerConfiguracionMapa({})).toEqual({ disponible: false, claveMaps: null, mapId: 'DEMO_MAP_ID' })
+    expect(leerConfiguracionMapa({ VITE_GOOGLE_MAPS_API_KEY: '   ' }).disponible).toBe(false)
+  })
+
+  it('con clave queda disponible y usa DEMO_MAP_ID por defecto', () => {
+    expect(leerConfiguracionMapa({ VITE_GOOGLE_MAPS_API_KEY: ' clave-de-prueba ' })).toEqual({
+      disponible: true,
+      claveMaps: 'clave-de-prueba',
+      mapId: 'DEMO_MAP_ID',
+    })
+  })
+
+  it('usa el Map ID propio si existe', () => {
+    const config = leerConfiguracionMapa({ VITE_GOOGLE_MAPS_API_KEY: 'k', VITE_GOOGLE_MAP_ID: ' abc123 ' })
+    expect(config.mapId).toBe('abc123')
   })
 })

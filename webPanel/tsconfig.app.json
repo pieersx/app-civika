@@ -5,7 +5,7 @@
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "module": "ESNext",
     "moduleResolution": "bundler",
-    "types": ["vite/client", "vitest/globals", "@testing-library/jest-dom"],
+    "types": ["vite/client", "google.maps", "vitest/globals", "@testing-library/jest-dom"],
     "jsx": "react-jsx",
     "strict": true,
     "noUnusedLocals": true,

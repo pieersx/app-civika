@@ -44,3 +44,25 @@ export function leerConfiguracion(entorno: Entorno): Configuracion {
 }
 
 export const configuracion: Configuracion = leerConfiguracion(import.meta.env)
+
+export type ConfiguracionMapa =
+  | { disponible: true; claveMaps: string; mapId: string }
+  | { disponible: false; claveMaps: null; mapId: string }
+
+type EntornoMapa = { VITE_GOOGLE_MAPS_API_KEY?: string; VITE_GOOGLE_MAP_ID?: string }
+
+/** Map ID de demostración de Google: sirve para `AdvancedMarkerElement`. Lo recomendable es crear uno propio en la consola. */
+export const MAP_ID_DEMO = 'DEMO_MAP_ID'
+
+/**
+ * La clave de Google Maps es opcional: sin ella el panel sigue funcionando y los
+ * mapas muestran un aviso. La clave de navegador es pública por diseño; se protege
+ * con restricción de referrer y de API en la consola de Google Cloud.
+ */
+export function leerConfiguracionMapa(entorno: EntornoMapa): ConfiguracionMapa {
+  const mapId = entorno.VITE_GOOGLE_MAP_ID?.trim() || MAP_ID_DEMO
+  const claveMaps = entorno.VITE_GOOGLE_MAPS_API_KEY?.trim() ?? ''
+  return claveMaps ? { disponible: true, claveMaps, mapId } : { disponible: false, claveMaps: null, mapId }
+}
+
+export const configuracionMapa: ConfiguracionMapa = leerConfiguracionMapa(import.meta.env)
