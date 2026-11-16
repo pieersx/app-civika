@@ -16,6 +16,7 @@ no subas la copia (todas están en `.gitignore`).
 |---|---|---|---|---|
 | App Android (local) | `local.properties.example` → `local.properties` | `supabase.url` | Supabase → Project Settings → API → *Project URL* | No |
 | | | `supabase.anonKey` | Supabase → Project Settings → API keys → *anon / publishable* | No (es pública por diseño) |
+| App Android (mapa) | `local.properties.example` → `local.properties` | `maps.apiKey` (o la variable de entorno `GOOGLE_MAPS_API_KEY`) | Google Cloud → APIs y servicios → Credenciales, con «Maps SDK for Android» habilitado (§4) | No va al repo; sí queda dentro del APK, por eso se restringe |
 | App Android (firma) | `androidApp/keystore.properties.example` → `androidApp/keystore.properties` | ruta, contraseñas y alias del keystore | Las generas tú (§4) | **Sí** |
 | App Android (push) | — | `androidApp/google-services.json` | Firebase → Configuración del proyecto → tu app Android | No se sube |
 | Panel web (local) | `webPanel/.env.example` → `webPanel/.env.local` | `VITE_SUPABASE_URL` | La misma *Project URL* | No |
@@ -27,6 +28,7 @@ no subas la copia (todas están en `.gitignore`).
 | | | `notificar_secret` | El mismo valor que `WEBHOOK_SECRET` | **Sí** |
 | GitHub Actions (secretos del repo) | Settings → Secrets and variables → Actions | `SUPABASE_URL`, `SUPABASE_ANON_KEY` | Para compilar el APK de release | No, pero van como secreto |
 | | | `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | El keystore del §4 | **Sí** |
+| | | `GOOGLE_MAPS_API_KEY` | La clave de Google Maps del §4 | Sí, como secreto |
 | | | `GOOGLE_SERVICES_JSON_BASE64` | `google-services.json` en base64 (opcional) | No se sube |
 | | | `SUPABASE_DEMO_URL`, `SUPABASE_DEMO_ANON_KEY` | Para la Action de keep-alive (ADR-14) | No |
 
@@ -114,6 +116,24 @@ Convertir un archivo a base64 para un secreto de GitHub:
   (`git tag v0.2.0 && git push origin v0.2.0`). El workflow `release.yml` publica el APK firmado como GitHub Release.
 - [ ] La versión sale de la etiqueta: `v0.2.0` da `versionName` 0.2.0 y `versionCode` 2000 (mayor × 1.000.000 + menor × 1.000 + parche).
   Solo se admite `vMAYOR.MENOR.PARCHE`, sin sufijos como `-rc1`; `release.yml` rechaza otras etiquetas y no publica un APK sin firmar.
+
+### Clave de Google Maps (ADR-22)
+
+- [ ] En Google Cloud, crear o elegir un proyecto, **activar la facturación** (el SDK de Maps para Android es gratis e
+  ilimitado según la lista de precios oficial, pero Google exige una cuenta de facturación activa) y habilitar
+  *Maps SDK for Android* en *APIs y servicios → Biblioteca*.
+- [ ] *Credenciales → Crear credenciales → Clave de API*. Restringirla a **Aplicaciones Android**: paquete
+  `pe.civika.app` y la huella SHA-1 de cada keystore que firme la app (la de debug y la de release; añade una entrada
+  por huella). Y limitar la clave a la API *Maps SDK for Android*.
+- [ ] Huella del keystore de release: `keytool -list -v -keystore civika-release.jks -alias civika`. La de debug:
+  `keytool -list -v -keystore %USERPROFILE%\.android\debug.keystore -alias androiddebugkey -storepass android`.
+- [ ] En tu máquina: `maps.apiKey=<clave>` en `local.properties`, o la variable `GOOGLE_MAPS_API_KEY`. En GitHub: el
+  secreto `GOOGLE_MAPS_API_KEY` (lo usa `release.yml`). `ci.yml` compila sin clave, a propósito.
+- [ ] Sin clave la app compila y arranca; las pantallas de mapa avisan «El mapa no está disponible: falta la clave de
+  Google Maps». Un release sin clave imprime un aviso al compilar.
+- [ ] Si el mapa sale gris con la clave puesta, casi siempre es la huella SHA-1 o el paquete mal escritos en la restricción,
+  o la facturación sin activar (el `logcat` lo dice con la etiqueta `Google Android Maps SDK`).
+- [ ] La clave es la de *Maps SDK for Android*: no la reutilices para otras APIs ni la pegues en el panel web.
 
 ## 5. Secretos y respaldos
 

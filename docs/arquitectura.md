@@ -37,7 +37,7 @@ flowchart LR
   panel -->|HTTPS / JSON| supa
   supa -->|push| fcm[Firebase Cloud Messaging]
   fcm --> app
-  app -->|teselas| tiles[OpenFreeMap<br/>datos OSM]
+  app -->|mapa| tiles[Google Maps<br/>SDK para Android]
   app -->|dirección aproximada| nomi[Nominatim]
   datos[Datos abiertos y OSM:<br/>polígonos de las zonas] -. carga inicial .-> supa
 ```
@@ -61,7 +61,7 @@ flowchart TB
     ui[UI Compose + ViewModels] --> repo
     room[(Room: caché y cola)]
     wm[WorkManager: sincronización]
-    dev[CameraX, MapLibre, FCM, ML Kit]
+    dev[CameraX, Google Maps, FCM, ML Kit]
     cola[ReporteRepository con cola local] -->|implementa| repo
     ui --> dev
     ui --> cola
@@ -506,7 +506,7 @@ app-civika/
 │     │     (cada una con Screen.kt, ViewModel.kt y UiState.kt)
 │     ├─ local/                  Room: cola de reportes pendientes y caché
 │     ├─ sync/                   ReporteSyncWorker (WorkManager)
-│     ├─ device/                 CameraX, ubicación, MapLibre, FCM, ML Kit
+│     ├─ device/                 CameraX, ubicación, Google Maps, FCM, ML Kit
 │     └─ di/                     módulos de Koin de Android
 ├─ webPanel/                     Panel de la entidad y la moderación (React + Vite + TypeScript)
 │  └─ src/                       sesión con MFA, incidentes, moderación e indicadores
@@ -518,7 +518,7 @@ Reglas:
   qué transición de estado está permitida, la fórmula de prioridad o la validación de una descripción.
 - Los ViewModels viven en cada app, porque las pantallas son distintas, y solo hablan con las interfaces de `shared/data`.
 - Cada repositorio tiene una implementación `Fake…` en `shared`, para avanzar sin backend y para los tests.
-- Room, CameraX, MapLibre, WorkManager, FCM y ML Kit son solo de Android y no entran en `shared`.
+- Room, CameraX, Google Maps, WorkManager, FCM y ML Kit son solo de Android y no entran en `shared`.
 - El tema visual del panel reutiliza los mismos tokens de `docs/diseno/direccion-visual.md`, como variables CSS.
 - El panel no importa `shared`: lo que debe coincidir entre la app y el panel (transiciones, prioridad, permisos) lo
   decide el servidor en las RPC, y el panel solo lo refleja en la interfaz.
@@ -613,6 +613,8 @@ reemplace; no se borra la anterior.
   reglas de `security definer` de la sección 7.
 
 ### ADR-3. Mapa con MapLibre y teselas de OpenFreeMap
+- **Estado:** el mapa de la app Android fue **reemplazado por el ADR-22** (Google Maps). Sigue vigente la parte de
+  Nominatim, y el panel web conserva MapLibre GL JS (ADR-17).
 - **Contexto:** la política de uso de `tile.openstreetmap.org` no permite que lo use una app con tráfico real, y
   Google Maps exige una API key de pago.
 - **Decisión:** MapLibre Native para Android, con teselas vectoriales de OpenFreeMap (gratis y sin API key). Para la
@@ -799,6 +801,20 @@ reemplace; no se borra la anterior.
   desde la primera y puede actuar antes.
 - **Consecuencias:** un reporte ofensivo con menos de 3 denuncias sigue visible hasta que moderación lo revise; lo
   mitiga que la cola de denuncias no espera al umbral.
+
+### ADR-22. Mapas con Google Maps (Maps SDK para Android)
+- **Estado:** reemplaza al ADR-3 en la app Android.
+- **Contexto:** decisión del dueño del proyecto: la app usa Google Maps en vez de MapLibre con teselas de OpenFreeMap.
+- **Decisión:** `maps-compose` y `maps-compose-utils` (agrupación con `Clustering`) sobre `play-services-maps`. Los
+  marcadores siguen siendo señal de forma + color + ícono por familia de estado, dibujados como `BitmapDescriptor` con
+  caché. El tema oscuro usa un estilo JSON (`res/raw/mapa_oscuro.json`). La clave llega por `maps.apiKey`
+  (`local.properties`) o `GOOGLE_MAPS_API_KEY` y se inyecta en el manifiesto; sin clave la app no se cae y las pantallas
+  de mapa muestran «El mapa no está disponible: falta la clave de Google Maps».
+- **Consecuencias:** el proyecto de Google Cloud necesita la facturación activa (aunque el SDK de Maps para Android
+  es gratis e ilimitado según la lista de precios oficial). La clave se restringe por nombre de paquete
+  (`pe.civika.app`) y huella SHA-1 de cada keystore (debug y release). La clave va dentro del APK, así que la restricción
+  es la defensa. La atribución la dibuja Google, por lo que se quitó la de OpenFreeMap. Se elimina el motor nativo de
+  MapLibre y, con él, el filtro de arquitecturas del release. La geocodificación inversa sigue con Nominatim (ADR-3).
 
 ## 13. Cambios respecto a los entregables
 

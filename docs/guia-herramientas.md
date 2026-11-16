@@ -23,7 +23,7 @@ no Claude Code.
 
 | Herramienta | Para qué en Cívika | Quién la usa más |
 |---|---|---|
-| **context7** (MCP) | Documentación vigente de KMP, Compose Multiplatform, Koin, supabase-kt, MapLibre, CameraX, Room y ML Kit | Todos |
+| **context7** (MCP) | Documentación vigente de KMP, Compose Multiplatform, Koin, supabase-kt, Google Maps (Maps Compose), CameraX, Room y ML Kit | Todos |
 | `supabase-postgres-best-practices` (skill) | Reglas de Supabase/Postgres para esquema, RLS, índices y RPC; se carga antes de tocar SQL | Pieers |
 | `supabase` (skill) | CLI, Auth, Storage, Edge Functions y diagnóstico; su auditoría Snyk está en riesgo medio, revisar antes de aplicar | Pieers y Alex |
 | `brainstorming` + `writing-plans` (skills) | Convertir un issue en un plan con pasos y pruebas | Todos |
@@ -114,7 +114,7 @@ sacan con `adb exec-out screencap -p > captura.png`.
 3. `systematic-debugging` si el worker no se dispara.
 
 **Keyla: mapa (issue #4)**
-1. «Usa context7 para MapLibre Native Android: cargar el estilo de OpenFreeMap y agrupar marcadores (clustering)».
+1. «Usa context7 para Maps Compose: agrupar marcadores con `Clustering` y aplicar un estilo JSON oscuro».
 2. Marcadores con forma de señal desde el repositorio fake → prueba de UI.
 3. `/code-review` → PR.
 
