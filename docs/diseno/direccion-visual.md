@@ -3,9 +3,10 @@
 Este documento es la fuente de verdad del diseño. El tema de Compose (`ui/theme`) y el panel web toman sus valores de aquí.
 Si algo cambia, se actualiza primero este documento y después el código.
 
-- **Mockup clicable:** [Cívika — Mockup MVP](https://claude.ai/artifact/M3L43Rf8e9fwZMN8wuCZSL). Tiene 18 pantallas: 12 de la
-  app en tema claro, 3 en tema oscuro y 3 del panel web. Es privado: hay que compartirlo desde «Compartir» para que el
-  grupo pueda abrirlo.
+- **Mockup clicable:** [Cívika — Mockup MVP](https://claude.ai/artifact/M3L43Rf8e9fwZMN8wuCZSL). Tiene 4 páginas: **App móvil** (24
+  pantallas, 3 de ellas en tema oscuro), **Panel web** (5), **Sistema de diseño** (3 láminas: color y tipografía,
+  estados y componentes, accesibilidad y medidas) y **Trazabilidad** (matriz de los requerimientos del resumen
+  ejecutivo contra las pantallas). Es privado: hay que compartirlo desde «Compartir» para que el grupo pueda abrirlo.
 - **Issue:** #2
 
 ## Idea
