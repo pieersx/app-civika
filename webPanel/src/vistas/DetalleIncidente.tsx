@@ -1,4 +1,3 @@
-import 'maplibre-gl/dist/maplibre-gl.css'
 import { ArrowLeft, Copy, Eye, EyeOff, Flag, ImageOff, MapPin, MessageSquare, Send, ThumbsUp } from 'lucide-react'
 import { useMemo, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'

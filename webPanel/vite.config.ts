@@ -38,7 +38,7 @@ export default defineConfig(({ mode }) => {
     plugins: [react(), tailwindcss()],
     server: { port: 5173, strictPort: true },
     preview: { port: 4173, strictPort: true, headers: cabecerasDePrueba(env.VITE_SUPABASE_URL) },
-    // MapLibre (~1 MB) va en su propio fragmento y solo se descarga al abrir un mapa.
+    // El cargador de Google Maps y el agrupador van en fragmentos aparte, solo se descargan al abrir un mapa.
     build: { sourcemap: false, target: 'es2022', chunkSizeWarningLimit: 1200 },
     test: {
       globals: true,
