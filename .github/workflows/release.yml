@@ -3,6 +3,7 @@ name: Release Android
 # Compila el APK firmado y lo publica como GitHub Release cuando se sube una etiqueta `v0.MINOR.PATCH`.
 # Secretos del repo que necesita (Settings → Secrets and variables → Actions; ver docs/despliegue.md §4):
 #   SUPABASE_URL, SUPABASE_ANON_KEY            clave anon/publishable del proyecto de producción (nunca service_role)
+#   GOOGLE_MAPS_API_KEY                        clave del SDK de Maps, restringida por paquete + SHA-1 (ADR-22)
 #   ANDROID_KEYSTORE_BASE64                    el .jks en base64
 #   ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
 #   GOOGLE_SERVICES_JSON_BASE64                google-services.json en base64 (opcional: sin él no hay push)
@@ -66,6 +67,7 @@ jobs:
           ETIQUETA: ${{ github.ref_name }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
           ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/civika-release.jks
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
