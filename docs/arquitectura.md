@@ -613,8 +613,8 @@ reemplace; no se borra la anterior.
   reglas de `security definer` de la sección 7.
 
 ### ADR-3. Mapa con MapLibre y teselas de OpenFreeMap
-- **Estado:** el mapa de la app Android fue **reemplazado por el ADR-22** (Google Maps). Sigue vigente la parte de
-  Nominatim, y el panel web conserva MapLibre GL JS (ADR-17).
+- **Estado:** el mapa de la app Android y el del panel web fueron **reemplazados por el ADR-22** (Google Maps). Sigue
+  vigente la parte de Nominatim.
 - **Contexto:** la política de uso de `tile.openstreetmap.org` no permite que lo use una app con tráfico real, y
   Google Maps exige una API key de pago.
 - **Decisión:** MapLibre Native para Android, con teselas vectoriales de OpenFreeMap (gratis y sin API key). Para la
@@ -756,7 +756,7 @@ reemplace; no se borra la anterior.
   `.wasm` pesa varios MB para un panel de tablas y formularios. El panel lo usa personal de una entidad en un
   navegador de escritorio: necesita tablas densas, teclado y accesibilidad de serie.
 - **Decisión:** el panel es una SPA en React + Vite + TypeScript, con Tailwind CSS (tokens de
-  `direccion-visual.md` como variables), TanStack Query, `supabase-js` y MapLibre GL JS. Reemplaza la parte del panel
+  `direccion-visual.md` como variables), TanStack Query, `supabase-js` y MapLibre GL JS (el mapa pasó a Google Maps con el ADR-22). Reemplaza la parte del panel
   del ADR-9. `shared` deja de compilar a Wasm.
 - **Consecuencias:** el repo ya no es 100 % Kotlin: la app Android (el entregable del curso) sí lo es, y el panel es
   una herramienta de apoyo en la tecnología habitual de la web. **Si el docente exige que todo sea Kotlin, hay que
@@ -802,19 +802,24 @@ reemplace; no se borra la anterior.
 - **Consecuencias:** un reporte ofensivo con menos de 3 denuncias sigue visible hasta que moderación lo revise; lo
   mitiga que la cola de denuncias no espera al umbral.
 
-### ADR-22. Mapas con Google Maps (Maps SDK para Android)
-- **Estado:** reemplaza al ADR-3 en la app Android.
+### ADR-22. Mapas con Google Maps (app Android y panel web)
+- **Estado:** reemplaza al ADR-3 en la app Android y en el panel web.
 - **Contexto:** decisión del dueño del proyecto: la app usa Google Maps en vez de MapLibre con teselas de OpenFreeMap.
 - **Decisión:** `maps-compose` y `maps-compose-utils` (agrupación con `Clustering`) sobre `play-services-maps`. Los
   marcadores siguen siendo señal de forma + color + ícono por familia de estado, dibujados como `BitmapDescriptor` con
   caché. El tema oscuro usa un estilo JSON (`res/raw/mapa_oscuro.json`). La clave llega por `maps.apiKey`
   (`local.properties`) o `GOOGLE_MAPS_API_KEY` y se inyecta en el manifiesto; sin clave la app no se cae y las pantallas
-  de mapa muestran «El mapa no está disponible: falta la clave de Google Maps».
+  de mapa muestran «El mapa no está disponible: falta la clave de Google Maps». El panel usa la API de JavaScript
+  (`@googlemaps/js-api-loader`) con `@googlemaps/markerclusterer`, una sola instancia de mapa por vista y la clave
+  `VITE_GOOGLE_MAPS_API_KEY`, restringida por sitio web (`civika-panel.vercel.app` y `localhost:5173`).
 - **Consecuencias:** el proyecto de Google Cloud necesita la facturación activa (aunque el SDK de Maps para Android
   es gratis e ilimitado según la lista de precios oficial). La clave se restringe por nombre de paquete
   (`pe.civika.app`) y huella SHA-1 de cada keystore (debug y release). La clave va dentro del APK, así que la restricción
   es la defensa. La atribución la dibuja Google, por lo que se quitó la de OpenFreeMap. Se elimina el motor nativo de
-  MapLibre y, con él, el filtro de arquitecturas del release. La geocodificación inversa sigue con Nominatim (ADR-3).
+  MapLibre y, con él, el filtro de arquitecturas del release. La geocodificación inversa sigue con Nominatim (ADR-3). **Costo:** el proyecto «Google Maps API» es el único con
+  facturación. La API de JavaScript tiene 10.000 cargas gratis al mes y se limitó a 300 por día (cada `Map` cuenta como
+  una carga) para no superar ese tope; el SDK de Android es gratis e ilimitado. Las vistas previas de Vercel no
+  muestran el mapa, porque Google no admite un comodín a mitad del dominio.
 
 ## 13. Cambios respecto a los entregables
 
