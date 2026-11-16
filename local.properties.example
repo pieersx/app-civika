@@ -8,3 +8,8 @@
 # Si quedan vacías, la app arranca en modo demostración con datos de ejemplo.
 supabase.url=
 supabase.anonKey=
+
+# Google Maps (SDK de Maps para Android): clave restringida a pe.civika.app + huella SHA-1 (ver docs/despliegue.md).
+# También puede venir de la variable de entorno GOOGLE_MAPS_API_KEY. Si queda vacía, la app compila y las pantallas
+# de mapa muestran «El mapa no está disponible: falta la clave de Google Maps».
+maps.apiKey=

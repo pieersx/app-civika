@@ -1,119 +1,155 @@
 package pe.civika.app.feature.mapa
 
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
+import android.content.Context
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Density
-import org.maplibre.android.style.expressions.Expression
-import org.maplibre.android.style.layers.CircleLayer
-import org.maplibre.android.style.layers.PropertyFactory
-import org.maplibre.android.style.layers.SymbolLayer
-import org.maplibre.android.style.sources.GeoJsonOptions
-import org.maplibre.android.style.sources.GeoJsonSource
-import org.maplibre.android.maps.Style
-import org.maplibre.geojson.Feature
-import org.maplibre.geojson.FeatureCollection
-import org.maplibre.geojson.Point
+import com.google.android.gms.maps.GoogleMap
+import com.google.android.gms.maps.model.BitmapDescriptor
+import com.google.android.gms.maps.model.BitmapDescriptorFactory
+import com.google.android.gms.maps.model.LatLng
+import com.google.android.gms.maps.model.MarkerOptions
+import com.google.maps.android.clustering.Cluster
+import com.google.maps.android.clustering.ClusterItem
+import com.google.maps.android.clustering.ClusterManager
+import com.google.maps.android.clustering.view.DefaultClusterRenderer
+import com.google.maps.android.compose.GoogleMapComposable
+import com.google.maps.android.compose.MapEffect
+import com.google.maps.android.compose.MapsComposeExperimentalApi
+import com.google.maps.android.compose.Marker
+import com.google.maps.android.compose.clustering.Clustering
+import com.google.maps.android.compose.clustering.rememberClusterManager
+import com.google.maps.android.compose.rememberUpdatedMarkerState
 import pe.civika.app.ui.theme.CivikaColores
 import pe.civika.shared.domain.Coordenada
 import pe.civika.shared.domain.Familia
 import pe.civika.shared.domain.Incidente
 
-/** Fuentes y capas de MapLibre para pintar incidentes: marcadores con forma de señal y agrupación de puntos. */
-object CapasIncidentes {
-    const val FUENTE = "incidentes"
-    const val CAPA_MARCADORES = "marcadores"
-    const val CAPA_GRUPOS = "grupos"
-    const val CAPA_CONTEO = "grupos-conteo"
-    const val FUENTE_YO = "yo"
-    const val CAPA_YO = "yo-punto"
+private val CENTRO = Offset(0.5f, 0.5f)
 
-    fun instalar(estilo: Style, colores: CivikaColores, densidad: Density, agrupar: Boolean) {
-        Familia.entries.forEach { familia ->
-            CATEGORIAS_CON_ICONO.forEach { categoria ->
-                estilo.addImage(idDeMarcador(familia, categoria), crearMarcador(familia, categoria, colores, densidad))
-            }
+/** Un incidente con ubicación, listo para agruparse en el mapa. */
+class ItemIncidente(
+    val id: String,
+    override val position: LatLng,
+    val familia: Familia,
+    val categoria: String,
+) : ClusterItem {
+    override val title: String? = null
+    override val snippet: String? = null
+    override val zIndex: Float? = null
+}
+
+fun Incidente.comoItem(): ItemIncidente? {
+    val lat = latitud ?: return null
+    val lon = longitud ?: return null
+    return ItemIncidente(id, LatLng(lat, lon), estado.familia, categoriaDeMarcador(categoria.serviceCode))
+}
+
+/**
+ * Los `BitmapDescriptor` de los marcadores, dibujados una sola vez por combinación (familia, categoría), por tamaño
+ * de grupo y para el punto «yo». Se crea con el tema y la densidad vigentes; si cambian, se crea otro. Solo se usa
+ * dentro del mapa, cuando el SDK de Maps ya está inicializado.
+ */
+class CacheMarcadores(private val colores: CivikaColores, private val densidad: Density) {
+    private val marcadores = HashMap<Pair<Familia, String>, BitmapDescriptor>()
+    private val grupos = HashMap<Int, BitmapDescriptor>()
+    private val yo: BitmapDescriptor by lazy { BitmapDescriptorFactory.fromBitmap(crearPuntoYo(colores, densidad)) }
+
+    fun marcador(familia: Familia, categoria: String): BitmapDescriptor =
+        marcadores.getOrPut(familia to categoria) {
+            BitmapDescriptorFactory.fromBitmap(crearMarcador(familia, categoria, colores, densidad))
         }
 
-        val opciones = GeoJsonOptions().apply {
-            // Con cientos de puntos (500 en la prueba de carga) se agrupan hasta acercarse bastante.
-            if (agrupar) withCluster(true).withClusterMaxZoom(16).withClusterRadius(50)
-        }
-        estilo.addSource(GeoJsonSource(FUENTE, FeatureCollection.fromFeatures(emptyList<Feature>()), opciones))
+    fun grupo(cantidad: Int): BitmapDescriptor =
+        grupos.getOrPut(cantidad) { BitmapDescriptorFactory.fromBitmap(crearGrupo(cantidad, colores, densidad)) }
 
-        val colorGrupo = colores.verdeAndino.toArgb()
-        val colorTextoGrupo = if (colores.esOscuro) Color(0xFF0F2A1D).toArgb() else Color.White.toArgb()
-        if (agrupar) {
-            estilo.addLayer(
-                CircleLayer(CAPA_GRUPOS, FUENTE)
-                    .withFilter(Expression.has("point_count"))
-                    .withProperties(
-                        PropertyFactory.circleColor(colorGrupo),
-                        PropertyFactory.circleRadius(
-                            Expression.step(
-                                Expression.get("point_count"),
-                                Expression.literal(18),
-                                Expression.stop(10, 22),
-                                Expression.stop(50, 28),
-                            ),
-                        ),
-                        PropertyFactory.circleStrokeColor(colorTextoGrupo),
-                        PropertyFactory.circleStrokeWidth(2f),
-                    ),
-            )
-            estilo.addLayer(
-                SymbolLayer(CAPA_CONTEO, FUENTE)
-                    .withFilter(Expression.has("point_count"))
-                    .withProperties(
-                        PropertyFactory.textField(Expression.get("point_count_abbreviated")),
-                        PropertyFactory.textFont(arrayOf("Noto Sans Bold")),
-                        PropertyFactory.textSize(14f),
-                        PropertyFactory.textColor(colorTextoGrupo),
-                        PropertyFactory.textAllowOverlap(true),
-                        PropertyFactory.textIgnorePlacement(true),
-                    ),
-            )
-        }
-        estilo.addLayer(
-            SymbolLayer(CAPA_MARCADORES, FUENTE)
-                .withFilter(Expression.not(Expression.has("point_count")))
-                .withProperties(
-                    PropertyFactory.iconImage(
-                        Expression.concat(Expression.literal("m-"), Expression.get("familia"), Expression.literal("-"), Expression.get("cat")),
-                    ),
-                    PropertyFactory.iconAllowOverlap(true),
-                    PropertyFactory.iconIgnorePlacement(true),
-                ),
-        )
+    fun yo(): BitmapDescriptor = yo
+}
 
-        // Punto de «mi ubicación».
-        estilo.addSource(GeoJsonSource(FUENTE_YO, FeatureCollection.fromFeatures(emptyList<Feature>())))
-        estilo.addLayer(
-            CircleLayer(CAPA_YO, FUENTE_YO).withProperties(
-                PropertyFactory.circleColor(colores.verdeAndino.toArgb()),
-                PropertyFactory.circleRadius(8f),
-                PropertyFactory.circleStrokeColor(Color.White.toArgb()),
-                PropertyFactory.circleStrokeWidth(3f),
-            ),
-        )
+@Composable
+fun rememberCacheMarcadores(colores: CivikaColores, densidad: Density): CacheMarcadores =
+    remember(colores, densidad) { CacheMarcadores(colores, densidad) }
+
+/** Dibuja el marcador de cada incidente y los grupos con su conteo. */
+private class RenderizadorIncidentes(
+    contexto: Context,
+    mapa: GoogleMap,
+    manager: ClusterManager<ItemIncidente>,
+    private val cache: CacheMarcadores,
+) : DefaultClusterRenderer<ItemIncidente>(contexto, mapa, manager) {
+
+    // Se agrupan desde 2 puntos cercanos (el valor por defecto de la biblioteca es 4).
+    override fun shouldRenderAsCluster(cluster: Cluster<ItemIncidente>): Boolean = cluster.size >= 2
+
+    override fun onBeforeClusterItemRendered(item: ItemIncidente, markerOptions: MarkerOptions) {
+        markerOptions.icon(cache.marcador(item.familia, item.categoria)).anchor(CENTRO.x, CENTRO.y)
     }
 
-    fun mostrar(estilo: Style, incidentes: List<Incidente>) {
-        val caracteristicas = incidentes.mapNotNull { incidente ->
-            val lat = incidente.latitud ?: return@mapNotNull null
-            val lon = incidente.longitud ?: return@mapNotNull null
-            Feature.fromGeometry(Point.fromLngLat(lon, lat)).apply {
-                addStringProperty("id", incidente.id)
-                addStringProperty("familia", incidente.estado.familia.name)
-                addStringProperty("cat", categoriaDeMarcador(incidente.categoria.serviceCode))
-            }
-        }
-        estilo.getSourceAs<GeoJsonSource>(FUENTE)?.setGeoJson(FeatureCollection.fromFeatures(caracteristicas))
+    override fun onBeforeClusterRendered(cluster: Cluster<ItemIncidente>, markerOptions: MarkerOptions) {
+        markerOptions.icon(cache.grupo(cluster.size)).anchor(CENTRO.x, CENTRO.y)
     }
+}
 
-    fun mostrarYo(estilo: Style, ubicacion: Coordenada?) {
-        val caracteristicas = ubicacion
-            ?.let { listOf(Feature.fromGeometry(Point.fromLngLat(it.longitud, it.latitud))) }
-            .orEmpty()
-        estilo.getSourceAs<GeoJsonSource>(FUENTE_YO)?.setGeoJson(FeatureCollection.fromFeatures(caracteristicas))
+/**
+ * Incidentes agrupados con `Clustering` de maps-compose-utils. Con cientos de puntos (500 en la prueba de carga) se
+ * agrupan hasta acercarse bastante. Tocar un marcador avisa con [onIncidenteTocado]; tocar un grupo, con [onGrupoTocado].
+ */
+@OptIn(MapsComposeExperimentalApi::class)
+@Composable
+@GoogleMapComposable
+fun CapaIncidentes(
+    incidentes: List<Incidente>,
+    cache: CacheMarcadores,
+    onIncidenteTocado: (String) -> Unit,
+    onGrupoTocado: (LatLng) -> Unit,
+) {
+    val contexto = LocalContext.current
+    val items = remember(incidentes) { incidentes.mapNotNull { it.comoItem() } }
+    val alTocarIncidente = rememberUpdatedState(onIncidenteTocado)
+    val alTocarGrupo = rememberUpdatedState(onGrupoTocado)
+    val manager = rememberClusterManager<ItemIncidente>()
+
+    // Un renderizador nuevo cuando cambia el cache (tema o densidad distintos).
+    MapEffect(manager, cache) { mapa ->
+        manager?.renderer = RenderizadorIncidentes(contexto, mapa, manager, cache)
     }
+    SideEffect {
+        manager?.setOnClusterItemClickListener { item ->
+            alTocarIncidente.value(item.id)
+            true
+        }
+        manager?.setOnClusterClickListener { grupo ->
+            alTocarGrupo.value(grupo.position)
+            true
+        }
+    }
+    if (manager != null) Clustering(items = items, clusterManager = manager)
+}
+
+/** Un solo marcador, sin agrupar (mapa pequeño del detalle). */
+@Composable
+@GoogleMapComposable
+fun MarcadorIncidente(incidente: Incidente, cache: CacheMarcadores) {
+    val item = incidente.comoItem() ?: return
+    Marker(
+        state = rememberUpdatedMarkerState(item.position),
+        icon = cache.marcador(item.familia, item.categoria),
+        anchor = CENTRO,
+    )
+}
+
+/** El punto de «mi ubicación». */
+@Composable
+@GoogleMapComposable
+fun MarcadorYo(ubicacion: Coordenada, cache: CacheMarcadores) {
+    Marker(
+        state = rememberUpdatedMarkerState(ubicacion.aLatLng()),
+        icon = cache.yo(),
+        anchor = CENTRO,
+        zIndex = 2f,
+    )
 }

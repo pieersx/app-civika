@@ -1,150 +1,130 @@
 package pe.civika.app.feature.mapa
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Map
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.platform.LocalLifecycleOwner
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import org.maplibre.android.camera.CameraPosition
-import org.maplibre.android.geometry.LatLng
-import org.maplibre.android.maps.MapLibreMap
-import org.maplibre.android.maps.MapView
-import org.maplibre.android.maps.Style
+import com.google.android.gms.maps.model.CameraPosition
+import com.google.android.gms.maps.model.LatLng
+import com.google.android.gms.maps.model.MapStyleOptions
+import com.google.maps.android.compose.CameraPositionState
+import com.google.maps.android.compose.GoogleMap
+import com.google.maps.android.compose.GoogleMapComposable
+import com.google.maps.android.compose.MapProperties
+import com.google.maps.android.compose.MapUiSettings
+import com.google.maps.android.compose.rememberCameraPositionState
+import pe.civika.app.BuildConfig
 import pe.civika.app.R
 import pe.civika.app.ui.theme.CivikaTheme
 import pe.civika.shared.domain.Coordenada
 
-/** Estilos vectoriales de OpenFreeMap (ADR-3): gratis y sin API key. */
-object EstiloMapa {
-    const val CLARO = "https://tiles.openfreemap.org/styles/liberty"
-    const val OSCURO = "https://tiles.openfreemap.org/styles/dark"
-}
+fun Coordenada.aLatLng() = LatLng(latitud, longitud)
+
+/** La zona piloto es un campus: no hace falta alejarse hasta ver la ciudad entera ni acercarse más que a una cuadra. */
+private const val ZOOM_MINIMO = 10f
+private const val ZOOM_MAXIMO = 20f
 
 /**
- * MapLibre Native dentro de Compose. Maneja el ciclo de vida del `MapView`, cambia el estilo con el tema y avisa
- * cuando el estilo está listo para añadirle fuentes y capas. Cada vez que el estilo se recarga (por ejemplo al
- * cambiar de claro a oscuro) se vuelve a llamar a [onEstiloListo], porque un estilo nuevo no trae las capas anteriores.
+ * Google Maps (ADR-22) dentro de Compose. Sigue el tema de la app (JSON oscuro en `res/raw/mapa_oscuro.json`), apaga
+ * la rotación, la inclinación y los controles propios (la app trae su botón «mi ubicación») y deja los gestos de
+ * desplazar y acercar según [gestos]. El contenido (marcadores, grupos) se pasa en [contenido].
+ *
+ * Sin clave de Google Maps no se crea el mapa: se muestra [MapaNoDisponible] y la app no se cae.
  */
 @Composable
 fun MapaBase(
     centro: Coordenada,
-    zoom: Double,
+    zoom: Float,
     modifier: Modifier = Modifier,
     gestos: Boolean = true,
     descripcion: String? = null,
-    onMapaListo: (MapLibreMap) -> Unit = {},
-    onEstiloListo: (MapLibreMap, Style) -> Unit = { _, _ -> },
+    camara: CameraPositionState = rememberCameraPositionState {
+        position = CameraPosition.fromLatLngZoom(centro.aLatLng(), zoom)
+    },
+    contenido: @Composable @GoogleMapComposable () -> Unit = {},
 ) {
+    if (!BuildConfig.MAPS_API_KEY_CONFIGURADA) {
+        MapaNoDisponible(modifier, descripcion)
+        return
+    }
     val contexto = LocalContext.current
-    val ciclo = LocalLifecycleOwner.current.lifecycle
     val oscuro = CivikaTheme.colores.esOscuro
-    val vista = remember { MapView(contexto) }
-    var mapa by remember { mutableStateOf<MapLibreMap?>(null) }
-    val alMapaListo by rememberUpdatedState(onMapaListo)
-    val alEstiloListo by rememberUpdatedState(onEstiloListo)
-
-    DisposableEffect(ciclo, vista) {
-        var destruido = false
-        val observador = LifecycleEventObserver { _, evento ->
-            when (evento) {
-                Lifecycle.Event.ON_CREATE -> vista.onCreate(null)
-                Lifecycle.Event.ON_START -> vista.onStart()
-                Lifecycle.Event.ON_RESUME -> vista.onResume()
-                Lifecycle.Event.ON_PAUSE -> vista.onPause()
-                Lifecycle.Event.ON_STOP -> vista.onStop()
-                Lifecycle.Event.ON_DESTROY -> {
-                    destruido = true
-                    vista.onDestroy()
-                }
-                else -> Unit
-            }
-        }
-        ciclo.addObserver(observador)
-        onDispose {
-            ciclo.removeObserver(observador)
-            // La pantalla se fue pero la Activity sigue viva: hay que cerrar el mapa a mano.
-            if (!destruido) {
-                vista.onPause()
-                vista.onStop()
-                vista.onDestroy()
-            }
-        }
-    }
-
-    LaunchedEffect(vista) {
-        vista.getMapAsync { m ->
-            m.uiSettings.isLogoEnabled = false
-            // La atribución va siempre visible como texto de Compose, no escondida detrás de un botón (i).
-            m.uiSettings.isAttributionEnabled = false
-            m.uiSettings.isRotateGesturesEnabled = false
-            m.uiSettings.isTiltGesturesEnabled = false
-            m.uiSettings.isCompassEnabled = false
-            m.cameraPosition = CameraPosition.Builder().target(LatLng(centro.latitud, centro.longitud)).zoom(zoom).build()
-            mapa = m
-            alMapaListo(m)
-        }
-    }
-
-    LaunchedEffect(mapa, gestos) {
-        mapa?.uiSettings?.apply {
-            isScrollGesturesEnabled = gestos
-            isZoomGesturesEnabled = gestos
-            isDoubleTapGesturesEnabled = gestos
-            isQuickZoomGesturesEnabled = gestos
-        }
-    }
-
-    LaunchedEffect(mapa, oscuro) {
-        val m = mapa ?: return@LaunchedEffect
-        m.setStyle(Style.Builder().fromUri(if (oscuro) EstiloMapa.OSCURO else EstiloMapa.CLARO)) { estilo ->
-            alEstiloListo(m, estilo)
-        }
-    }
-
-    Box(modifier) {
-        AndroidView(
-            factory = { vista },
-            modifier = Modifier
-                .fillMaxSize()
-                .semantics { if (descripcion != null) contentDescription = descripcion },
+    val propiedades = remember(oscuro) {
+        MapProperties(
+            mapStyleOptions = if (oscuro) MapStyleOptions.loadRawResourceStyle(contexto, R.raw.mapa_oscuro) else null,
+            minZoomPreference = ZOOM_MINIMO,
+            maxZoomPreference = ZOOM_MAXIMO,
         )
-        AtribucionMapa(Modifier.align(Alignment.BottomStart).padding(8.dp))
     }
+    val ajustes = remember(gestos) {
+        MapUiSettings(
+            compassEnabled = false,
+            indoorLevelPickerEnabled = false,
+            mapToolbarEnabled = false,
+            myLocationButtonEnabled = false,
+            rotationGesturesEnabled = false,
+            tiltGesturesEnabled = false,
+            zoomControlsEnabled = false,
+            scrollGesturesEnabled = gestos,
+            zoomGesturesEnabled = gestos,
+        )
+    }
+    GoogleMap(
+        modifier = modifier,
+        cameraPositionState = camara,
+        contentDescription = descripcion,
+        properties = propiedades,
+        uiSettings = ajustes,
+        // El tema oscuro va por el JSON de estilo; el esquema de color de Google solo aplica a mapas con Map ID.
+        mapColorScheme = null,
+        content = contenido,
+    )
 }
 
-/** Atribución que piden OpenFreeMap y OpenMapTiles (ADR-3). Siempre visible sobre el mapa. */
+/** Aviso que reemplaza al mapa cuando la app se compiló sin clave de Google Maps. */
 @Composable
-fun AtribucionMapa(modifier: Modifier = Modifier) {
-    Surface(
-        modifier = modifier,
-        shape = MaterialTheme.shapes.extraSmall,
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
+fun MapaNoDisponible(modifier: Modifier = Modifier, descripcion: String? = null) {
+    Column(
+        modifier
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .semantics { if (descripcion != null) contentDescription = descripcion }
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
     ) {
+        Icon(
+            Icons.Rounded.Map,
+            contentDescription = null,
+            modifier = Modifier.size(32.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         Text(
-            text = stringResource(R.string.mapa_atribucion),
-            style = MaterialTheme.typography.labelSmall,
+            stringResource(R.string.mapa_no_disponible),
+            style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+            textAlign = TextAlign.Center,
+        )
+        Text(
+            stringResource(R.string.mapa_no_disponible_ayuda),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
         )
     }
 }

@@ -34,7 +34,7 @@
     <string name="politica_p3_titulo">Fotos</string>
     <string name="politica_p3">Antes de enviarlas, la app vuelve a codificar cada foto y borra sus metadatos, incluida la ubicación de la cámara. Se guardan en un espacio privado y solo se leen con enlaces que vencen a los 10 minutos.</string>
     <string name="politica_p4_titulo">Servicios externos</string>
-    <string name="politica_p4">Para obtener la dirección aproximada, la ubicación de cada reporte confirmado se envía a Nominatim (OpenStreetMap). El mapa usa teselas de OpenFreeMap con datos de OpenStreetMap.</string>
+    <string name="politica_p4">Para obtener la dirección aproximada, la ubicación de cada reporte confirmado se envía a Nominatim (OpenStreetMap). El mapa lo dibuja Google Maps, que recibe la zona que estás viendo y datos técnicos de tu teléfono según su propia política de privacidad.</string>
     <string name="politica_p5_titulo">Tus derechos</string>
     <string name="politica_p5">Puedes cambiar tu nombre y eliminar tu cuenta cuando quieras desde Perfil, según la Ley 29733. Al eliminarla, tus datos personales se borran; los reportes y apoyos se conservan sin tu identidad porque forman parte de incidentes públicos.</string>
     <string name="politica_p6_titulo">Cívika no es un canal de emergencias</string>

@@ -3,7 +3,7 @@
 App Android del ciudadano, en Kotlin con Jetpack Compose y Material 3.
 
 - Usa el dominio y los repositorios de `shared/`. Aquí van las pantallas, los ViewModels y lo que depende del
-  dispositivo: Room, CameraX, MapLibre, WorkManager, FCM y ubicación.
+  dispositivo: Room, CameraX, Google Maps, WorkManager, FCM y ubicación.
 - DI con Koin. Versión mínima: Android 8.0, API 26 (RNF-06). Solo español.
 - Estructura y reglas: [docs/arquitectura.md](../docs/arquitectura.md#8-estructura-de-módulos-kotlin-multiplatform).
 
@@ -12,6 +12,7 @@ App Android del ciudadano, en Kotlin con Jetpack Compose y Material 3.
 | Qué | Dónde | Sin él |
 |---|---|---|
 | URL y clave **anon** de Supabase | `local.properties` (`supabase.url`, `supabase.anonKey`) o variables `SUPABASE_URL` y `SUPABASE_ANON_KEY` (la variable gana) | La app arranca en **modo demostración** con datos de ejemplo y un aviso discreto |
+| Clave de **Google Maps** (SDK de Maps para Android) | `local.properties` (`maps.apiKey`) o variable `GOOGLE_MAPS_API_KEY` (la variable gana). Se inyecta en el manifiesto; cómo crearla y restringirla: [docs/despliegue.md](../docs/despliegue.md#4-apk-de-release) | La app compila y no se cae: las pantallas de mapa muestran «El mapa no está disponible: falta la clave de Google Maps» y queda la lista de incidentes |
 | Firebase (push) | `androidApp/google-services.json` | El plugin de Google Services no se aplica; la bandeja de avisos funciona igual |
 | Firma del release | `androidApp/keystore.properties` o `ANDROID_KEYSTORE_FILE`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | El release se genera **sin firmar** |
 

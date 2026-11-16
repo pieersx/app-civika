@@ -20,6 +20,8 @@ if (file("google-services.json").exists()) {
 apply(from = rootProject.file("gradle/supabase-config.gradle.kts"))
 val supabaseUrl = extra["supabaseUrl"] as String
 val supabaseAnonKey = extra["supabaseAnonKey"] as String
+// Clave de Google Maps (vacía si falta: la app no se cae, solo avisa que el mapa no está disponible).
+val mapsApiKey = extra["mapsApiKey"] as String
 
 // Firma del release: keystore.properties (ignorado por git) o variables de entorno. Sin datos, queda sin firmar.
 val propiedadesFirma = Properties().apply {
@@ -67,6 +69,9 @@ android {
 
         buildConfigField("String", "SUPABASE_URL", comoLiteral(supabaseUrl))
         buildConfigField("String", "SUPABASE_ANON_KEY", comoLiteral(supabaseAnonKey))
+        // Solo un indicador: la clave en sí va al manifiesto, no al código.
+        buildConfigField("boolean", "MAPS_API_KEY_CONFIGURADA", mapsApiKey.isNotBlank().toString())
+        manifestPlaceholders["MAPS_API_KEY"] = mapsApiKey
     }
 
     signingConfigs {
@@ -95,9 +100,6 @@ android {
             manifestPlaceholders["usesCleartextTraffic"] = "false"
             isMinifyEnabled = true
             isShrinkResources = true
-            // MapLibre trae su motor nativo para cada arquitectura (casi 30 MB de más). Los celulares reales son
-            // arm64 o armeabi-v7a; el emulador x86_64 usa el APK debug, que conserva todas.
-            ndk { abiFilters += setOf("arm64-v8a", "armeabi-v7a") }
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.findByName("release")
         }
@@ -139,7 +141,11 @@ ksp {
 val comprobarConfiguracionRelease = tasks.register("comprobarConfiguracionRelease") {
     val url = supabaseUrl
     val clave = supabaseAnonKey
+    val claveMapas = mapsApiKey
     doLast {
+        if (claveMapas.isBlank()) {
+            logger.warn("AVISO: sin GOOGLE_MAPS_API_KEY ni maps.apiKey; este release mostrará «El mapa no está disponible».")
+        }
         if (url.isBlank() || clave.isBlank()) {
             throw GradleException(
                 "Falta la configuración de Supabase para el release. Define supabase.url y supabase.anonKey en " +
@@ -188,7 +194,9 @@ dependencies {
     implementation(libs.androidx.camera.lifecycle)
     implementation(libs.androidx.camera.view)
     implementation(libs.androidx.exifinterface)
-    implementation(libs.maplibre.android)
+    implementation(libs.maps.compose)
+    implementation(libs.maps.compose.utils)
+    implementation(libs.play.services.maps)
     implementation(libs.play.services.location)
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)

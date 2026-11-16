@@ -26,7 +26,8 @@ kotlinx-coroutines = "1.11.0"
 kotlinx-serialization = "1.11.0"
 supabase = "3.8.0"
 ktor = "3.5.1"
-maplibre = "13.7.1"
+maps-compose = "9.0.1"
+play-services-maps = "20.1.0"
 coil = "3.6.3"
 play-services-location = "21.4.0"
 firebase-bom = "35.2.0"
@@ -71,8 +72,10 @@ supabase-storage = { module = "io.github.jan-tennert.supabase:storage-kt" }
 ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
 ktor-client-okhttp = { module = "io.ktor:ktor-client-okhttp", version.ref = "ktor" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
-# Mapa, imágenes, ubicación y notificaciones (solo Android)
-maplibre-android = { module = "org.maplibre.gl:android-sdk", version.ref = "maplibre" }
+# Mapa (Google Maps, ADR-22), imágenes, ubicación y notificaciones (solo Android)
+maps-compose = { module = "com.google.maps.android:maps-compose", version.ref = "maps-compose" }
+maps-compose-utils = { module = "com.google.maps.android:maps-compose-utils", version.ref = "maps-compose" }
+play-services-maps = { module = "com.google.android.gms:play-services-maps", version.ref = "play-services-maps" }
 coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
 coil-network-okhttp = { module = "io.coil-kt.coil3:coil-network-okhttp", version.ref = "coil" }
 play-services-location = { module = "com.google.android.gms:play-services-location", version.ref = "play-services-location" }

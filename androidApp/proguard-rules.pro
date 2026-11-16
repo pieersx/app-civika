@@ -27,11 +27,6 @@
 -dontwarn org.conscrypt.**
 -dontwarn org.openjsse.**
 
-# --- MapLibre Native: código JNI y estilos por reflexión --------------------------------------------------------
--keep class org.maplibre.android.** { *; }
--keep class org.maplibre.geojson.** { *; }
--dontwarn org.maplibre.android.**
-
 # --- Koin: resuelve por reflexión de Kotlin ---------------------------------------------------------------------
 -keepclassmembers class * extends androidx.lifecycle.ViewModel { <init>(...); }
 -keep class pe.civika.app.sync.ReporteSyncWorker { <init>(...); }

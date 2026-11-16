@@ -53,7 +53,8 @@ import coil3.compose.AsyncImage
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import pe.civika.app.R
-import pe.civika.app.feature.mapa.CapasIncidentes
+import pe.civika.app.feature.mapa.MarcadorIncidente
+import pe.civika.app.feature.mapa.rememberCacheMarcadores
 import pe.civika.app.feature.mapa.MapaBase
 import pe.civika.app.ui.components.BarraSuperior
 import pe.civika.app.ui.components.BotonPrincipal
@@ -320,17 +321,16 @@ private fun Mini(detalle: DetalleIncidente) {
     Box(
         Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(180.dp).clip(MaterialTheme.shapes.medium),
     ) {
+        val cache = rememberCacheMarcadores(colores, densidad)
         MapaBase(
             centro = Coordenada(lat, lon),
-            zoom = 16.0,
+            zoom = 16f,
             modifier = Modifier.fillMaxSize(),
             gestos = false,
             descripcion = stringResource(R.string.detalle_mapa_cd),
-            onEstiloListo = { _, estilo ->
-                CapasIncidentes.instalar(estilo, colores, densidad, agrupar = false)
-                CapasIncidentes.mostrar(estilo, listOf(i))
-            },
-        )
+        ) {
+            MarcadorIncidente(i, cache)
+        }
     }
 }
 

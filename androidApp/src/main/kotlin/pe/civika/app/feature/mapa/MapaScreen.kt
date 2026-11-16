@@ -2,7 +2,6 @@ package pe.civika.app.feature.mapa
 
 import android.Manifest
 import android.content.pm.PackageManager
-import android.graphics.RectF
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -41,7 +40,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,11 +53,10 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
+import com.google.android.gms.maps.CameraUpdateFactory
+import com.google.android.gms.maps.model.CameraPosition
+import com.google.maps.android.compose.rememberCameraPositionState
 import org.koin.compose.viewmodel.koinViewModel
-import org.maplibre.android.camera.CameraUpdateFactory
-import org.maplibre.android.geometry.LatLng
-import org.maplibre.android.maps.MapLibreMap
-import org.maplibre.android.maps.Style
 import pe.civika.app.R
 import pe.civika.app.device.UbicacionProvider
 import pe.civika.app.ui.components.BotonPrincipal
@@ -281,46 +278,30 @@ fun MapaIncidentes(
 ) {
     val colores = CivikaTheme.colores
     val densidad = LocalDensity.current
-    var estilo by remember { mutableStateOf<Style?>(null) }
-    var mapa by remember { mutableStateOf<MapLibreMap?>(null) }
-    val alTocar by rememberUpdatedState(onIncidenteTocado)
+    val camara = rememberCameraPositionState {
+        position = CameraPosition.fromLatLngZoom(ZonaPiloto.centro.aLatLng(), 15f)
+    }
+    val cache = rememberCacheMarcadores(colores, densidad)
+    val alcance = rememberCoroutineScope()
 
     MapaBase(
         centro = ZonaPiloto.centro,
-        zoom = 14.5,
+        zoom = 15f,
         modifier = modifier,
         descripcion = stringResource(R.string.mapa_descripcion),
-        onMapaListo = { m ->
-            mapa = m
-            m.addOnMapClickListener { puntoTocado ->
-                // El área de toque es de 48 dp aunque el marcador mida menos (RNF-07).
-                val centro = m.projection.toScreenLocation(puntoTocado)
-                val radio = 24f * densidad.density
-                val zona = RectF(centro.x - radio, centro.y - radio, centro.x + radio, centro.y + radio)
-                val marcador = m.queryRenderedFeatures(zona, CapasIncidentes.CAPA_MARCADORES).firstOrNull()
-                val id = marcador?.getStringProperty("id")
-                when {
-                    id != null -> {
-                        alTocar(id)
-                        true
-                    }
-                    m.queryRenderedFeatures(zona, CapasIncidentes.CAPA_GRUPOS).isNotEmpty() -> {
-                        m.animateCamera(CameraUpdateFactory.newLatLngZoom(puntoTocado, m.cameraPosition.zoom + 2.0))
-                        true
-                    }
-                    else -> false
-                }
-            }
-        },
-        onEstiloListo = { _, nuevo ->
-            CapasIncidentes.instalar(nuevo, colores, densidad, agrupar = true)
-            estilo = nuevo
-        },
-    )
-    LaunchedEffect(estilo, incidentes) { estilo?.let { CapasIncidentes.mostrar(it, incidentes) } }
-    LaunchedEffect(estilo, miUbicacion) { estilo?.let { CapasIncidentes.mostrarYo(it, miUbicacion) } }
-    LaunchedEffect(mapa, centrar) {
-        val m = mapa ?: return@LaunchedEffect
-        centrar?.let { m.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(it.punto.latitud, it.punto.longitud), 16.0)) }
+        camara = camara,
+    ) {
+        CapaIncidentes(
+            incidentes = incidentes,
+            cache = cache,
+            onIncidenteTocado = onIncidenteTocado,
+            onGrupoTocado = { punto ->
+                alcance.launch { camara.animate(CameraUpdateFactory.newLatLngZoom(punto, camara.position.zoom + 2f)) }
+            },
+        )
+        miUbicacion?.let { MarcadorYo(it, cache) }
+    }
+    LaunchedEffect(centrar) {
+        centrar?.let { camara.animate(CameraUpdateFactory.newLatLngZoom(it.punto.aLatLng(), 16f)) }
     }
 }

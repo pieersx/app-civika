@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mapa_atribucion">OpenFreeMap © OpenMapTiles · Datos de OpenStreetMap</string>
+    <string name="mapa_no_disponible">El mapa no está disponible: falta la clave de Google Maps</string>
+    <string name="mapa_no_disponible_ayuda">Puedes seguir usando la lista de incidentes. Quien compila la app debe configurar maps.apiKey o GOOGLE_MAPS_API_KEY.</string>
     <string name="mapa_descripcion">Mapa de incidentes de la zona piloto. Para una alternativa sin mapa, usa «Ver como lista».</string>
     <string name="mapa_ver_lista">Ver como lista</string>
     <string name="mapa_ver_mapa">Ver mapa</string>

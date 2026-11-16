@@ -8,7 +8,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.startKoin
-import org.maplibre.android.MapLibre
 import pe.civika.app.device.Notificador
 import pe.civika.app.device.RegistroDispositivo
 import pe.civika.app.di.appModule
@@ -23,7 +22,6 @@ class CivikaApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        MapLibre.getInstance(this)
         Notificador.crearCanal(this)
 
         // Sin URL y clave `anon` (local.properties o variables de entorno) arranca en modo demostración.

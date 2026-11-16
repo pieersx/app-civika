@@ -61,6 +61,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -76,15 +77,18 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
+import com.google.android.gms.maps.CameraUpdateFactory
+import com.google.android.gms.maps.model.CameraPosition
+import com.google.android.gms.maps.model.LatLng
+import com.google.maps.android.compose.rememberCameraPositionState
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
-import org.maplibre.android.camera.CameraUpdateFactory
-import org.maplibre.android.geometry.LatLng
-import org.maplibre.android.maps.MapLibreMap
 import pe.civika.app.R
 import pe.civika.app.device.AjustesApp
 import pe.civika.app.feature.mapa.MapaBase
+import pe.civika.app.feature.mapa.aLatLng
 import pe.civika.app.ui.components.BarraSuperior
 import pe.civika.app.ui.components.BotonPrincipal
 import pe.civika.app.ui.components.BotonSecundario
@@ -303,10 +307,12 @@ private fun tienePermisoDeUbicacion(contexto: android.content.Context) =
 @Composable
 private fun PasoUbicacion(estado: ReporteUiState, viewModel: ReporteViewModel) {
     val contexto = LocalContext.current
-    var mapa by remember { mutableStateOf<MapLibreMap?>(null) }
     var usandoGps by remember { mutableStateOf(false) }
     var permisoNegado by remember { mutableStateOf(false) }
     val centro = remember { viewModel.centroInicial() }
+    val camara = rememberCameraPositionState {
+        position = CameraPosition.fromLatLngZoom(centro.aLatLng(), 17f)
+    }
 
     val pedirPermiso = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { resultado ->
         if (resultado.values.any { it }) {
@@ -337,11 +343,16 @@ private fun PasoUbicacion(estado: ReporteUiState, viewModel: ReporteViewModel) {
     }
     // Cuando llega la posición del GPS, el mapa se mueve hasta ella.
     LaunchedEffect(estado.buscandoUbicacion) {
-        val m = mapa ?: return@LaunchedEffect
         if (!estado.buscandoUbicacion && usandoGps && estado.latitud != null && estado.longitud != null) {
-            m.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(estado.latitud, estado.longitud), 17.0))
             usandoGps = false
+            camara.animate(CameraUpdateFactory.newLatLngZoom(LatLng(estado.latitud, estado.longitud), 17f))
         }
+    }
+    // El centro del mapa es el punto: se actualiza cada vez que el mapa deja de moverse (y una vez al empezar).
+    LaunchedEffect(camara) {
+        snapshotFlow { camara.isMoving to camara.position.target }
+            .filter { (moviendose, _) -> !moviendose }
+            .collect { (_, objetivo) -> viewModel.moverPunto(objetivo.latitude, objetivo.longitude) }
     }
 
     PasoMarco(
@@ -365,15 +376,10 @@ private fun PasoUbicacion(estado: ReporteUiState, viewModel: ReporteViewModel) {
         ) {
             MapaBase(
                 centro = centro,
-                zoom = 17.0,
+                zoom = 17f,
                 modifier = Modifier.fillMaxSize(),
                 descripcion = stringResource(R.string.ubicacion_mapa_cd),
-                onMapaListo = { m ->
-                    mapa = m
-                    // El centro del mapa es el punto: se actualiza cada vez que el mapa deja de moverse.
-                    m.addOnCameraIdleListener { m.cameraPosition.target?.let { viewModel.moverPunto(it.latitude, it.longitude) } }
-                    m.cameraPosition.target?.let { viewModel.moverPunto(it.latitude, it.longitude) }
-                },
+                camara = camara,
             )
             Icon(
                 Icons.Rounded.Place,

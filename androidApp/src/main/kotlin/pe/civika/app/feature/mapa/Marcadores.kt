@@ -3,6 +3,8 @@ package pe.civika.app.feature.mapa
 import android.graphics.Bitmap
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
@@ -26,13 +28,23 @@ val CATEGORIAS_CON_ICONO = listOf("vial", "residuos", "accesibilidad")
 
 fun categoriaDeMarcador(serviceCode: String): String = if (serviceCode in CATEGORIAS_CON_ICONO) serviceCode else "vial"
 
-fun idDeMarcador(familia: Familia, categoria: String) = "m-${familia.name}-$categoria"
+/** Lado en dp de la burbuja de un grupo de marcadores, según cuántos agrupa (antes 36, 44 o 56 dp de diámetro). */
+fun ladoGrupoDp(cantidad: Int): Float = when {
+    cantidad < 10 -> 40f
+    cantidad < 50 -> 48f
+    else -> 56f
+}
+
+/** Texto del grupo: el número tal cual, o «1,2k» a partir de mil para que quepa en la burbuja. */
+fun textoGrupo(cantidad: Int): String =
+    if (cantidad < 1000) cantidad.toString() else "${cantidad / 1000}k"
 
 /**
  * Marcador del mapa: la señal de la familia de estado (triángulo, rombo, círculo o cuadrado) con el ícono de la
- * categoría dentro. Se dibuja como bitmap para añadirlo al estilo de MapLibre como imagen.
+ * categoría dentro. Se dibuja como bitmap para convertirlo en `BitmapDescriptor` de Google Maps. El lado por defecto
+ * es de 48 dp: el área de toque de un marcador es su imagen (RNF-07).
  */
-fun crearMarcador(familia: Familia, categoria: String, colores: CivikaColores, densidad: Density, ladoDp: Float = 44f): Bitmap {
+fun crearMarcador(familia: Familia, categoria: String, colores: CivikaColores, densidad: Density, ladoDp: Float = 48f): Bitmap {
     val lado = (ladoDp * densidad.density).toInt().coerceAtLeast(1)
     val imagen = ImageBitmap(lado, lado)
     val lienzo = Canvas(imagen)
@@ -73,4 +85,42 @@ private fun ImageVector.trazos(): List<Path> {
     }
     visitar(root)
     return trazos
+}
+
+/** Burbuja de un grupo de marcadores: círculo verde andino con el conteo dentro (el número es el texto del grupo). */
+fun crearGrupo(cantidad: Int, colores: CivikaColores, densidad: Density): Bitmap {
+    val lado = (ladoGrupoDp(cantidad) * densidad.density).toInt().coerceAtLeast(1)
+    val bitmap = Bitmap.createBitmap(lado, lado, Bitmap.Config.ARGB_8888)
+    val lienzo = android.graphics.Canvas(bitmap)
+    val colorTexto = if (colores.esOscuro) Color(0xFF0F2A1D) else Color.White
+    val grosor = 2f * densidad.density
+    val relleno = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = colores.verdeAndino.toArgb() }
+    val borde = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        color = colorTexto.toArgb()
+        style = android.graphics.Paint.Style.STROKE
+        strokeWidth = grosor
+    }
+    val radio = lado / 2f
+    lienzo.drawCircle(radio, radio, radio - grosor, relleno)
+    lienzo.drawCircle(radio, radio, radio - grosor, borde)
+    val texto = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        color = colorTexto.toArgb()
+        textAlign = android.graphics.Paint.Align.CENTER
+        typeface = android.graphics.Typeface.DEFAULT_BOLD
+        textSize = 14f * densidad.density
+    }
+    lienzo.drawText(textoGrupo(cantidad), radio, radio - (texto.ascent() + texto.descent()) / 2f, texto)
+    return bitmap
+}
+
+/** Punto de «mi ubicación»: círculo verde andino con borde blanco. */
+fun crearPuntoYo(colores: CivikaColores, densidad: Density): Bitmap {
+    val lado = (24f * densidad.density).toInt().coerceAtLeast(1)
+    val bitmap = Bitmap.createBitmap(lado, lado, Bitmap.Config.ARGB_8888)
+    val lienzo = android.graphics.Canvas(bitmap)
+    val borde = 3f * densidad.density
+    val radio = lado / 2f
+    lienzo.drawCircle(radio, radio, radio, android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = Color.White.toArgb() })
+    lienzo.drawCircle(radio, radio, radio - borde, android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = colores.verdeAndino.toArgb() })
+    return bitmap
 }
