@@ -1,6 +1,6 @@
 <svg viewBox="0 0 760 440" xmlns="http://www.w3.org/2000/svg" font-family="Times New Roman, serif" font-size="12" role="img" aria-labelledby="t d">
   <title id="t">Arquitectura de Cívika (v2, Kotlin Multiplatform)</title>
-  <desc id="d">Cliente Kotlin Multiplatform con los módulos shared, androidApp y webPanel; backend Supabase con PostgREST, Auth, funciones RPC, PostgreSQL con PostGIS, Storage y una Edge Function; servicios externos OpenFreeMap, Nominatim, polígonos de zonas y Firebase Cloud Messaging.</desc>
+  <desc id="d">Clientes: la app Android en Kotlin Multiplatform, con los módulos shared y androidApp, y el panel web webPanel en React y TypeScript, que habla directo con Supabase; backend Supabase con PostgREST, Auth, funciones RPC, PostgreSQL con PostGIS, Storage y una Edge Function; servicios externos Google Maps, Nominatim, polígonos de zonas y Firebase Cloud Messaging.</desc>
   <rect width="100%" height="100%" fill="#fff"/>
   <defs>
     <marker id="ar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#222"/></marker>
@@ -8,7 +8,7 @@
 
   <!-- grupos -->
   <rect x="5" y="25" width="250" height="405" rx="6" fill="#f3f6fb" stroke="#333"/>
-  <text x="130" y="45" text-anchor="middle" font-weight="bold" font-size="13">Cliente Kotlin Multiplatform</text>
+  <text x="130" y="45" text-anchor="middle" font-weight="bold" font-size="13">Clientes</text>
   <rect x="300" y="25" width="200" height="405" rx="6" fill="#f4f8f1" stroke="#333"/>
   <text x="400" y="45" text-anchor="middle" font-weight="bold" font-size="13">Backend (Supabase)</text>
   <rect x="545" y="25" width="210" height="405" rx="6" fill="#fbf6ee" stroke="#333"/>
@@ -28,10 +28,10 @@
     <text x="130" y="152">Datos: repositorios y</text><text x="130" y="167">supabase-kt sobre Ktor</text>
     <text x="130" y="235" font-weight="bold">androidApp (Jetpack Compose)</text>
     <text x="130" y="257">ViewModels · Room · WorkManager</text>
-    <text x="130" y="276">CameraX · MapLibre · FCM</text>
-    <text x="130" y="295">ML Kit (sugerencia de categoría)</text>
-    <text x="130" y="360" font-weight="bold">webPanel (Compose Web)</text>
-    <text x="130" y="380">Kotlin/Wasm · ViewModels</text>
+    <text x="130" y="276">CameraX · Google Maps · FCM</text>
+    <text x="130" y="295">ML Kit (sugerencia) · Glance (widget)</text>
+    <text x="130" y="360" font-weight="bold">webPanel (React + TypeScript)</text>
+    <text x="130" y="380">Vite · TanStack Query · supabase-js</text>
     <text x="130" y="399">Entidad y moderación</text>
   </g>
 
@@ -65,7 +65,7 @@
     <rect x="557" y="316" width="186" height="44" rx="4"/>
   </g>
   <g text-anchor="middle" fill="#000">
-    <text x="650" y="78">Teselas OpenFreeMap</text><text x="650" y="93" font-size="10.5">(datos OSM, uso desde la app)</text>
+    <text x="650" y="78">Google Maps</text><text x="650" y="93" font-size="10.5">(mapa de la app y del panel)</text>
     <text x="650" y="130">Nominatim</text><text x="650" y="145" font-size="10.5">(dirección aproximada, desde la app)</text>
     <text x="650" y="237">Polígonos de las zonas</text><text x="650" y="253" font-size="10.5">(OSM, carga inicial)</text>
     <text x="650" y="335">Firebase Cloud</text><text x="650" y="351">Messaging (push)</text>
@@ -74,7 +74,7 @@
   <!-- flechas -->
   <g stroke="#222" stroke-width="1.4" fill="none" marker-end="url(#ar)">
     <path d="M130,215 L130,184"/>
-    <path d="M242,378 L249,378 L249,155 L232,155"/>
+    <path d="M242,378 L298,378"/>
     <path d="M257,110 L298,110"/>
     <path d="M298,134 L259,134"/>
     <path d="M488,338 L555,338" stroke-dasharray="4 3"/>
@@ -82,6 +82,7 @@
   </g>
   <text x="277" y="103" text-anchor="middle" font-size="10">HTTPS/JSON</text>
   <text x="278" y="148" text-anchor="middle" font-size="10">respuesta</text>
+  <text x="277" y="371" text-anchor="middle" font-size="10">HTTPS/JSON</text>
   <text x="521" y="331" text-anchor="middle" font-size="10">push</text>
   <text x="522" y="233" text-anchor="middle" font-size="10">seed</text>
 </svg>
