@@ -52,6 +52,8 @@ class AuthConRed(private val real: AuthRepository, private val red: RedSimulada)
 
     override suspend fun recuperarContrasena(correo: String) = red.exigir { real.recuperarContrasena(correo) }
 
+    override suspend fun reenviarConfirmacion(correo: String) = red.exigir { real.reenviarConfirmacion(correo) }
+
     override suspend fun actualizarNombre(nombre: String) = red.exigir { real.actualizarNombre(nombre) }
 
     override suspend fun eliminarCuenta() = red.exigir { real.eliminarCuenta() }

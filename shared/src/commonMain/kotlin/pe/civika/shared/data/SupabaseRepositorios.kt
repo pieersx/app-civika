@@ -1,6 +1,7 @@
 package pe.civika.shared.data
 
 import io.github.jan.supabase.SupabaseClient
+import io.github.jan.supabase.auth.OtpType
 import io.github.jan.supabase.auth.SignOutScope
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.providers.builtin.Email
@@ -99,6 +100,10 @@ class SupabaseAuthRepository(
 
     override suspend fun recuperarContrasena(correo: String) = traduciendoErrores {
         cliente.auth.resetPasswordForEmail(correo.trim())
+    }
+
+    override suspend fun reenviarConfirmacion(correo: String) = traduciendoErrores {
+        cliente.auth.resendEmail(OtpType.Email.SIGNUP, correo.trim())
     }
 
     override suspend fun cerrarSesion() {

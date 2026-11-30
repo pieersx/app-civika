@@ -34,6 +34,9 @@ interface AuthRepository {
 
     suspend fun recuperarContrasena(correo: String)
 
+    /** Vuelve a enviar el enlace de confirmación de una cuenta recién creada («Revisa tu correo»). */
+    suspend fun reenviarConfirmacion(correo: String)
+
     suspend fun cerrarSesion()
 
     suspend fun actualizarNombre(nombre: String)

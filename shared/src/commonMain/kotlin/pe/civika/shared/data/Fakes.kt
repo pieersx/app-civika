@@ -144,6 +144,14 @@ class FakeAuthRepository(
         delay(demoraMs)
     }
 
+    /** Los correos a los que se reenvió el enlace de confirmación, para las pruebas. */
+    val confirmacionesReenviadas = mutableListOf<String>()
+
+    override suspend fun reenviarConfirmacion(correo: String) {
+        delay(demoraMs)
+        confirmacionesReenviadas += correo.trim()
+    }
+
     override suspend fun cerrarSesion() {
         demo.usuario.value = null
         _sesion.value = EstadoSesion.SinSesion

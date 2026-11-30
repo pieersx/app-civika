@@ -1,6 +1,7 @@
 package pe.civika.app.feature.auth
 
 import app.cash.turbine.test
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 import pe.civika.app.Mundo
 import pe.civika.app.PruebaViewModel
@@ -104,6 +105,57 @@ class AuthViewModelTest : PruebaViewModel() {
 
         assertTrue(vm.estado.value.confirmarCorreo)
         assertFalse(vm.estado.value.autenticado)
+    }
+
+    @Test
+    fun elEnlaceDeConfirmacionSePuedeReenviarRecienAlMinuto() = runTest {
+        llenarRegistro(correo = "confirmar@unmsm.edu.pe")
+        vm.registrar()
+        assertFalse(vm.estado.value.puedeReenviar)
+
+        advanceTimeBy(59_000)
+        assertFalse(vm.estado.value.puedeReenviar)
+        advanceTimeBy(1_001)
+
+        assertTrue(vm.estado.value.puedeReenviar)
+    }
+
+    @Test
+    fun reenviarElEnlaceLoPideOtraVezYVuelveAEsperarUnMinuto() = runTest {
+        llenarRegistro(correo = "confirmar@unmsm.edu.pe")
+        vm.registrar()
+        advanceTimeBy(60_001)
+
+        vm.reenviarConfirmacion()
+
+        assertEquals(listOf("confirmar@unmsm.edu.pe"), mundo.auth.confirmacionesReenviadas)
+        assertFalse(vm.estado.value.puedeReenviar)
+        advanceTimeBy(60_001)
+        assertTrue(vm.estado.value.puedeReenviar)
+    }
+
+    @Test
+    fun antesDelMinutoReenviarNoHaceNada() = runTest {
+        llenarRegistro(correo = "confirmar@unmsm.edu.pe")
+        vm.registrar()
+
+        vm.reenviarConfirmacion()
+
+        assertTrue(mundo.auth.confirmacionesReenviadas.isEmpty())
+    }
+
+    @Test
+    fun usarOtroCorreoVuelveAlFormularioConElCorreoVacio() = runTest {
+        llenarRegistro(correo = "confirmar@unmsm.edu.pe")
+        vm.registrar()
+
+        vm.usarOtroCorreo()
+
+        val estado = vm.estado.value
+        assertFalse(estado.confirmarCorreo)
+        assertEquals("", estado.correo)
+        assertEquals("Ana Pérez", estado.nombre)
+        assertFalse(estado.intentado)
     }
 
     @Test

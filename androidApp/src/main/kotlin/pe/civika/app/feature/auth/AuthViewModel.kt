@@ -3,6 +3,8 @@ package pe.civika.app.feature.auth
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -26,6 +28,8 @@ data class AuthUiState(
     val error: ErrorCivika? = null,
     val autenticado: Boolean = false,
     val confirmarCorreo: Boolean = false,
+    /** En «Revisa tu correo», el enlace se puede volver a pedir un minuto después del último envío. */
+    val puedeReenviar: Boolean = false,
     val recuperacionEnviada: Boolean = false,
 ) {
     val validacionNombre: Validacion get() = Validaciones.nombre(nombre)
@@ -72,8 +76,42 @@ class AuthViewModel(private val auth: AuthRepository) : ViewModel() {
         ejecutar {
             when (auth.registrar(actual.nombre, actual.correo, actual.contrasena, Validaciones.VERSION_POLITICA)) {
                 ResultadoRegistro.SESION_INICIADA -> _estado.update { it.copy(autenticado = true) }
-                ResultadoRegistro.CONFIRMAR_CORREO -> _estado.update { it.copy(confirmarCorreo = true) }
+                ResultadoRegistro.CONFIRMAR_CORREO -> {
+                    _estado.update { it.copy(confirmarCorreo = true) }
+                    esperarParaReenviar()
+                }
             }
+        }
+    }
+
+    /** «Reenviar el enlace»: solo cuando pasó el minuto de espera. */
+    fun reenviarConfirmacion() {
+        val actual = _estado.value
+        if (!actual.confirmarCorreo || !actual.puedeReenviar || actual.enviando) return
+        _estado.update { it.copy(puedeReenviar = false) }
+        ejecutar {
+            try {
+                auth.reenviarConfirmacion(actual.correo)
+            } finally {
+                // Si falló, se puede volver a intentar después de la misma espera.
+                esperarParaReenviar()
+            }
+        }
+    }
+
+    /** «Usar otro correo»: vuelve al formulario de registro con el correo vacío y lo demás como estaba. */
+    fun usarOtroCorreo() {
+        espera?.cancel()
+        _estado.update { it.copy(confirmarCorreo = false, puedeReenviar = false, correo = "", intentado = false, error = null) }
+    }
+
+    private var espera: Job? = null
+
+    private fun esperarParaReenviar() {
+        espera?.cancel()
+        espera = viewModelScope.launch {
+            delay(ESPERA_REENVIO_MS)
+            _estado.update { it.copy(puedeReenviar = it.confirmarCorreo) }
         }
     }
 
@@ -104,3 +142,6 @@ class AuthViewModel(private val auth: AuthRepository) : ViewModel() {
         }
     }
 }
+
+/** Supabase limita los correos de confirmación por dirección: se espera un minuto entre envíos. */
+private const val ESPERA_REENVIO_MS = 60_000L

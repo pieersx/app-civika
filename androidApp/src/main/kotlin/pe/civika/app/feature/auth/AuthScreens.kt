@@ -1,5 +1,12 @@
 package pe.civika.app.feature.auth
 
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -173,7 +180,14 @@ fun RegistroScreen(
 
     MarcoAuth(stringResource(R.string.crear_cuenta), onVolver) {
         if (estado.confirmarCorreo) {
-            RevisaTuCorreo(estado.correo.trim(), onIniciarSesion)
+            RevisaTuCorreo(
+                correo = estado.correo.trim(),
+                puedeReenviar = estado.puedeReenviar,
+                error = estado.error?.mensaje(),
+                onIniciarSesion = onIniciarSesion,
+                onReenviar = viewModel::reenviarConfirmacion,
+                onUsarOtroCorreo = viewModel::usarOtroCorreo,
+            )
             return@MarcoAuth
         }
         CampoTexto(
@@ -230,17 +244,72 @@ fun RegistroScreen(
     }
 }
 
+/** Tablero `RevisaCorreo`: qué hacer con el enlace, reenviarlo (con un minuto de espera) o cambiar de correo. */
 @Composable
-private fun RevisaTuCorreo(correo: String, onIniciarSesion: () -> Unit) {
+private fun RevisaTuCorreo(
+    correo: String,
+    puedeReenviar: Boolean,
+    error: String?,
+    onIniciarSesion: () -> Unit,
+    onReenviar: () -> Unit,
+    onUsarOtroCorreo: () -> Unit,
+) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
-        Icon(Icons.Rounded.MarkEmailRead, contentDescription = null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(56.dp))
-        Text(stringResource(R.string.revisa_correo_titulo), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center, modifier = Modifier.encabezado())
-        Text(stringResource(R.string.revisa_correo_texto, correo), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
-        BotonPrincipal(stringResource(R.string.ya_confirme_iniciar_sesion), onIniciarSesion)
+        Box(
+            Modifier.size(96.dp).background(MaterialTheme.colorScheme.secondary.copy(alpha = 0.12f), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.Rounded.MarkEmailRead, contentDescription = null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(48.dp))
+        }
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.revisa_correo_titulo), style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center, modifier = Modifier.encabezado())
+            val texto = stringResource(R.string.revisa_correo_texto, correo)
+            Text(
+                buildAnnotatedString {
+                    append(texto)
+                    val inicio = texto.indexOf(correo)
+                    if (inicio >= 0 && correo.isNotEmpty()) {
+                        addStyle(SpanStyle(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface), inicio, inicio + correo.length)
+                    }
+                },
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+        }
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            listOf(R.string.revisa_correo_paso1, R.string.revisa_correo_paso2, R.string.revisa_correo_paso3).forEachIndexed { indice, paso ->
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
+                    Box(
+                        Modifier.size(28.dp).background(MaterialTheme.colorScheme.secondary, CircleShape).clearAndSetSemantics {},
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text((indice + 1).toString(), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSecondary)
+                    }
+                    Text(stringResource(paso), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                }
+            }
+        }
+        Text(
+            stringResource(R.string.revisa_correo_spam),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        error?.let { ErrorEnFormulario(it) }
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            BotonPrincipal(stringResource(R.string.ya_confirme_iniciar_sesion), onIniciarSesion)
+            BotonSecundario(
+                stringResource(if (puedeReenviar) R.string.revisa_correo_reenviar else R.string.revisa_correo_esperar),
+                onReenviar,
+                habilitado = puedeReenviar,
+            )
+            CivikaTextButton(stringResource(R.string.revisa_correo_otro), onUsarOtroCorreo, Modifier.align(Alignment.CenterHorizontally))
+        }
     }
 }
 

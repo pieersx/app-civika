@@ -17,8 +17,15 @@
     <string name="consentimiento_obligatorio">Para crear tu cuenta tienes que aceptar la política de privacidad.</string>
     <string name="leer_politica">Leer la política de privacidad</string>
     <string name="revisa_correo_titulo">Revisa tu correo</string>
-    <string name="revisa_correo_texto">Te enviamos un enlace de confirmación a %1$s. Ábrelo y después inicia sesión. Si no lo ves, mira en la carpeta de spam.</string>
-    <string name="ya_confirme_iniciar_sesion">Ya confirmé mi correo</string>
+    <string name="revisa_correo_texto">Te enviamos un enlace a %1$s. Ábrelo para activar tu cuenta.</string>
+    <string name="revisa_correo_paso1">Abre el correo de Cívika y toca el enlace de confirmación.</string>
+    <string name="revisa_correo_paso2">Se abrirá una página web. Ahí termina la activación.</string>
+    <string name="revisa_correo_paso3">Vuelve a la app e inicia sesión con tu correo y contraseña.</string>
+    <string name="revisa_correo_spam">¿No llega? Revisa la carpeta de spam. Puede tardar unos minutos.</string>
+    <string name="ya_confirme_iniciar_sesion">Ya lo confirmé, ingresar</string>
+    <string name="revisa_correo_reenviar">Reenviar el enlace</string>
+    <string name="revisa_correo_esperar">Podrás reenviarlo en 1 minuto</string>
+    <string name="revisa_correo_otro">Usar otro correo</string>
     <string name="recuperar_titulo">Recuperar contraseña</string>
     <string name="recuperar_texto">Escribe el correo de tu cuenta y te enviaremos un enlace para elegir una contraseña nueva.</string>
     <string name="recuperar_enviado">Si %1$s tiene una cuenta, te enviamos un enlace para cambiar la contraseña. Revisa tu correo.</string>
