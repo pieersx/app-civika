@@ -15,15 +15,20 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import pe.civika.app.device.Conectividad
+import pe.civika.app.device.UbicacionProvider
 import pe.civika.app.device.alVolverLaRed
 import pe.civika.shared.data.AuthRepository
 import pe.civika.shared.data.IncidenteRepository
 import pe.civika.shared.data.NotificacionRepository
+import pe.civika.shared.domain.Categoria
+import pe.civika.shared.domain.Coordenada
 import pe.civika.shared.domain.ErrorCivika
 import pe.civika.shared.domain.EstadoSesion
 import pe.civika.shared.domain.Incidente
-import pe.civika.shared.domain.ResumenPublico
-import pe.civika.shared.domain.priorizar
+import pe.civika.shared.domain.IncidenteCercano
+import pe.civika.shared.domain.ZonaPiloto
+import pe.civika.shared.domain.cercaDeTi
+import pe.civika.shared.domain.reporteEnCurso
 import pe.civika.shared.domain.usuario
 import pe.civika.shared.sinFallar
 import kotlin.time.Instant
@@ -33,24 +38,41 @@ sealed interface HomeUiState {
 
     data class Error(val error: ErrorCivika) : HomeUiState
 
+    /** Tablero `Inicio` del lienzo: «Tu reporte en curso» y «Cerca de ti» con filtro por categoría. */
     data class Listo(
         /** `null` si no hay sesión: el saludo es genérico. */
         val nombre: String?,
-        val resumen: ResumenPublico?,
-        /** Los más urgentes según la fórmula de `shared/domain`, no según el campo `prioridad` del servidor. */
-        val prioritarios: List<Incidente>,
+        /** El reporte propio más reciente que sigue abierto; `null` sin sesión o si no hay ninguno. */
+        val enCurso: Incidente?,
+        /** La lista pública entera; «Cerca de ti» sale de aquí. */
+        val incidentes: List<Incidente>,
+        /** Las categorías de los chips («Todos» va aparte). */
+        val categorias: List<Categoria>,
+        /** Desde dónde se mide «Cerca de ti»: el GPS si ya hay permiso, si no el centro de la zona piloto. */
+        val desde: Coordenada,
+        /** Id de la categoría elegida; `null` es «Todos». */
+        val filtro: Int? = null,
         val noLeidas: Int,
         val refrescando: Boolean = false,
         /** Sin señal: la lista es la última copia guardada, de esta fecha (RNF-11). `null` si llegó de la red. */
         val guardadaEn: Instant? = null,
-    ) : HomeUiState
+    ) : HomeUiState {
+        val cercanos: List<IncidenteCercano> get() = cercaDeTi(incidentes, desde, filtro).take(MAX_CERCANOS)
+
+        /** La Zona del incidente más próximo: dice dónde está «Cerca de ti» (la app no tiene los polígonos). */
+        val zona: String? get() = cercaDeTi(incidentes, desde).firstOrNull()?.incidente?.zona
+    }
 }
+
+/** «Cerca de ti» muestra pocos: el resto está en «Ver en el mapa». */
+private const val MAX_CERCANOS = 5
 
 class HomeViewModel(
     private val incidentes: IncidenteRepository,
     private val notificaciones: NotificacionRepository,
     private val auth: AuthRepository,
     private val conectividad: Conectividad,
+    private val ubicacion: UbicacionProvider,
 ) : ViewModel() {
 
     private val _estado = MutableStateFlow<HomeUiState>(HomeUiState.Cargando)
@@ -59,8 +81,14 @@ class HomeViewModel(
     /** La carga en curso: una nueva la cancela, para que una respuesta vieja (p. ej. la copia) no pise a la nueva. */
     private var carga: Job? = null
 
+    /** Se conserva entre recargas. */
+    private var filtro: Int? = null
+
+    /** Hasta que el GPS responda (o si no hay permiso: Inicio no lo pide), se mide desde el centro de la zona piloto. */
+    private var desde: Coordenada = ZonaPiloto.centro
+
     init {
-        // Se vuelve a cargar al entrar o salir de una cuenta: cambian el saludo y el contador de no leídas.
+        // Se vuelve a cargar al entrar o salir de una cuenta: cambian el saludo, el contador y «Tu reporte en curso».
         viewModelScope.launch {
             auth.sesion
                 .filter { it !is EstadoSesion.Cargando }
@@ -76,6 +104,18 @@ class HomeViewModel(
                 if (e !is HomeUiState.Listo || e.guardadaEn != null || e.refrescando) refrescar()
             }
         }
+        // El GPS puede tardar: la lista no lo espera, se reordena cuando llega.
+        viewModelScope.launch {
+            sinFallar { ubicacion.ubicacionActual() }?.let { obtenida ->
+                desde = Coordenada(obtenida.latitud, obtenida.longitud)
+                _estado.update { if (it is HomeUiState.Listo) it.copy(desde = desde) else it }
+            }
+        }
+    }
+
+    fun elegirCategoria(categoriaId: Int?) {
+        filtro = categoriaId
+        _estado.update { if (it is HomeUiState.Listo) it.copy(filtro = categoriaId) else it }
     }
 
     fun refrescar() {
@@ -94,16 +134,21 @@ class HomeViewModel(
         try {
             coroutineScope {
                 val lista = async { incidentes.listarConOrigen() }
-                // El resumen y el contador son un extra: si fallan, la pantalla se muestra igual.
-                val resumen = async { sinFallar { incidentes.resumen() } }
+                // «Tu reporte en curso» y el contador son un extra: si fallan, la pantalla se muestra igual.
+                val enCurso = async { if (usuario == null) null else sinFallar { reporteEnCurso(incidentes.misIncidentes()) } }
                 val noLeidas = async {
                     if (usuario == null) 0 else sinFallar { notificaciones.listar().count { !it.leida } } ?: 0
                 }
                 val publica = lista.await()
                 _estado.value = HomeUiState.Listo(
                     nombre = usuario?.nombre,
-                    resumen = resumen.await(),
-                    prioritarios = priorizar(publica.incidentes).take(MAX_PRIORITARIOS),
+                    enCurso = enCurso.await(),
+                    incidentes = publica.incidentes,
+                    categorias = publica.categorias.filter { it.activa }
+                        .ifEmpty { publica.incidentes.map { it.categoria }.distinct() }
+                        .sortedBy { it.id },
+                    desde = desde,
+                    filtro = filtro,
                     noLeidas = noLeidas.await(),
                     guardadaEn = publica.guardadaEn,
                 )
@@ -115,9 +160,5 @@ class HomeViewModel(
         } catch (e: Exception) {
             _estado.value = HomeUiState.Error(ErrorCivika.Desconocido(e))
         }
-    }
-
-    private companion object {
-        const val MAX_PRIORITARIOS = 8
     }
 }

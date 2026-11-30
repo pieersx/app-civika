@@ -24,6 +24,7 @@ import pe.civika.shared.data.FakeIncidenteRepository
 import pe.civika.shared.data.FakeNotificacionRepository
 import pe.civika.shared.domain.EtiquetaImagen
 import pe.civika.shared.domain.Usuario
+import pe.civika.shared.domain.ZonaPiloto
 import kotlin.test.AfterTest
 
 /**
@@ -52,6 +53,9 @@ class Mundo(sesion: Boolean = true) {
     val fotos = FakeAlmacenFotos()
     val clasificador = FakeClasificadorImagen()
     val conectividad = FakeConectividad()
+
+    /** El GPS responde con el centro de la zona piloto, como en los E2E. */
+    val ubicacion = FakeUbicacion(UbicacionObtenida(ZonaPiloto.centro.latitud, ZonaPiloto.centro.longitud, simulada = false))
 }
 
 suspend fun <T> Flow<T>.primeroQue(condicion: (T) -> Boolean): T = first(condicion)

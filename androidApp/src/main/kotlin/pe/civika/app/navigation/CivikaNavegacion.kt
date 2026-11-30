@@ -203,6 +203,7 @@ fun CivikaNavegacion(
                     onIniciarSesion = { nav.navigate(RutaLogin()) },
                     onReportar = ::reportar,
                     onTransparencia = { nav.navigate(RutaTransparencia) },
+                    onVerMapa = { irAPestana(RutaMapa) },
                 )
             }
             composable<RutaTransparencia> { TransparenciaScreen(onVolver = { nav.popBackStack() }) }

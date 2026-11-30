@@ -4,10 +4,15 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.runTest
 import pe.civika.app.Mundo
 import pe.civika.app.PruebaViewModel
+import pe.civika.app.device.UbicacionObtenida
 import pe.civika.shared.data.IncidenteRepository
+import pe.civika.shared.domain.CategoriasPiloto
+import pe.civika.shared.domain.Coordenada
 import pe.civika.shared.domain.ErrorCivika
 import pe.civika.shared.domain.Estado
 import pe.civika.shared.domain.ListaPublica
+import pe.civika.shared.domain.MiIncidente
+import pe.civika.shared.domain.Relacion
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -18,41 +23,97 @@ import kotlin.time.Instant
 class HomeViewModelTest : PruebaViewModel() {
 
     @Test
-    fun conSesionMuestraSaludoResumenYNoLeidas() = runTest {
-        val mundo = Mundo()
-
-        val listo = assertIs<HomeUiState.Listo>(
-            HomeViewModel(mundo.incidentes, mundo.notificaciones, mundo.auth, mundo.conectividad).estado.value,
-        )
+    fun conSesionMuestraSaludoYNoLeidas() = runTest {
+        val listo = assertIs<HomeUiState.Listo>(crear(Mundo()).estado.value)
 
         assertEquals("Ana Pérez", listo.nombre)
         assertEquals(2, listo.noLeidas)
-        assertTrue(listo.resumen!!.abiertos > 0)
     }
 
     @Test
-    fun losPrioritariosSalenDeMayorAMenorSegunLaFormulaYSinCerrados() = runTest {
+    fun cercaDeTiVaDelMasProximoAlMasLejanoDesdeDondeEstaElCiudadanoYSinCerrados() = runTest {
         val mundo = Mundo()
+        mundo.ubicacion.resultado = UbicacionObtenida(BACHE.latitud, BACHE.longitud, simulada = false)
 
-        val listo = assertIs<HomeUiState.Listo>(
-            HomeViewModel(mundo.incidentes, mundo.notificaciones, mundo.auth, mundo.conectividad).estado.value,
-        )
+        val listo = assertIs<HomeUiState.Listo>(crear(mundo).estado.value)
 
-        assertEquals(listo.prioritarios.sortedByDescending { it.prioridad }, listo.prioritarios)
-        assertTrue(listo.prioritarios.none { it.estado == Estado.RESUELTO || it.estado == Estado.RECHAZADO })
+        assertEquals("Bache profundo en la pista", listo.cercanos.first().incidente.titulo)
+        assertEquals(listo.cercanos.sortedBy { it.distanciaM }, listo.cercanos)
+        assertTrue(listo.cercanos.none { it.incidente.estado == Estado.RESUELTO || it.incidente.estado == Estado.RECHAZADO })
+        assertEquals("Alrededores de la Ciudad Universitaria", listo.zona)
+    }
+
+    @Test
+    fun sinUbicacionCercaDeTiSeMideDesdeElCentroDeLaZonaPiloto() = runTest {
+        val mundo = Mundo()
+        mundo.ubicacion.resultado = null
+
+        val listo = assertIs<HomeUiState.Listo>(crear(mundo).estado.value)
+
+        assertEquals("Vereda sin rampa en el cruce", listo.cercanos.first().incidente.titulo)
+        assertEquals("Ciudad Universitaria UNMSM", listo.zona)
+    }
+
+    @Test
+    fun elegirUnaCategoriaDejaSoloEsaYTodosLasVuelveAMostrar() = runTest {
+        val vm = crear(Mundo())
+        val todos = assertIs<HomeUiState.Listo>(vm.estado.value).cercanos
+
+        vm.elegirCategoria(CategoriasPiloto.RESIDUOS.id)
+
+        val listo = assertIs<HomeUiState.Listo>(vm.estado.value)
+        assertEquals(CategoriasPiloto.RESIDUOS.id, listo.filtro)
+        assertTrue(listo.cercanos.isNotEmpty())
+        assertTrue(listo.cercanos.all { it.incidente.categoria.id == CategoriasPiloto.RESIDUOS.id })
+        assertEquals(listOf(CategoriasPiloto.VIAL, CategoriasPiloto.RESIDUOS, CategoriasPiloto.ACCESIBILIDAD), listo.categorias)
+
+        vm.elegirCategoria(null)
+
+        assertEquals(todos, assertIs<HomeUiState.Listo>(vm.estado.value).cercanos)
+    }
+
+    @Test
+    fun tuReporteEnCursoEsElPropioMasRecienteQueSigueAbierto() = runTest {
+        val mundo = Mundo()
+        val bache = mundo.incidentes.listar().first { it.titulo == "Bache profundo en la pista" }
+        val conReportePropio = object : IncidenteRepository by mundo.incidentes {
+            override suspend fun misIncidentes() = listOf(MiIncidente(bache, Relacion.AUTOR, bache.creadoEn))
+        }
+
+        val listo = assertIs<HomeUiState.Listo>(crear(mundo, conReportePropio).estado.value)
+
+        assertEquals(bache, listo.enCurso)
+    }
+
+    @Test
+    fun sinReportesPropiosAbiertosNoSeMuestraTuReporteEnCurso() = runTest {
+        // En los datos de ejemplo, el único reporte propio ya está resuelto.
+        val listo = assertIs<HomeUiState.Listo>(crear(Mundo()).estado.value)
+
+        assertNull(listo.enCurso)
+    }
+
+    @Test
+    fun siFallaLeerTusReportesLaPantallaSeMuestraIgual() = runTest {
+        val mundo = Mundo()
+        val sinMisReportes = object : IncidenteRepository by mundo.incidentes {
+            override suspend fun misIncidentes(): List<MiIncidente> = throw ErrorCivika.SinConexion()
+        }
+
+        val listo = assertIs<HomeUiState.Listo>(crear(mundo, sinMisReportes).estado.value)
+
+        assertNull(listo.enCurso)
+        assertTrue(listo.cercanos.isNotEmpty())
     }
 
     @Test
     fun sinSesionSePuedeExplorarConSaludoGenericoYSinContador() = runTest {
-        val mundo = Mundo(sesion = false)
-
-        val listo = assertIs<HomeUiState.Listo>(
-            HomeViewModel(mundo.incidentes, mundo.notificaciones, mundo.auth, mundo.conectividad).estado.value,
-        )
+        val listo = assertIs<HomeUiState.Listo>(crear(Mundo(sesion = false)).estado.value)
 
         assertNull(listo.nombre)
         assertEquals(0, listo.noLeidas)
-        assertTrue(listo.prioritarios.isNotEmpty())
+        assertNull(listo.enCurso)
+        assertTrue(listo.cercanos.isNotEmpty())
     }
 
     @Test
@@ -62,16 +123,14 @@ class HomeViewModelTest : PruebaViewModel() {
             override suspend fun listarConOrigen(): ListaPublica = throw ErrorCivika.SinConexion()
         }
 
-        val estado = HomeViewModel(sinRed, mundo.notificaciones, mundo.auth, mundo.conectividad).estado.value
+        val estado = crear(mundo, sinRed).estado.value
 
         assertIs<ErrorCivika.SinConexion>(assertIs<HomeUiState.Error>(estado).error)
     }
 
     @Test
     fun conRedLosDatosNoVienenDeLaCopia() = runTest {
-        val mundo = Mundo()
-
-        val listo = assertIs<HomeUiState.Listo>(HomeViewModel(mundo.incidentes, mundo.notificaciones, mundo.auth, mundo.conectividad).estado.value)
+        val listo = assertIs<HomeUiState.Listo>(crear(Mundo()).estado.value)
 
         assertNull(listo.guardadaEn)
     }
@@ -82,13 +141,13 @@ class HomeViewModelTest : PruebaViewModel() {
         val guardada = mundo.incidentes.listar()
         val sinRed = object : IncidenteRepository by mundo.incidentes {
             override suspend fun listarConOrigen() = ListaPublica(guardada, GUARDADA_EN)
-            override suspend fun resumen() = throw ErrorCivika.SinConexion()
+            override suspend fun misIncidentes() = throw ErrorCivika.SinConexion()
         }
 
-        val listo = assertIs<HomeUiState.Listo>(HomeViewModel(sinRed, mundo.notificaciones, mundo.auth, mundo.conectividad).estado.value)
+        val listo = assertIs<HomeUiState.Listo>(crear(mundo, sinRed).estado.value)
 
         assertEquals(GUARDADA_EN, listo.guardadaEn)
-        assertTrue(listo.prioritarios.any { it.titulo == "Bache profundo en la pista" })
+        assertTrue(listo.cercanos.any { it.incidente.titulo == "Bache profundo en la pista" })
     }
 
     @Test
@@ -99,7 +158,7 @@ class HomeViewModelTest : PruebaViewModel() {
             override suspend fun listarConOrigen() =
                 if (conRed) mundo.incidentes.listarConOrigen() else ListaPublica(emptyList(), GUARDADA_EN)
         }
-        val vm = HomeViewModel(repo, mundo.notificaciones, mundo.auth, mundo.conectividad)
+        val vm = crear(mundo, repo)
         assertEquals(GUARDADA_EN, assertIs<HomeUiState.Listo>(vm.estado.value).guardadaEn)
 
         conRed = true
@@ -107,7 +166,7 @@ class HomeViewModelTest : PruebaViewModel() {
 
         val listo = assertIs<HomeUiState.Listo>(vm.estado.value)
         assertNull(listo.guardadaEn)
-        assertTrue(listo.prioritarios.isNotEmpty())
+        assertTrue(listo.cercanos.isNotEmpty())
     }
 
     @Test
@@ -119,7 +178,7 @@ class HomeViewModelTest : PruebaViewModel() {
             override suspend fun listarConOrigen() =
                 if (conRed) mundo.incidentes.listarConOrigen() else ListaPublica(emptyList(), GUARDADA_EN)
         }
-        val vm = HomeViewModel(repo, mundo.notificaciones, mundo.auth, mundo.conectividad)
+        val vm = crear(mundo, repo)
         assertEquals(GUARDADA_EN, assertIs<HomeUiState.Listo>(vm.estado.value).guardadaEn)
 
         conRed = true
@@ -127,7 +186,7 @@ class HomeViewModelTest : PruebaViewModel() {
 
         val listo = assertIs<HomeUiState.Listo>(vm.estado.value)
         assertNull(listo.guardadaEn)
-        assertTrue(listo.prioritarios.isNotEmpty())
+        assertTrue(listo.cercanos.isNotEmpty())
     }
 
     @Test
@@ -139,7 +198,7 @@ class HomeViewModelTest : PruebaViewModel() {
         val repo = object : IncidenteRepository by mundo.incidentes {
             override suspend fun listarConOrigen() = if (conRed) mundo.incidentes.listarConOrigen() else sinRed.await()
         }
-        val vm = HomeViewModel(repo, mundo.notificaciones, mundo.auth, mundo.conectividad)
+        val vm = crear(mundo, repo)
         assertIs<HomeUiState.Cargando>(vm.estado.value)
 
         conRed = true
@@ -148,7 +207,7 @@ class HomeViewModelTest : PruebaViewModel() {
 
         val listo = assertIs<HomeUiState.Listo>(vm.estado.value)
         assertNull(listo.guardadaEn)
-        assertTrue(listo.prioritarios.isNotEmpty())
+        assertTrue(listo.cercanos.isNotEmpty())
     }
 
     @Test
@@ -158,7 +217,7 @@ class HomeViewModelTest : PruebaViewModel() {
         val repo = object : IncidenteRepository by mundo.incidentes {
             override suspend fun listarConOrigen() = mundo.incidentes.listarConOrigen().also { cargas++ }
         }
-        HomeViewModel(repo, mundo.notificaciones, mundo.auth, mundo.conectividad)
+        crear(mundo, repo)
 
         mundo.conectividad.conectada.value = false
         mundo.conectividad.conectada.value = true
@@ -167,21 +226,9 @@ class HomeViewModelTest : PruebaViewModel() {
     }
 
     @Test
-    fun siSoloFallaElResumenLaPantallaSeMuestraIgual() = runTest {
-        val mundo = Mundo()
-        val sinResumen = object : IncidenteRepository by mundo.incidentes {
-            override suspend fun resumen() = throw ErrorCivika.SinConexion()
-        }
-
-        val listo = assertIs<HomeUiState.Listo>(HomeViewModel(sinResumen, mundo.notificaciones, mundo.auth, mundo.conectividad).estado.value)
-
-        assertNull(listo.resumen)
-    }
-
-    @Test
     fun refrescarVuelveALeerLosDatosYBajaElIndicador() = runTest {
         val mundo = Mundo()
-        val vm = HomeViewModel(mundo.incidentes, mundo.notificaciones, mundo.auth, mundo.conectividad)
+        val vm = crear(mundo)
         mundo.notificaciones.marcarTodasLeidas()
 
         vm.refrescar()
@@ -191,7 +238,13 @@ class HomeViewModelTest : PruebaViewModel() {
         assertEquals(false, listo.refrescando)
     }
 
+    private fun crear(mundo: Mundo, incidentes: IncidenteRepository = mundo.incidentes) =
+        HomeViewModel(incidentes, mundo.notificaciones, mundo.auth, mundo.conectividad, mundo.ubicacion)
+
     private companion object {
         val GUARDADA_EN = Instant.parse("2026-12-01T15:00:00Z")
+
+        /** Coordenadas de «Bache profundo en la pista» en los datos de ejemplo. */
+        val BACHE = Coordenada(-12.0512, -77.0853)
     }
 }
