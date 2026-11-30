@@ -2,6 +2,7 @@ package pe.civika.app.feature.perfil
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,21 +18,19 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.PrivacyTip
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,6 +52,7 @@ import pe.civika.app.ui.components.BotonSecundario
 import pe.civika.app.ui.components.CampoTexto
 import pe.civika.app.ui.components.CampoUi
 import pe.civika.app.ui.components.CivikaTextButton
+import pe.civika.app.ui.components.FilaEnlace
 import pe.civika.app.ui.components.encabezado
 import pe.civika.app.ui.components.mensaje
 import pe.civika.app.ui.components.mensajeDeCampo
@@ -65,6 +65,9 @@ fun PerfilScreen(
     onIniciarSesion: () -> Unit,
     onCrearCuenta: () -> Unit,
     onPolitica: () -> Unit,
+    onNotificaciones: () -> Unit,
+    onPermisos: () -> Unit,
+    onTransparencia: () -> Unit,
     viewModel: PerfilViewModel = koinViewModel(),
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
@@ -94,7 +97,7 @@ fun PerfilScreen(
 
         Tema(estado.tema, viewModel::cambiarTema)
 
-        FilaAccion(Icons.Rounded.PrivacyTip, stringResource(R.string.perfil_politica), onPolitica)
+        Privacidad(onPolitica, onNotificaciones, onPermisos, onTransparencia)
 
         if (usuario != null) {
             BotonSecundario(stringResource(R.string.perfil_cerrar_sesion), { confirmarCerrar = true }, habilitado = !estado.trabajando)
@@ -205,22 +208,35 @@ private fun Tema(actual: ModoTema, onCambiar: (ModoTema) -> Unit) {
     }
 }
 
+/** Sección «Privacidad» del tablero `Perfil`: qué es público y los enlaces a política, avisos, permisos e indicadores. */
 @Composable
-private fun FilaAccion(icono: androidx.compose.ui.graphics.vector.ImageVector, texto: String, onClick: () -> Unit) {
-    Card(
-        onClick = onClick,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape = MaterialTheme.shapes.medium,
-        border = BorderStroke(1.dp, CivikaTheme.colores.borde),
-    ) {
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+private fun Privacidad(onPolitica: () -> Unit, onNotificaciones: () -> Unit, onPermisos: () -> Unit, onTransparencia: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            stringResource(R.string.perfil_privacidad),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.secondary,
+            modifier = Modifier.encabezado(),
+        )
+        Card(
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            shape = MaterialTheme.shapes.medium,
+            border = BorderStroke(1.dp, CivikaTheme.colores.borde),
         ) {
-            Icon(icono, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
-            Text(texto, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null)
+            Text(
+                stringResource(R.string.perfil_privacidad_texto),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            )
+            listOf(
+                R.string.perfil_politica to onPolitica,
+                R.string.perfil_notificaciones to onNotificaciones,
+                R.string.permisos_enlace to onPermisos,
+                R.string.perfil_indicadores to onTransparencia,
+            ).forEach { (texto, onClick) ->
+                HorizontalDivider(color = CivikaTheme.colores.borde)
+                FilaEnlace(stringResource(texto), Modifier.clickable(role = Role.Button, onClick = onClick))
+            }
         }
     }
 }

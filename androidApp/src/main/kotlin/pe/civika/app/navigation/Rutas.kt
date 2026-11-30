@@ -30,4 +30,7 @@ import kotlinx.serialization.Serializable
 /** Indicadores públicos por Zona (RF-14): no pide cuenta. */
 @Serializable data object RutaTransparencia
 
+/** Qué permisos pide la app y cuándo (tablero `Permisos`), desde Perfil. */
+@Serializable data object RutaPermisos
+
 @Serializable data class RutaDetalle(val id: String)

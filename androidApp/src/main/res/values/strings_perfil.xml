@@ -8,6 +8,10 @@
     <string name="tema_claro">Claro</string>
     <string name="tema_oscuro">Oscuro</string>
     <string name="perfil_politica">Política de privacidad</string>
+    <string name="perfil_privacidad">Privacidad</string>
+    <string name="perfil_privacidad_texto">Tu nombre nunca aparece en el mapa público. El mapa muestra una ubicación aproximada.</string>
+    <string name="perfil_notificaciones">Notificaciones</string>
+    <string name="perfil_indicadores">Indicadores públicos</string>
     <string name="perfil_cerrar_sesion">Cerrar sesión</string>
     <string name="perfil_cerrar_titulo">¿Cerrar sesión?</string>
     <string name="perfil_cerrar_texto">Dejarás de recibir avisos en este teléfono. Podrás volver a entrar cuando quieras.</string>

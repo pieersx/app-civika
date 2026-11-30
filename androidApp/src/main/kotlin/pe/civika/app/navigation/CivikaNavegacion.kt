@@ -38,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -57,6 +58,7 @@ import pe.civika.app.feature.incidente.MisReportesScreen
 import pe.civika.app.feature.mapa.MapaScreen
 import pe.civika.app.feature.notificaciones.NotificacionesScreen
 import pe.civika.app.feature.perfil.PerfilScreen
+import pe.civika.app.feature.perfil.PermisosScreen
 import pe.civika.app.feature.reporte.ReporteScreen
 import pe.civika.app.feature.transparencia.TransparenciaScreen
 import pe.civika.shared.domain.EstadoSesion
@@ -207,6 +209,10 @@ fun CivikaNavegacion(
                 )
             }
             composable<RutaTransparencia> { TransparenciaScreen(onVolver = { nav.popBackStack() }) }
+            composable<RutaPermisos> {
+                // Dos toques seguidos en «Entendido» no deben cerrar también Perfil.
+                PermisosScreen(onVolver = dropUnlessResumed { nav.popBackStack() })
+            }
             composable<RutaMapa> { MapaScreen(onAbrirIncidente = { nav.navigate(RutaDetalle(it)) }) }
             composable<RutaMisReportes> {
                 MisReportesScreen(
@@ -220,6 +226,9 @@ fun CivikaNavegacion(
                     onIniciarSesion = { nav.navigate(RutaLogin()) },
                     onCrearCuenta = { nav.navigate(RutaRegistro) },
                     onPolitica = { nav.navigate(RutaPolitica) },
+                    onNotificaciones = { nav.navigate(RutaNotificaciones) },
+                    onPermisos = { nav.navigate(RutaPermisos) },
+                    onTransparencia = { nav.navigate(RutaTransparencia) },
                 )
             }
 
