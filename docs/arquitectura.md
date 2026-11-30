@@ -969,10 +969,14 @@ reemplace; no se borra la anterior.
   invitación a ingresar; sin señal y sin nada en la cola, «abre Cívika» en vez de un falso «no tienes reportes» o de
   un estado guardado que puede tener semanas. «Reportar» abre `MainActivity` con una acción propia que
   lleva al paso de la foto (o a iniciar sesión, igual que el botón de la app). El widget se actualiza al llegar un
-  push, al terminar la sincronización de la cola, al iniciar o cerrar sesión y cada 30 minutos (el mínimo del
-  sistema). El estado va siempre en texto («Estado: En atención»), nunca solo con color.
+  push, al terminar la sincronización de la cola, cuando cambia lo que espera en la cola, al iniciar o cerrar sesión,
+  al arrancar la app y cada 30 minutos (el mínimo del sistema). El estado va siempre en texto («Estado: En
+  atención»), nunca solo con color.
 - **Consecuencias:** el título del último reporte queda visible en la pantalla de inicio; por eso, al cerrar sesión
   el widget vuelve enseguida a la invitación. Cada actualización consulta `mis_incidentes` (una llamada pequeña).
+  `notificar` manda el push con `notification`: con la app cerrada, FCM muestra el aviso sin despertar a la app, así
+  que el widget se pone al día al abrirla (por ejemplo, al tocar el aviso) o en el siguiente ciclo de 30 minutos.
+  Para actualizarlo al instante haría falta un push de solo datos, que la app mostraría con `Notificador`.
   Glance no se prueba de forma unitaria: se cubren la función pura y, con Robolectric, la acción «Reportar».
 
 ## 13. Cambios respecto a los entregables

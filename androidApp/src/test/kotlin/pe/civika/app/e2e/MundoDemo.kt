@@ -5,6 +5,7 @@ import androidx.room.Room
 import kotlinx.coroutines.runBlocking
 import org.koin.core.module.Module
 import org.koin.dsl.module
+import pe.civika.app.FakeActualizadorWidget
 import pe.civika.app.FakeAjustes
 import pe.civika.app.FakeAlmacenFotos
 import pe.civika.app.FakeClasificadorImagen
@@ -19,6 +20,7 @@ import pe.civika.app.device.UbicacionProvider
 import pe.civika.app.local.CivikaDatabase
 import pe.civika.app.local.RoomCacheIncidentes
 import pe.civika.app.sync.ProgramadorSync
+import pe.civika.app.widget.ActualizadorWidget
 import pe.civika.shared.data.CacheIncidentes
 import pe.civika.shared.data.DatosDemo
 import pe.civika.shared.data.FakeAuthRepository
@@ -55,6 +57,9 @@ class MundoDemo(contexto: Context) {
     val clasificador = FakeClasificadorImagen()
     val token = FakeToken()
 
+    /** Glance no se dibuja en Robolectric: se cuenta cuántas veces la app pidió actualizar el widget. */
+    val widget = FakeActualizadorWidget()
+
     val auth = FakeAuthRepository(demo)
     val incidentes = FakeIncidenteRepository(demo)
     val reportes = FakeReporteRepository(demo)
@@ -85,6 +90,7 @@ class MundoDemo(contexto: Context) {
         single { baseDeDatos }
         single<CacheIncidentes> { cache }
         single<ProgramadorSync> { sync }
+        single<ActualizadorWidget> { widget }
     }
 
     /** Deja la sesión iniciada antes de [PruebaE2E.arrancarApp], como si el ciudadano ya hubiera entrado otro día. */

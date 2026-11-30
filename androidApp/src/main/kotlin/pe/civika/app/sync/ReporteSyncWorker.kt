@@ -16,6 +16,7 @@ import org.koin.core.component.inject
 import pe.civika.app.device.AlmacenFotos
 import pe.civika.app.local.ReporteDao
 import pe.civika.app.local.aDominio
+import pe.civika.app.widget.ActualizadorWidget
 import pe.civika.shared.data.AuthRepository
 import pe.civika.shared.domain.EstadoSesion
 import pe.civika.shared.domain.MotivoError
@@ -55,38 +56,44 @@ class ReporteSyncWorker(contexto: Context, parametros: WorkerParameters) :
     private val auth: AuthRepository by inject()
     private val sincronizar: SincronizarReporte by inject()
     private val fotos: AlmacenFotos by inject()
+    private val widget: ActualizadorWidget by inject()
 
     override suspend fun doWork(): Result {
         val sesion = withTimeoutOrNull(ESPERA_SESION_MS) { auth.sesion.first { it !is EstadoSesion.Cargando } }
         // Sin sesión no se envía nada: los envíos siguen en la cola y se reprograman al iniciar sesión.
         val usuario = (sesion as? EstadoSesion.Activa)?.usuario ?: return Result.success()
 
-        dao.reanudarEnviando(usuario.id)
         var hayQueReintentar = false
-        for (fila in dao.pendientes(usuario.id)) {
-            dao.marcarEnviando(fila.clienteId)
-            when (val resultado = sincronizar(fila.aDominio()) { fotos.leer(it) }) {
-                is ResultadoSync.Enviado -> {
-                    val creado = resultado.creado
-                    dao.marcarEnviado(
-                        clienteId = fila.clienteId,
-                        incidenteId = creado.incidenteId,
-                        codigo = creado.codigo,
-                        estado = creado.estado.name,
-                        entidad = creado.entidad,
-                        direccion = resultado.direccion,
-                    )
-                    // Las fotos ya están en el servidor: la copia local deja de hacer falta.
-                    fotos.borrarCarpeta(fila.clienteId)
+        try {
+            dao.reanudarEnviando(usuario.id)
+            for (fila in dao.pendientes(usuario.id)) {
+                dao.marcarEnviando(fila.clienteId)
+                when (val resultado = sincronizar(fila.aDominio()) { fotos.leer(it) }) {
+                    is ResultadoSync.Enviado -> {
+                        val creado = resultado.creado
+                        dao.marcarEnviado(
+                            clienteId = fila.clienteId,
+                            incidenteId = creado.incidenteId,
+                            codigo = creado.codigo,
+                            estado = creado.estado.name,
+                            entidad = creado.entidad,
+                            direccion = resultado.direccion,
+                        )
+                        // Las fotos ya están en el servidor: la copia local deja de hacer falta.
+                        fotos.borrarCarpeta(fila.clienteId)
+                    }
+                    is ResultadoSync.Reintentar -> {
+                        dao.marcarReintento(fila.clienteId, resultado.motivo.name)
+                        if (resultado.motivo != MotivoError.SESION) hayQueReintentar = true
+                    }
+                    is ResultadoSync.Definitivo -> dao.marcarError(fila.clienteId, resultado.motivo.name, resultado.detalle)
                 }
-                is ResultadoSync.Reintentar -> {
-                    dao.marcarReintento(fila.clienteId, resultado.motivo.name)
-                    if (resultado.motivo != MotivoError.SESION) hayQueReintentar = true
-                }
-                is ResultadoSync.Definitivo -> dao.marcarError(fila.clienteId, resultado.motivo.name, resultado.detalle)
             }
+            dao.purgarEnviados(System.currentTimeMillis() - SIETE_DIAS_MS)
+        } finally {
+            // El widget muestra el último reporte: pasó de «Pendiente de envío» a su estado en el servidor (o falló).
+            widget.actualizar()
         }
-        dao.purgarEnviados(System.currentTimeMillis() - SIETE_DIAS_MS)
         return if (hayQueReintentar) Result.retry() else Result.success()
     }
 

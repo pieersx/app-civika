@@ -29,6 +29,9 @@ import pe.civika.app.local.RoomCacheIncidentes
 import pe.civika.app.local.RoomColaReportes
 import pe.civika.app.sync.ProgramadorSync
 import pe.civika.app.sync.ProgramadorWorkManager
+import pe.civika.app.widget.ActualizadorGlance
+import pe.civika.app.widget.ActualizadorWidget
+import pe.civika.app.widget.LectorEstadoWidget
 import pe.civika.shared.data.CacheIncidentes
 import pe.civika.shared.data.ColaReportesRepository
 import pe.civika.shared.di.ALCANCE_APP
@@ -47,6 +50,8 @@ val appModule = module {
     single<ProgramadorSync> { ProgramadorWorkManager(androidContext()) }
     single<ColaReportesRepository> { RoomColaReportes(get(), get(), get()) }
     single { RegistroDispositivo(get(), get(), get(), get(ALCANCE_APP)) }
+    single<ActualizadorWidget> { ActualizadorGlance(androidContext(), get(ALCANCE_APP)) }
+    single { LectorEstadoWidget(get(), get(), get()) }
 
     viewModelOf(::AuthViewModel)
     viewModelOf(::HomeViewModel)

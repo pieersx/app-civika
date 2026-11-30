@@ -58,9 +58,10 @@ abstract class PruebaE2E {
 
     private var escenario: ActivityScenario<MainActivity>? = null
 
-    /** Abre la app como desde el ícono del launcher. */
-    protected fun arrancarApp(): ActivityScenario<MainActivity> =
-        ActivityScenario.launch(MainActivity::class.java).also { escenario = it }
+    /** Abre la app como desde el ícono del launcher o, con [intent], como desde un widget o un aviso. */
+    protected fun arrancarApp(intent: Intent? = null): ActivityScenario<MainActivity> =
+        (if (intent == null) ActivityScenario.launch(MainActivity::class.java) else ActivityScenario.launch<MainActivity>(intent))
+            .also { escenario = it }
 
     /**
      * Cierra la app en orden: la pantalla, las corrutinas de la app y la cola (esperando el envío en curso) y recién

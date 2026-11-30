@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_descripcion">Reporta un problema y mira cómo va tu último reporte.</string>
+    <string name="widget_encabezado">Tu último reporte</string>
+    <string name="widget_reportado_el">Reportado el %1$s</string>
+    <string name="widget_sin_reportes">Aún no tienes reportes. Cuando veas un problema, repórtalo aquí.</string>
+    <string name="widget_invitar">Inicia sesión para reportar y seguir tus reportes.</string>
+    <string name="widget_no_disponible">Abre Cívika para ver cómo va tu último reporte.</string>
+</resources>

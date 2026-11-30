@@ -84,6 +84,8 @@ fun CivikaNavegacion(
     sesion: EstadoSesion,
     incidentePendiente: String?,
     onIncidenteAbierto: () -> Unit,
+    reportarPendiente: Boolean = false,
+    onReportarAbierto: () -> Unit = {},
 ) {
     val nav = rememberNavController()
     val inicial: Any = remember { if (sesion is EstadoSesion.Activa) RutaInicio else RutaBienvenida }
@@ -131,6 +133,13 @@ fun CivikaNavegacion(
         if (incidentePendiente != null) {
             nav.navigate(RutaDetalle(incidentePendiente))
             onIncidenteAbierto()
+        }
+    }
+    // El botón «Reportar» del widget abre el reporte en el paso de la foto (o pide la sesión, como el botón de la app).
+    LaunchedEffect(reportarPendiente) {
+        if (reportarPendiente) {
+            if (nav.currentDestination?.hasRoute<RutaReportar>() != true) reportar()
+            onReportarAbierto()
         }
     }
 

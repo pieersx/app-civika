@@ -15,6 +15,7 @@ import pe.civika.app.device.TokenDispositivo
 import pe.civika.app.device.UbicacionObtenida
 import pe.civika.app.device.UbicacionProvider
 import pe.civika.app.ui.theme.ModoTema
+import pe.civika.app.widget.ActualizadorWidget
 import pe.civika.shared.data.DatosDemo
 import pe.civika.shared.data.FakeAuthRepository
 import pe.civika.shared.data.FakeColaReportesRepository
@@ -52,6 +53,16 @@ class Mundo(sesion: Boolean = true) {
 }
 
 suspend fun <T> Flow<T>.primeroQue(condicion: (T) -> Boolean): T = first(condicion)
+
+/** Cuenta cuántas veces se pidió redibujar el widget de la pantalla de inicio. */
+class FakeActualizadorWidget : ActualizadorWidget {
+    @Volatile var veces = 0
+        private set
+
+    override fun actualizar() {
+        veces++
+    }
+}
 
 class FakeAlmacenFotos : AlmacenFotos {
     val guardadas = mutableListOf<String>()

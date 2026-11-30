@@ -1,5 +1,6 @@
 package pe.civika.app
 
+import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
@@ -34,6 +35,9 @@ class MainActivity : ComponentActivity() {
     /** Incidente que pidió abrir un aviso push; la navegación lo consume. */
     private val incidentePendiente = mutableStateOf<String?>(null)
 
+    /** El widget pidió abrir el reporte (ADR-25); la navegación lo consume. */
+    private val reportarPendiente = mutableStateOf(false)
+
     /** El aviso de la intención de arranque ya se abrió: al rotar o restaurar el proceso no se repite. */
     private var avisoAtendido = false
 
@@ -44,7 +48,10 @@ class MainActivity : ComponentActivity() {
         // El splash se queda hasta saber si hay una sesión guardada: así no se ve un destello de «sin sesión».
         splash.setKeepOnScreenCondition { auth.sesion.value is EstadoSesion.Cargando }
         avisoAtendido = savedInstanceState?.getBoolean(CLAVE_AVISO_ATENDIDO) ?: false
-        if (!avisoAtendido) incidentePendiente.value = idDeIncidente(intent)
+        if (!avisoAtendido) {
+            incidentePendiente.value = idDeIncidente(intent)
+            reportarPendiente.value = pideReportar(intent)
+        }
 
         setContent {
             val tema by ajustes.tema.collectAsStateWithLifecycle(initialValue = ModoTema.SISTEMA)
@@ -69,6 +76,12 @@ class MainActivity : ComponentActivity() {
                                 avisoAtendido = true
                                 intent?.removeExtra(Notificador.EXTRA_INCIDENTE_ID)
                             },
+                            reportarPendiente = reportarPendiente.value,
+                            onReportarAbierto = {
+                                reportarPendiente.value = false
+                                avisoAtendido = true
+                                intent?.action = null
+                            },
                         )
                     }
                 }
@@ -81,6 +94,7 @@ class MainActivity : ComponentActivity() {
         setIntent(intent)
         avisoAtendido = false
         incidentePendiente.value = idDeIncidente(intent)
+        reportarPendiente.value = pideReportar(intent)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -88,9 +102,18 @@ class MainActivity : ComponentActivity() {
         outState.putBoolean(CLAVE_AVISO_ATENDIDO, avisoAtendido)
     }
 
-    private companion object {
-        const val CLAVE_AVISO_ATENDIDO = "aviso_atendido"
+    companion object {
+        private const val CLAVE_AVISO_ATENDIDO = "aviso_atendido"
+
+        /** Acción del botón «Reportar» del widget: abre el reporte en el paso de la foto. */
+        const val ACCION_REPORTAR = "pe.civika.app.action.REPORTAR"
+
+        fun intentReportar(contexto: Context): Intent = Intent(contexto, MainActivity::class.java)
+            .setAction(ACCION_REPORTAR)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
     }
+
+    private fun pideReportar(intent: Intent?): Boolean = intent?.action == ACCION_REPORTAR
 
     private fun idDeIncidente(intent: Intent?): String? =
         intent?.getStringExtra(Notificador.EXTRA_INCIDENTE_ID)?.takeIf { it.isNotBlank() }

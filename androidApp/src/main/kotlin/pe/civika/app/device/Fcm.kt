@@ -25,6 +25,7 @@ import org.koin.core.component.KoinComponent
 import org.koin.core.component.get
 import pe.civika.app.MainActivity
 import pe.civika.app.R
+import pe.civika.app.widget.ActualizadorWidget
 import pe.civika.shared.data.AuthRepository
 import pe.civika.shared.data.NotificacionRepository
 import pe.civika.shared.di.ALCANCE_APP
@@ -139,6 +140,9 @@ class CivikaMessagingService : FirebaseMessagingService(), KoinComponent {
     }
 
     override fun onMessageReceived(message: RemoteMessage) {
+        // El push avisa un cambio en un incidente que sigue: el widget vuelve a leer su último reporte. Con la app
+        // cerrada FCM muestra el aviso solo y no llega aquí: el widget se pone al día al abrir la app (ADR-25).
+        get<ActualizadorWidget>().actualizar()
         val aviso = message.notification ?: return
         Notificador.mostrar(this, aviso.title, aviso.body, message.data[Notificador.EXTRA_INCIDENTE_ID])
     }

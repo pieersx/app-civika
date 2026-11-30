@@ -37,7 +37,7 @@ class CivikaColores(
     fun estado(familia: Familia): ColorEstado = estados.getValue(familia)
 }
 
-private val ColoresClaro = CivikaColores(
+internal val ColoresClaro = CivikaColores(
     terracota = Color(0xFFC4532D),
     terracotaTexto = Color(0xFFA8431F),
     verdeAndino = Color(0xFF2F6B4F),
@@ -53,7 +53,7 @@ private val ColoresClaro = CivikaColores(
     ),
 )
 
-private val ColoresOscuro = CivikaColores(
+internal val ColoresOscuro = CivikaColores(
     terracota = Color(0xFFF0A07E),
     // En oscuro el terracota claro ya sirve como texto (8,83:1): no hace falta uno aparte.
     terracotaTexto = Color(0xFFF0A07E),
