@@ -440,7 +440,13 @@ class FakeColaReportesRepository : ColaReportesRepository {
     }
 
     override suspend fun reintentar(clienteId: String) {
-        actualizar(clienteId) { it.copy(estado = EstadoEnvio.PENDIENTE, motivoError = null, detalleError = null) }
+        actualizar(clienteId) {
+            if (it.estado == EstadoEnvio.PENDIENTE || it.estado == EstadoEnvio.ERROR) {
+                it.copy(estado = EstadoEnvio.PENDIENTE, motivoError = null, detalleError = null)
+            } else {
+                it
+            }
+        }
     }
 
     override suspend fun descartar(clienteId: String) {

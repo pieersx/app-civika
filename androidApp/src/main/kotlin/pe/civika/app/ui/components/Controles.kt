@@ -40,6 +40,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -115,12 +116,18 @@ fun BotonSecundario(
  * arena; por eso aquí se usa `terracotaTexto` (5,59:1).
  */
 @Composable
-fun CivikaTextButton(texto: String, onClick: () -> Unit, modifier: Modifier = Modifier, habilitado: Boolean = true) {
+fun CivikaTextButton(
+    texto: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    habilitado: Boolean = true,
+    color: Color = CivikaTheme.colores.terracotaTexto,
+) {
     TextButton(
         onClick = onClick,
         enabled = habilitado,
         modifier = modifier.heightIn(min = 48.dp),
-        colors = ButtonDefaults.textButtonColors(contentColor = CivikaTheme.colores.terracotaTexto),
+        colors = ButtonDefaults.textButtonColors(contentColor = color),
     ) {
         Text(texto, style = MaterialTheme.typography.labelLarge)
     }

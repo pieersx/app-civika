@@ -52,13 +52,15 @@ sealed interface MisReportesUiState {
         /** Cuántos hay en total sin filtrar: distingue «no tienes reportes» de «ninguno cumple el filtro». */
         val total: Int,
         val refrescando: Boolean = false,
+        /** Sin señal: lo del servidor es lo de la última vez que hubo conexión (o no hay nada, solo la cola). */
+        val sinConexion: Boolean = false,
     ) : MisReportesUiState
 }
 
 private sealed interface Remotos {
     data object Cargando : Remotos
     data class Error(val error: ErrorCivika) : Remotos
-    data class Listo(val lista: List<MiIncidente>) : Remotos
+    data class Listo(val lista: List<MiIncidente>, val sinConexion: Boolean = false) : Remotos
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -135,8 +137,12 @@ class MisReportesViewModel(
         } catch (e: CancellationException) {
             throw e
         } catch (e: ErrorCivika) {
-            // Si ya había una lista se conserva; solo se muestra el error cuando no hay nada que enseñar.
-            if (remotos.value !is Remotos.Listo) remotos.value = Remotos.Error(e)
+            // Si ya había una lista se conserva (avisando si es por falta de señal); solo se muestra el error cuando no
+            // hay nada que enseñar.
+            when (val anterior = remotos.value) {
+                is Remotos.Listo -> if (e is ErrorCivika.SinConexion) remotos.value = anterior.copy(sinConexion = true)
+                else -> remotos.value = Remotos.Error(e)
+            }
         } catch (e: Exception) {
             if (remotos.value !is Remotos.Listo) remotos.value = Remotos.Error(ErrorCivika.Desconocido(e))
         }
@@ -153,6 +159,11 @@ class MisReportesViewModel(
             is Remotos.Error -> if (locales.isEmpty()) return MisReportesUiState.Error(remotos.error) else emptyList()
             is Remotos.Listo -> remotos.lista
         }
+        val sinConexion = when (remotos) {
+            is Remotos.Listo -> remotos.sinConexion
+            is Remotos.Error -> remotos.error is ErrorCivika.SinConexion
+            Remotos.Cargando -> false
+        }
         val idsRemotos = lista.map { it.incidente.id }.toSet()
         // Un envío ya entregado se oculta cuando su incidente aparece en la lista del servidor.
         val visiblesLocales = locales
@@ -161,6 +172,6 @@ class MisReportesViewModel(
         val total = visiblesLocales.size + lista.size
         val items = visiblesLocales.filter { filtro.aplica(it) }.map { ItemMiReporte.Local(it) } +
             lista.filter { filtro.aplica(it) }.map { ItemMiReporte.Remoto(it) }
-        return MisReportesUiState.Listo(items, filtro, total, refrescando)
+        return MisReportesUiState.Listo(items, filtro, total, refrescando, sinConexion)
     }
 }

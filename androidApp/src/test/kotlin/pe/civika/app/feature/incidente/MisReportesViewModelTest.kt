@@ -15,6 +15,7 @@ import pe.civika.shared.domain.ReportePendiente
 import pe.civika.shared.domain.TipoEnvio
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
@@ -108,6 +109,35 @@ class MisReportesViewModelTest : PruebaViewModel() {
 
         assertEquals(1, listo.items.size)
         assertIs<ItemMiReporte.Local>(listo.items.single())
+        assertTrue(listo.sinConexion)
+    }
+
+    @Test
+    fun conRedNoAvisaSinConexion() = runTest {
+        assertFalse(vm(Mundo()).listo().sinConexion)
+    }
+
+    @Test
+    fun siSeCortaLaRedAlRefrescarConservaLaListaYAvisaHastaQueVuelva() = runTest {
+        val mundo = Mundo()
+        var conRed = true
+        val red = object : IncidenteRepository by mundo.incidentes {
+            override suspend fun misIncidentes(): List<MiIncidente> =
+                if (conRed) mundo.incidentes.misIncidentes() else throw ErrorCivika.SinConexion()
+        }
+        val modelo = MisReportesViewModel(red, mundo.cola, mundo.auth, mundo.fotos)
+        modelo.listo()
+
+        conRed = false
+        modelo.refrescar()
+        var listo = modelo.estado.first { it is MisReportesUiState.Listo && !it.refrescando } as MisReportesUiState.Listo
+        assertTrue(listo.sinConexion)
+        assertEquals(2, listo.items.size)
+
+        conRed = true
+        modelo.refrescar()
+        listo = modelo.estado.first { it is MisReportesUiState.Listo && !it.refrescando } as MisReportesUiState.Listo
+        assertFalse(listo.sinConexion)
     }
 
     @Test

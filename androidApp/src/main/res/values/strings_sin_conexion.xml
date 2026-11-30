@@ -1,16 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:locale="es">
-    <!-- Aviso de Home y del mapa cuando la lista es la última copia guardada (RNF-11, ADR-24). -->
-    <string name="sin_conexion_aviso_momento">Sin conexión · datos de hace un momento</string>
-    <string name="sin_conexion_aviso_minutos">Sin conexión · datos de hace %1$d min</string>
+    <!-- Aviso de Inicio, del mapa y de «Mis reportes» sin señal (RNF-11, ADR-24). -->
+    <string name="sin_conexion_titulo">Sin conexión</string>
+    <string name="sin_conexion_aviso_momento">Datos de hace un momento</string>
+    <string name="sin_conexion_aviso_minutos">Datos de hace %1$d min</string>
     <plurals name="sin_conexion_aviso_horas">
-        <item quantity="one">Sin conexión · datos de hace %1$d hora</item>
-        <item quantity="many">Sin conexión · datos de hace %1$d horas</item>
-        <item quantity="other">Sin conexión · datos de hace %1$d horas</item>
+        <item quantity="one">Datos de hace %1$d hora</item>
+        <item quantity="many">Datos de hace %1$d horas</item>
+        <item quantity="other">Datos de hace %1$d horas</item>
     </plurals>
     <plurals name="sin_conexion_aviso_dias">
-        <item quantity="one">Sin conexión · datos de hace %1$d día</item>
-        <item quantity="many">Sin conexión · datos de hace %1$d días</item>
-        <item quantity="other">Sin conexión · datos de hace %1$d días</item>
+        <item quantity="one">Datos de hace %1$d día</item>
+        <item quantity="many">Datos de hace %1$d días</item>
+        <item quantity="other">Datos de hace %1$d días</item>
     </plurals>
+    <string name="sin_conexion_ultima">Los datos de abajo son de tu última conexión</string>
 </resources>

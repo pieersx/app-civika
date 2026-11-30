@@ -32,6 +32,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -40,7 +41,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.compose.viewmodel.koinViewModel
 import pe.civika.app.R
+import pe.civika.app.ui.components.AvisoSinConexion
 import pe.civika.app.ui.components.CargandoEsqueleto
+import pe.civika.app.ui.components.bordeDiscontinuo
+import pe.civika.app.ui.components.textoHace
 import pe.civika.app.ui.components.ChipFiltro
 import pe.civika.app.ui.components.CivikaTextButton
 import pe.civika.app.ui.components.EstadoError
@@ -58,6 +62,7 @@ import pe.civika.shared.domain.Familia
 import pe.civika.shared.domain.FiltroMisReportes
 import pe.civika.shared.domain.Relacion
 import pe.civika.shared.domain.ReportePendiente
+import kotlin.time.Instant
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -86,6 +91,14 @@ fun MisReportesScreen(
             )
             is MisReportesUiState.Error -> EstadoError(e.error.mensaje(), viewModel::refrescar)
             is MisReportesUiState.Listo -> {
+                if (e.sinConexion) {
+                    AvisoSinConexion(
+                        detalle = stringResource(R.string.sin_conexion_ultima),
+                        onReintentar = viewModel::refrescar,
+                        reintentando = e.refrescando,
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+                    )
+                }
                 if (e.total == 0) {
                     EstadoVacio(
                         icono = Icons.Rounded.Inbox,
@@ -169,14 +182,23 @@ private fun Filtros(filtro: FiltroMisReportes, onCambiar: (FiltroMisReportes) ->
     }
 }
 
-/** Un envío de la cola local: pendiente, enviando, enviado o con error. Nunca solo con color: ícono y palabra. */
+/**
+ * Un envío de la cola local: pendiente, enviando, enviado o con error. Nunca solo con color: ícono y palabra. Lo que
+ * aún no llegó al servidor lleva borde discontinuo («Pendiente de envío» del sistema de diseño) y deja reintentar o
+ * descartar.
+ */
 @Composable
 private fun TarjetaEnvio(envio: ReportePendiente, onAbrir: () -> Unit, onReintentar: () -> Unit, onDescartar: () -> Unit) {
     val enviado = envio.estado == EstadoEnvio.ENVIADO && envio.incidenteCreadoId != null
+    val enCola = envio.estado != EstadoEnvio.ENVIADO
+    // Mientras sale (ENVIANDO) no se reintenta ni se descarta.
+    val conAcciones = envio.estado == EstadoEnvio.ERROR || envio.estado == EstadoEnvio.PENDIENTE
     Card(
         onClick = onAbrir,
         enabled = enviado,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().then(
+            if (enCola) Modifier.bordeDiscontinuo(CivikaTheme.colores.tintaSuave) else Modifier,
+        ),
         shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface,
@@ -184,9 +206,9 @@ private fun TarjetaEnvio(envio: ReportePendiente, onAbrir: () -> Unit, onReinten
             disabledContainerColor = MaterialTheme.colorScheme.surface,
             disabledContentColor = MaterialTheme.colorScheme.onSurface,
         ),
-        border = BorderStroke(1.dp, CivikaTheme.colores.borde),
+        border = if (enCola) null else BorderStroke(1.dp, CivikaTheme.colores.borde),
     ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = if (conAcciones) 0.dp else 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             val etiqueta = stringResource(textoDeEnvio(envio.estado))
             Row(
                 Modifier.semantics(mergeDescendants = true) { contentDescription = etiqueta },
@@ -195,7 +217,7 @@ private fun TarjetaEnvio(envio: ReportePendiente, onAbrir: () -> Unit, onReinten
             ) {
                 when (envio.estado) {
                     EstadoEnvio.ENVIANDO -> CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                    EstadoEnvio.PENDIENTE -> Icon(Icons.Rounded.Schedule, null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(20.dp))
+                    EstadoEnvio.PENDIENTE -> Icon(Icons.Rounded.Schedule, null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(20.dp))
                     EstadoEnvio.ERROR -> Icon(Icons.Rounded.ErrorOutline, null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp))
                     EstadoEnvio.ENVIADO -> Icon(Icons.Rounded.CheckCircle, null, tint = CivikaTheme.colores.estado(Familia.RESUELTO).texto, modifier = Modifier.size(20.dp))
                 }
@@ -206,14 +228,22 @@ private fun TarjetaEnvio(envio: ReportePendiente, onAbrir: () -> Unit, onReinten
                 )
             }
             Text(envio.descripcion, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(envio.categoriaNombre, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                if (enCola) {
+                    pluralStringResource(R.plurals.envio_guardado, envio.fotos.size, envio.fotos.size, textoHace(Instant.fromEpochMilliseconds(envio.creadoEnMs)))
+                } else {
+                    envio.categoriaNombre
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             if (envio.estado == EstadoEnvio.ERROR || (envio.estado == EstadoEnvio.PENDIENTE && envio.motivoError != null)) {
                 Text(textoDeMotivo(envio.motivoError, envio.detalleError), style = MaterialTheme.typography.bodyMedium)
             }
-            if (envio.estado == EstadoEnvio.ERROR) {
-                Row {
-                    CivikaTextButton(stringResource(R.string.reintentar), onReintentar)
-                    CivikaTextButton(stringResource(R.string.envio_descartar), onDescartar)
+            if (conAcciones) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    CivikaTextButton(stringResource(R.string.envio_reintentar_ahora), onReintentar)
+                    CivikaTextButton(stringResource(R.string.envio_descartar), onDescartar, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }

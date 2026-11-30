@@ -79,7 +79,8 @@ interface ReporteDao {
     )
     suspend fun marcarEnviado(clienteId: String, incidenteId: String, codigo: String, estado: String, entidad: String?, direccion: String?)
 
-    @Query("UPDATE reportes_pendientes SET estado = 'PENDIENTE', motivoError = NULL, detalleError = NULL WHERE clienteId = :clienteId")
+    // Solo lo que no está saliendo ni salió: «Reintentar ahora» sobre una tarjeta vieja no reenvía nada.
+    @Query("UPDATE reportes_pendientes SET estado = 'PENDIENTE', motivoError = NULL, detalleError = NULL WHERE clienteId = :clienteId AND estado IN ('PENDIENTE', 'ERROR')")
     suspend fun reintentar(clienteId: String)
 
     @Query("DELETE FROM reportes_pendientes WHERE clienteId = :clienteId")

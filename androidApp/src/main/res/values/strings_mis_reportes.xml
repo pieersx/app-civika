@@ -18,4 +18,22 @@
     <string name="envio_error">No se pudo enviar</string>
     <string name="envio_enviado">Enviado</string>
     <string name="envio_descartar">Descartar</string>
+    <string name="envio_reintentar_ahora">Reintentar ahora</string>
+    <plurals name="envio_guardado">
+        <item quantity="one">Guardado en tu teléfono · %1$d foto · %2$s</item>
+        <item quantity="many">Guardado en tu teléfono · %1$d fotos · %2$s</item>
+        <item quantity="other">Guardado en tu teléfono · %1$d fotos · %2$s</item>
+    </plurals>
+    <string name="hace_momento">hace un momento</string>
+    <string name="hace_minutos">hace %1$d min</string>
+    <plurals name="hace_horas">
+        <item quantity="one">hace %1$d hora</item>
+        <item quantity="many">hace %1$d horas</item>
+        <item quantity="other">hace %1$d horas</item>
+    </plurals>
+    <plurals name="hace_dias">
+        <item quantity="one">hace %1$d día</item>
+        <item quantity="many">hace %1$d días</item>
+        <item quantity="other">hace %1$d días</item>
+    </plurals>
 </resources>

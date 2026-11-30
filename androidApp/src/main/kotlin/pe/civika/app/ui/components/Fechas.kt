@@ -2,6 +2,10 @@ package pe.civika.app.ui.components
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import pe.civika.app.R
+import kotlin.time.Clock
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -18,3 +22,15 @@ fun formatearFecha(fecha: Instant): String =
 
 @Composable
 fun rememberFecha(fecha: Instant): String = remember(fecha) { formatearFecha(fecha) }
+
+/** «hace un momento», «hace 3 min», «hace 2 horas», «hace 1 día». Se calcula al dibujarse. */
+@Composable
+fun textoHace(fecha: Instant): String {
+    val minutos = (Clock.System.now() - fecha).inWholeMinutes.coerceAtLeast(0)
+    return when {
+        minutos < 1 -> stringResource(R.string.hace_momento)
+        minutos < 60 -> stringResource(R.string.hace_minutos, minutos.toInt())
+        minutos < 60 * 24 -> (minutos / 60).toInt().let { pluralStringResource(R.plurals.hace_horas, it, it) }
+        else -> (minutos / (60 * 24)).toInt().let { pluralStringResource(R.plurals.hace_dias, it, it) }
+    }
+}

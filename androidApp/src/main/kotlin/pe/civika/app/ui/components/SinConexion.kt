@@ -2,13 +2,13 @@ package pe.civika.app.ui.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CloudOff
+import androidx.compose.material.icons.rounded.WifiOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -28,30 +28,40 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 
 /**
- * «Sin conexión · datos de hace X min»: lo que se ve es la última copia guardada (RNF-11, ADR-24). Lo dice con
- * palabras y no solo con el ícono, TalkBack lo anuncia al aparecer y deja reintentar. La antigüedad se calcula al
- * dibujarse: Home la recalcula al volver a la pantalla (refresca en `ON_RESUME`) y el mapa al reintentar.
+ * Aviso «Sin conexión» con la antigüedad de la última copia guardada (RNF-11, ADR-24): «Datos de hace X min». La
+ * antigüedad se calcula al dibujarse: Home la recalcula al volver a la pantalla (refresca en `ON_RESUME`) y el mapa al
+ * reintentar.
  */
 @Composable
 fun AvisoSinConexion(guardadaEn: Instant, onReintentar: () -> Unit, modifier: Modifier = Modifier, reintentando: Boolean = false) {
+    AvisoSinConexion(textoAntiguedad(guardadaEn), onReintentar, modifier, reintentando)
+}
+
+/**
+ * Aviso «Sin conexión» del sistema de diseño: ícono de wifi tachado, título en negrita y debajo [detalle] con
+ * «Reintentar». Contorno en tinta suave, no en color de alerta. Lo dice con palabras y no solo con el ícono, y
+ * TalkBack lo anuncia al aparecer.
+ */
+@Composable
+fun AvisoSinConexion(detalle: String, onReintentar: () -> Unit, modifier: Modifier = Modifier, reintentando: Boolean = false) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.small,
+        shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, CivikaTheme.colores.borde),
+        border = BorderStroke(1.dp, CivikaTheme.colores.tintaSuave),
     ) {
         Row(
-            modifier = Modifier.heightIn(min = 48.dp).padding(start = 12.dp, end = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Icon(Icons.Rounded.CloudOff, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
-            Text(
-                textoAntiguedad(guardadaEn),
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.weight(1f).padding(vertical = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
-            )
-            CivikaTextButton(stringResource(R.string.reintentar), onReintentar, habilitado = !reintentando)
+            Icon(Icons.Rounded.WifiOff, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(24.dp))
+            Column(Modifier.weight(1f).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
+                Text(stringResource(R.string.sin_conexion_titulo), style = MaterialTheme.typography.titleMedium)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(detalle, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                    CivikaTextButton(stringResource(R.string.reintentar), onReintentar, habilitado = !reintentando)
+                }
+            }
         }
     }
 }
