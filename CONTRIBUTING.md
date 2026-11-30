@@ -23,7 +23,8 @@ Valores de `tipo`: `feat`, `fix`, `test`, `docs`, `refactor` o `chore`. Ejemplo:
 
 ## 4. Pull request
 
-1. Antes de abrir el PR, sincroniza tu rama con `main`: `git fetch origin && git rebase origin/main`.
+1. Antes de abrir el PR, sincroniza tu rama con `main`: `git fetch origin && git rebase origin/main`. `main` exige
+   historial lineal: integra con rebase, nunca con `git merge`. El job «Historial lineal» lo comprueba en cada PR.
 2. Abre el PR contra `main` con `Closes #N` en la descripción.
 3. Necesitas **1 revisión aprobada de otra persona** y el **CI en verde**. La auto-revisión no cuenta: el autor
    nunca aprueba su propio PR. El tech lead revisa los PRs de los demás; si el PR es suyo, lo revisa otro
