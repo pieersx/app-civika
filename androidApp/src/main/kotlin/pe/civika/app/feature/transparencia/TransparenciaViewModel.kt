@@ -7,6 +7,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import pe.civika.shared.data.IncidenteRepository
 import pe.civika.shared.domain.ErrorCivika
@@ -20,7 +21,8 @@ sealed interface TransparenciaUiState {
 
     data object Vacio : TransparenciaUiState
 
-    data class Listo(val zonas: List<IndicadorPublico>) : TransparenciaUiState
+    /** Se ven las cifras de una Zona a la vez: la [elegida] en el selector (chips). */
+    data class Listo(val zonas: List<IndicadorPublico>, val elegida: IndicadorPublico) : TransparenciaUiState
 }
 
 /** Indicadores públicos por Zona (RF-14). No necesita sesión. */
@@ -32,8 +34,18 @@ class TransparenciaViewModel(private val incidentes: IncidenteRepository) : View
     /** Solo vale la última carga: una anterior más lenta no pisa su resultado. */
     private var carga: Job? = null
 
+    /** Se conserva al reintentar, si la Zona sigue en la lista. */
+    private var zonaElegida: String? = null
+
     init {
         reintentar()
+    }
+
+    fun elegirZona(zona: String) {
+        zonaElegida = zona
+        _estado.update { e ->
+            if (e is TransparenciaUiState.Listo) e.zonas.firstOrNull { it.zona == zona }?.let { e.copy(elegida = it) } ?: e else e
+        }
     }
 
     fun reintentar() {
@@ -42,7 +54,11 @@ class TransparenciaViewModel(private val incidentes: IncidenteRepository) : View
         carga = viewModelScope.launch {
             _estado.value = try {
                 val zonas = incidentes.indicadoresPublicos()
-                if (zonas.isEmpty()) TransparenciaUiState.Vacio else TransparenciaUiState.Listo(zonas)
+                if (zonas.isEmpty()) {
+                    TransparenciaUiState.Vacio
+                } else {
+                    TransparenciaUiState.Listo(zonas, zonas.firstOrNull { it.zona == zonaElegida } ?: zonas.first())
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: ErrorCivika) {

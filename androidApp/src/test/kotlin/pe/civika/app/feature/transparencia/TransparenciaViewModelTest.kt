@@ -10,6 +10,7 @@ import pe.civika.shared.domain.IndicadorPublico
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 
 class TransparenciaViewModelTest : PruebaViewModel() {
 
@@ -27,6 +28,28 @@ class TransparenciaViewModelTest : PruebaViewModel() {
             ),
             listo.zonas,
         )
+    }
+
+    @Test
+    fun alEntrarSeVeLaPrimeraZonaYElegirOtraLaCambia() = runTest {
+        val viewModel = TransparenciaViewModel(Mundo(sesion = false).incidentes)
+        assertEquals("Alrededores de la Ciudad Universitaria", assertIs<TransparenciaUiState.Listo>(viewModel.estado.value).elegida.zona)
+
+        viewModel.elegirZona("Ciudad Universitaria UNMSM")
+
+        val listo = assertIs<TransparenciaUiState.Listo>(viewModel.estado.value)
+        assertEquals("Ciudad Universitaria UNMSM", listo.elegida.zona)
+        assertTrue(listo.elegida.datosInsuficientes)
+    }
+
+    @Test
+    fun alReintentarSeConservaLaZonaElegida() = runTest {
+        val viewModel = TransparenciaViewModel(Mundo(sesion = false).incidentes)
+        viewModel.elegirZona("Ciudad Universitaria UNMSM")
+
+        viewModel.reintentar()
+
+        assertEquals("Ciudad Universitaria UNMSM", assertIs<TransparenciaUiState.Listo>(viewModel.estado.value).elegida.zona)
     }
 
     @Test

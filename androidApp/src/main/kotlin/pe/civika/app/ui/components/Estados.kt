@@ -98,15 +98,18 @@ fun EstadoVacio(
     }
 }
 
-/** Error con salida: dice qué pasó y deja reintentar. */
+/** Error con salida: dice qué pasó (con un [titulo] opcional encima) y deja reintentar. */
 @Composable
-fun EstadoError(mensaje: String, onReintentar: (() -> Unit)?, modifier: Modifier = Modifier) {
+fun EstadoError(mensaje: String, onReintentar: (() -> Unit)?, modifier: Modifier = Modifier, titulo: String? = null) {
     Column(
         modifier = modifier.fillMaxSize().padding(32.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Icon(Icons.Rounded.CloudOff, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(48.dp))
+        if (titulo != null) {
+            Text(titulo, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, modifier = Modifier.encabezado())
+        }
         Text(mensaje, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
         if (onReintentar != null) BotonSecundario(stringResource(R.string.reintentar), onReintentar)
     }
