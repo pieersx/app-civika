@@ -61,6 +61,6 @@
     <string name="cd_reportar_problema">Reportar un problema</string>
 
     <!-- Notificaciones -->
-    <string name="canal_estado_nombre">Estado de tus reportes</string>
+    <string name="canal_estado_nombre">Estado de reportes</string>
     <string name="canal_estado_descripcion">Avisos cuando cambia el estado de un problema que reportaste o apoyaste.</string>
 </resources>
