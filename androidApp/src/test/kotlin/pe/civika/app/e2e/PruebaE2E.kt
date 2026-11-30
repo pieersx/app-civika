@@ -1,0 +1,180 @@
+package pe.civika.app.e2e
+
+import android.app.Activity
+import android.content.Intent
+import android.net.Uri
+import androidx.annotation.StringRes
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.ComposeTimeoutException
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.cancel
+import org.junit.After
+import org.junit.Rule
+import org.junit.runner.RunWith
+import org.koin.core.context.GlobalContext
+import org.koin.core.context.stopKoin
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import pe.civika.app.MainActivity
+import pe.civika.app.R
+import pe.civika.shared.di.ALCANCE_APP
+
+/**
+ * Base de los E2E (costura S4, ADR-15): la app completa —`MainActivity`, la navegación real, los ViewModels y la
+ * cola en Room— en modo demostración, sobre Robolectric y sin emulador.
+ *
+ * Cada prueba:
+ * 1. prepara el [mundo] si hace falta (cortar la [MundoDemo.red], mover el GPS, iniciar sesión por detrás…);
+ * 2. llama a [arrancarApp];
+ * 3. recorre la app como lo haría una persona, con [tocar], [escribir] y [esperarTexto], buscando por lo que se ve
+ *    (textos de `strings.xml` vía [texto], o descripciones de TalkBack), nunca por detalles internos.
+ *
+ * El tamaño de pantalla es el de un celular común, para que el contenido no quede fuera de la vista.
+ */
+@RunWith(AndroidJUnit4::class)
+@Config(application = CivikaAppPrueba::class, qualifiers = "w411dp-h891dp-xxhdpi")
+abstract class PruebaE2E {
+
+    @get:Rule
+    val compose = createEmptyComposeRule()
+
+    protected val app: CivikaAppPrueba get() = ApplicationProvider.getApplicationContext()
+
+    /** Datos de ejemplo, red, GPS, fotos y cola de esta prueba. */
+    protected val mundo: MundoDemo get() = app.mundo
+
+    private var escenario: ActivityScenario<MainActivity>? = null
+
+    /** Abre la app como desde el ícono del launcher. */
+    protected fun arrancarApp(): ActivityScenario<MainActivity> =
+        ActivityScenario.launch(MainActivity::class.java).also { escenario = it }
+
+    /**
+     * Cierra la app en orden: la pantalla, las corrutinas de la app y la cola (esperando el envío en curso) y recién
+     * después Room y Koin. Koin se detiene pase lo que pase: si no, la prueba siguiente no podría arrancar.
+     */
+    @After
+    fun cerrarApp() {
+        try {
+            escenario?.close()
+        } finally {
+            try {
+                // La app lanza corrutinas que viven lo que el proceso; aquí el «proceso» termina con la prueba.
+                GlobalContext.getOrNull()?.get<CoroutineScope>(ALCANCE_APP)?.cancel()
+                mundo.cerrar()
+            } finally {
+                stopKoin()
+            }
+        }
+        mundo.sync.fallas.firstOrNull()?.let { throw AssertionError("El envío de la cola falló", it) }
+    }
+
+    // ------------------------------------------------------------------ Lo que ve y hace una persona
+
+    protected fun texto(@StringRes id: Int, vararg argumentos: Any): String = app.getString(id, *argumentos)
+
+    /**
+     * Espera (con la UI y las corrutinas en marcha) a que aparezca un texto completo, o una parte de un texto si
+     * [parcial] es `true`.
+     */
+    protected fun esperarTexto(texto: String, parcial: Boolean = false, tiempoMs: Long = ESPERA_MS) {
+        esperar(hasText(texto, substring = parcial), tiempoMs)
+    }
+
+    /** Espera a que haya al menos un elemento que cumpla [condicion] (texto, descripción, `testTag`…). */
+    protected fun esperar(condicion: SemanticsMatcher, tiempoMs: Long = ESPERA_MS) {
+        try {
+            compose.waitUntil(tiempoMs) { compose.onAllNodes(condicion).fetchSemanticsNodes().isNotEmpty() }
+        } catch (e: ComposeTimeoutException) {
+            throw AssertionError("Tras $tiempoMs ms no apareció en pantalla: ${condicion.description}", e)
+        }
+    }
+
+    /** Toca el único elemento tocable con ese texto o esa descripción de TalkBack. */
+    protected fun tocar(textoODescripcion: String) {
+        val tocable = (hasText(textoODescripcion) or hasContentDescription(textoODescripcion)) and hasClickAction()
+        esperar(tocable)
+        compose.onNode(tocable).visible().performClick()
+    }
+
+    /** Escribe en el campo cuya etiqueta es [etiqueta]. */
+    protected fun escribir(etiqueta: String, valor: String) {
+        val campo = hasSetTextAction() and hasText(etiqueta)
+        esperar(campo)
+        compose.onNode(campo).visible().performTextInput(valor)
+    }
+
+    /** Si está dentro de algo desplazable, se desplaza hasta él; si no, ya está a la vista. */
+    private fun SemanticsNodeInteraction.visible(): SemanticsNodeInteraction = apply {
+        val desplazable = fetchSemanticsNode().let { nodo ->
+            generateSequence(nodo.parent) { it.parent }.any { SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollBy).matches(it) }
+        }
+        if (desplazable) performScrollTo()
+    }
+
+    // ------------------------------------------------------------------ Pasos que se repiten entre flujos
+
+    /** Desde la bienvenida, inicia sesión con la interfaz. Para empezar ya con sesión, usa [MundoDemo.iniciarSesion]. */
+    protected fun iniciarSesionDesdeBienvenida(correo: String = MundoDemo.CORREO, contrasena: String = MundoDemo.CONTRASENA) {
+        tocar(texto(R.string.iniciar_sesion))
+        escribir(texto(R.string.correo), correo)
+        escribir(texto(R.string.contrasena), contrasena)
+        tocar(texto(R.string.iniciar_sesion))
+    }
+
+    /** Desde una pestaña con la barra inferior y con sesión iniciada: abre el formulario de reporte en el paso 1. */
+    protected fun abrirReporte() {
+        tocar(texto(R.string.cd_reportar_problema))
+        esperarTexto(texto(R.string.foto_titulo))
+    }
+
+    /**
+     * Recorre los pasos 1 a 3 del reporte ya abierto (foto de la galería, el punto del centro del mapa y [categoria]
+     * con [descripcion]) y toca «Continuar». Si no hay reportes parecidos cerca, el reporte entra a la cola enseguida.
+     */
+    protected fun completarReporte(categoria: String, descripcion: String) {
+        elegirFotoDeGaleria()
+        esperar(hasContentDescription(texto(R.string.foto_cd, 1)))
+        tocar(texto(R.string.continuar))
+
+        // Sin permiso de ubicación, el punto es el centro del mapa: el de la zona piloto.
+        esperarTexto(texto(R.string.ubicacion_dentro))
+        tocar(texto(R.string.continuar))
+
+        tocar(categoria)
+        escribir(texto(R.string.descripcion), descripcion)
+        tocar(texto(R.string.continuar))
+    }
+
+    /**
+     * Elige una foto de la galería en el paso 1 del reporte. Robolectric no tiene selector de fotos: se toca el botón,
+     * se toma el pedido que la app lanzó y se le responde con [uri], como haría el sistema. El [MundoDemo.fotos]
+     * la «guarda» sin decodificarla.
+     */
+    protected fun elegirFotoDeGaleria(uri: Uri = Uri.parse("content://media/external/images/media/1")) {
+        tocar(texto(R.string.foto_galeria))
+        compose.waitForIdle()
+        checkNotNull(escenario) { "Primero arrancarApp()" }.onActivity { actividad ->
+            val sombra = shadowOf(actividad)
+            val pedido = checkNotNull(sombra.nextStartedActivityForResult) { "La app no abrió el selector de fotos" }
+            sombra.receiveResult(pedido.intent, Activity.RESULT_OK, Intent().setData(uri))
+        }
+    }
+
+    private companion object {
+        const val ESPERA_MS = 10_000L
+    }
+}

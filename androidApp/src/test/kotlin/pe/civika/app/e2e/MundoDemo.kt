@@ -1,0 +1,94 @@
+package pe.civika.app.e2e
+
+import android.content.Context
+import androidx.room.Room
+import kotlinx.coroutines.runBlocking
+import org.koin.core.module.Module
+import org.koin.dsl.module
+import pe.civika.app.FakeAjustes
+import pe.civika.app.FakeAlmacenFotos
+import pe.civika.app.FakeToken
+import pe.civika.app.FakeUbicacion
+import pe.civika.app.device.AjustesApp
+import pe.civika.app.device.AlmacenFotos
+import pe.civika.app.device.TokenDispositivo
+import pe.civika.app.device.UbicacionObtenida
+import pe.civika.app.device.UbicacionProvider
+import pe.civika.app.local.CivikaDatabase
+import pe.civika.app.sync.ProgramadorSync
+import pe.civika.shared.data.DatosDemo
+import pe.civika.shared.data.FakeAuthRepository
+import pe.civika.shared.data.FakeGeocodificador
+import pe.civika.shared.data.FakeIncidenteRepository
+import pe.civika.shared.data.FakeNotificacionRepository
+import pe.civika.shared.data.FakeReporteRepository
+import pe.civika.shared.di.Repositorios
+import pe.civika.shared.domain.ZonaPiloto
+
+/**
+ * Todo lo que un E2E controla de la app en modo demostración. Es lo mismo que arma `crearSharedModule(null)`
+ * (los `Fake…` sobre un mismo [DatosDemo]), con tres diferencias:
+ * - sin la pausa de 350 ms de la demo, para que las pruebas vayan rápido;
+ * - con una [red] que el test puede cortar y restablecer;
+ * - con el dispositivo simulado: fotos, GPS, token de FCM, ajustes, Room en memoria y la cola sin WorkManager.
+ *
+ * Se crea uno por prueba (Robolectric crea una `Application` nueva por cada test).
+ */
+class MundoDemo(contexto: Context) {
+    val demo = DatosDemo()
+    val red = RedSimulada()
+
+    val fotos = FakeAlmacenFotos()
+
+    /** El GPS responde con el centro de la zona piloto. Cámbialo para probar «fuera de zona» o «ubicación simulada». */
+    val ubicacion = FakeUbicacion(UbicacionObtenida(ZonaPiloto.centro.latitud, ZonaPiloto.centro.longitud, simulada = false))
+    val ajustes = FakeAjustes()
+    val token = FakeToken()
+
+    val auth = FakeAuthRepository(demo)
+    val incidentes = FakeIncidenteRepository(demo)
+    val reportes = FakeReporteRepository(demo)
+    val notificaciones = FakeNotificacionRepository(demo)
+
+    val baseDeDatos: CivikaDatabase = Room.inMemoryDatabaseBuilder(contexto, CivikaDatabase::class.java).build()
+    val sync = SyncPrueba(contexto, red)
+
+    /** Va al final de la lista de módulos: Koin deja que reemplace lo que declararon `sharedModule` y `appModule`. */
+    fun modulo(): Module = module {
+        single {
+            Repositorios(
+                auth = AuthConRed(auth, red),
+                incidentes = IncidentesConRed(incidentes, red),
+                reportes = ReportesConRed(reportes, red),
+                notificaciones = NotificacionesConRed(notificaciones, red),
+                geocodificador = GeocodificadorConRed(FakeGeocodificador(), red),
+            )
+        }
+        single<AlmacenFotos> { fotos }
+        single<UbicacionProvider> { ubicacion }
+        single<TokenDispositivo> { token }
+        single<AjustesApp> { ajustes }
+        single { baseDeDatos }
+        single<ProgramadorSync> { sync }
+    }
+
+    /** Deja la sesión iniciada antes de [PruebaE2E.arrancarApp], como si el ciudadano ya hubiera entrado otro día. */
+    fun iniciarSesion(correo: String = CORREO, contrasena: String = CONTRASENA) = runBlocking {
+        auth.iniciarSesion(correo, contrasena)
+    }
+
+    /** La cola primero (espera el envío en curso) y después Room, para que ningún envío toque una base cerrada. */
+    fun cerrar() {
+        try {
+            sync.detener()
+        } finally {
+            baseDeDatos.close()
+        }
+    }
+
+    companion object {
+        /** En el modo demostración cualquier correo y contraseña válidos inician sesión. */
+        const val CORREO = "ana@unmsm.edu.pe"
+        const val CONTRASENA = "contrasena-segura"
+    }
+}

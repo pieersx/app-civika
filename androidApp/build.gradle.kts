@@ -114,6 +114,11 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    testOptions {
+        // Robolectric (E2E en la JVM, ADR-15) necesita los recursos, el manifiesto y los assets ya combinados.
+        unitTests.isIncludeAndroidResources = true
+    }
+
     lint {
         lintConfig = file("lint.xml")
         abortOnError = true
@@ -209,4 +214,12 @@ dependencies {
     testImplementation(libs.turbine)
     testImplementation(platform(libs.koin.bom))
     testImplementation(libs.koin.test)
+
+    // E2E en la JVM: la app completa en modo demostración con Robolectric (ADR-15).
+    testImplementation(libs.robolectric)
+    testImplementation(libs.compose.ui.test.junit4)
+    testImplementation(libs.androidx.test.core)
+    testImplementation(libs.androidx.test.ext.junit)
+    testImplementation(libs.androidx.test.espresso.core)
+    testImplementation(libs.androidx.work.testing)
 }
