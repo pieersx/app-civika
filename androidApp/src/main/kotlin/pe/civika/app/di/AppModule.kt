@@ -23,6 +23,7 @@ import pe.civika.app.feature.mapa.MapaViewModel
 import pe.civika.app.feature.notificaciones.NotificacionesViewModel
 import pe.civika.app.feature.perfil.PerfilViewModel
 import pe.civika.app.feature.reporte.ReporteViewModel
+import pe.civika.app.feature.transparencia.TransparenciaViewModel
 import pe.civika.app.local.CivikaDatabase
 import pe.civika.app.local.RoomColaReportes
 import pe.civika.app.sync.ProgramadorSync
@@ -50,6 +51,7 @@ val appModule = module {
     viewModelOf(::MisReportesViewModel)
     viewModelOf(::NotificacionesViewModel)
     viewModelOf(::PerfilViewModel)
+    viewModelOf(::TransparenciaViewModel)
     // El SavedStateHandle lo aporta Koin al crear el ViewModel.
     viewModel {
         ReporteViewModel(

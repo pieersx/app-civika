@@ -60,6 +60,7 @@ fun HomeScreen(
     onNotificaciones: () -> Unit,
     onIniciarSesion: () -> Unit,
     onReportar: () -> Unit,
+    onTransparencia: () -> Unit,
     viewModel: HomeViewModel = koinViewModel(),
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
@@ -91,6 +92,13 @@ fun HomeScreen(
                     }
                     item { AvisoDemostracion(Modifier.padding(horizontal = 16.dp)) }
                     e.resumen?.let { item { ResumenFila(it) } }
+                    item {
+                        CivikaTextButton(
+                            stringResource(R.string.transparencia_abrir),
+                            onTransparencia,
+                            modifier = Modifier.padding(horizontal = 4.dp),
+                        )
+                    }
                     item {
                         Text(
                             stringResource(R.string.inicio_urgente),

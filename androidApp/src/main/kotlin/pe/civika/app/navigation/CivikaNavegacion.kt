@@ -57,6 +57,7 @@ import pe.civika.app.feature.mapa.MapaScreen
 import pe.civika.app.feature.notificaciones.NotificacionesScreen
 import pe.civika.app.feature.perfil.PerfilScreen
 import pe.civika.app.feature.reporte.ReporteScreen
+import pe.civika.app.feature.transparencia.TransparenciaScreen
 import pe.civika.shared.domain.EstadoSesion
 import kotlin.reflect.KClass
 
@@ -189,8 +190,10 @@ fun CivikaNavegacion(
                     onNotificaciones = { nav.navigate(RutaNotificaciones) },
                     onIniciarSesion = { nav.navigate(RutaLogin()) },
                     onReportar = ::reportar,
+                    onTransparencia = { nav.navigate(RutaTransparencia) },
                 )
             }
+            composable<RutaTransparencia> { TransparenciaScreen(onVolver = { nav.popBackStack() }) }
             composable<RutaMapa> { MapaScreen(onAbrirIncidente = { nav.navigate(RutaDetalle(it)) }) }
             composable<RutaMisReportes> {
                 MisReportesScreen(

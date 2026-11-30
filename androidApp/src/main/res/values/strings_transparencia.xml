@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="transparencia_abrir">Ver indicadores por zona</string>
+    <string name="transparencia_titulo">Transparencia</string>
+    <string name="transparencia_intro">Cómo se atienden los problemas en cada zona, con los incidentes de los últimos 90 días. Son las mismas cifras que ven las entidades en su panel.</string>
+    <string name="transparencia_recibidos">Recibidos</string>
+    <string name="transparencia_resueltos">Resueltos</string>
+    <string name="transparencia_tiempo">Tiempo promedio de atención</string>
+    <string name="transparencia_plazo">Resueltos dentro del plazo</string>
+    <plurals name="transparencia_dias">
+        <item quantity="one">%1$s día</item>
+        <item quantity="other">%1$s días</item>
+    </plurals>
+    <string name="transparencia_porcentaje">%1$s %%</string>
+    <string name="transparencia_sin_resueltos">Aún sin resueltos</string>
+    <string name="transparencia_cd_indicador">%1$s: %2$s</string>
+    <plurals name="transparencia_incidentes">
+        <item quantity="one">%d incidente</item>
+        <item quantity="other">%d incidentes</item>
+    </plurals>
+    <string name="transparencia_insuficiente_titulo">Aún no hay datos suficientes</string>
+    <string name="transparencia_insuficiente_texto">Mostramos las cifras cuando la zona reúne al menos 5 incidentes.</string>
+    <string name="transparencia_vacio_titulo">Todavía no hay zonas</string>
+    <string name="transparencia_vacio_texto">Cuando Cívika funcione en una zona, aquí verás cómo se atienden sus problemas.</string>
+</resources>

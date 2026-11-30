@@ -27,4 +27,7 @@ import kotlinx.serialization.Serializable
 
 @Serializable data object RutaNotificaciones
 
+/** Indicadores públicos por Zona (RF-14): no pide cuenta. */
+@Serializable data object RutaTransparencia
+
 @Serializable data class RutaDetalle(val id: String)
