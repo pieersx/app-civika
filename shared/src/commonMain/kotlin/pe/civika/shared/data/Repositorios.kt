@@ -8,6 +8,7 @@ import pe.civika.shared.domain.Estado
 import pe.civika.shared.domain.EstadoSesion
 import pe.civika.shared.domain.Incidente
 import pe.civika.shared.domain.IndicadorPublico
+import pe.civika.shared.domain.ListaPublica
 import pe.civika.shared.domain.MiIncidente
 import pe.civika.shared.domain.Notificacion
 import pe.civika.shared.domain.PosibleDuplicado
@@ -16,6 +17,7 @@ import pe.civika.shared.domain.ReporteNuevo
 import pe.civika.shared.domain.ReportePendiente
 import pe.civika.shared.domain.ResultadoRegistro
 import pe.civika.shared.domain.ResumenPublico
+import kotlin.time.Instant
 
 // Los ViewModels solo conocen estas interfaces. Cada una tiene su implementación con supabase-kt y su `Fake…`.
 // Todas las funciones lanzan `ErrorCivika` cuando algo falla.
@@ -44,6 +46,9 @@ interface IncidenteRepository {
     /** Hasta 200 incidentes públicos (sin los rechazados). Se puede llamar sin sesión. */
     suspend fun listar(): List<Incidente>
 
+    /** [listar] y su origen. Solo [IncidentesConCache] puede responder sin red, con la última copia guardada. */
+    suspend fun listarConOrigen(): ListaPublica = ListaPublica(listar())
+
     suspend fun categorias(): List<Categoria>
 
     suspend fun resumen(): ResumenPublico
@@ -68,6 +73,24 @@ interface IncidenteRepository {
 
     /** «¿Sigue arreglado?». Devuelve el estado en que quedó el incidente (puede reabrirse). */
     suspend fun verificarResolucion(incidenteId: String, sigueResuelto: Boolean): Estado
+}
+
+/**
+ * Copia de los datos públicos de la última carga con red, para mostrarlos sin señal (RNF-11, ADR-24). Guarda solo lo
+ * que cualquiera ve sin cuenta: nunca el detalle, las fotos ni datos del ciudadano. En Android la implementa Room.
+ */
+interface CacheIncidentes {
+    /** Reemplaza entera la lista guardada. */
+    suspend fun guardarIncidentes(incidentes: List<Incidente>, guardadaEn: Instant)
+
+    /** La última lista guardada con su fecha, o `null` si no hay ninguna (una lista vacía cuenta como ninguna). */
+    suspend fun leerIncidentes(): ListaPublica?
+
+    /** Reemplaza enteras las categorías guardadas. */
+    suspend fun guardarCategorias(categorias: List<Categoria>)
+
+    /** Vacía si nunca se guardaron. */
+    suspend fun leerCategorias(): List<Categoria>
 }
 
 /** Envío al servidor. La app nunca lo llama directo desde una pantalla: pasa por [ColaReportesRepository]. */

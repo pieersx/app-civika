@@ -553,8 +553,8 @@ Reglas:
 |---|---|---|
 | Dominio | `kotlin.test` + kotlinx-coroutines-test en `shared/commonTest` (corre en JVM y Wasm) | Reglas puras: estados permitidos, prioridad, plazo vencido y formato del código |
 | ViewModel | Turbine + repositorios fake | Que cada acción produzca el `UiState` correcto |
-| Datos locales | Room en memoria | DAOs y la cola de reportes pendientes |
-| E2E Android | Compose UI Test sobre Robolectric (`androidApp/src/test/.../e2e`), sin emulador | La app completa en modo demostración con la navegación real. Hoy: iniciar sesión, reportar y ver el reporte en «Mis reportes» y su detalle; el reporte sin señal que se envía al volver la red; el detalle sin cuenta. Cada función nueva agrega el suyo |
+| Datos locales | Room en memoria | DAOs, la cola de reportes pendientes y que cada migración de Room conserve la cola |
+| E2E Android | Compose UI Test sobre Robolectric (`androidApp/src/test/.../e2e`), sin emulador | La app completa en modo demostración con la navegación real. Hoy: iniciar sesión, reportar y ver el reporte en «Mis reportes» y su detalle; el reporte sin señal que se envía al volver la red; el detalle sin cuenta; Home y el mapa sin señal con la copia guardada. Cada función nueva agrega el suyo |
 | Base de datos | pgTAP (`supabase test db`) | `buscar_duplicados` (en metros), `crear_reporte` (idempotencia, fuera de zona y sin regla), `cambiar_estado` (roles y `version`), RLS con entidades A y B, el trigger que protege `rol` y la RPC pública sin columnas sensibles |
 | Panel (lógica) | Vitest + Testing Library en `webPanel` | Filtros, plazos en America/Lima, transiciones por rol y mensajes de error |
 | E2E panel | Playwright sobre el panel, con selectores por rol y texto (es HTML normal) | Login con MFA, cambio de estado, comentarios y moderación |
@@ -581,7 +581,8 @@ Los E2E viven en `androidApp/src/test/kotlin/pe/civika/app/e2e/` y corren con
   arranca con la sesión ya iniciada.
 - **`CivikaAppPrueba`**: la misma `CivikaApplication`, siempre en modo demostración, con el módulo de Koin del mundo al
   final para reemplazar lo que toca la red o el dispositivo. Si una función nueva agrega un contrato del dispositivo
-  (por ejemplo, el clasificador de ML Kit o la caché de incidentes), su `Fake…` se registra en `MundoDemo.modulo()`.
+  (por ejemplo, el clasificador de ML Kit), su `Fake…` se registra en `MundoDemo.modulo()`. La copia sin conexión
+  (`mundo.cache`) es la de Room sobre la base en memoria: el test puede dejar guardada una lista «de hace X min».
   Si un repositorio gana una operación, el decorador de `RedSimulada.kt` deja de compilar hasta que se decide si
   necesita red.
 
@@ -907,6 +908,23 @@ reemplace; no se borra la anterior.
   evita mostrar promedios de dos o tres casos, que confunden más de lo que informan, a cambio de que una Zona nueva no
   muestre cifras al principio. No protege la identidad de nadie, porque los incidentes ya son públicos y las cifras no
   llevan datos personales. Los indicadores por categoría o por semana siguen solo en el panel.
+
+### ADR-24. Copia de la lista pública para usar la app sin conexión
+- **Contexto:** RNF-11 pide que la app siga siendo útil sin señal, pero Room solo guardaba la cola de envíos (ADR-6).
+  Sin red, Home y el mapa mostraban un error, y el paso 3 del reporte no cargaba las categorías.
+- **Decisión:** el decorador `IncidentesConCache` de `shared` envuelve al `IncidenteRepository` real. Cuando la lista
+  pública o las categorías llegan de la red, reemplaza entera la copia guardada en `CacheIncidentes`. Si la red falla
+  con `SinConexion` (sin señal o el servidor no responde: también un 5xx), devuelve la última copia, y
+  `listarConOrigen()` indica de cuándo es; `listar()` nunca devuelve la copia, porque no diría de cuándo es. Si no hay
+  copia, propaga el error. Las demás lecturas (detalle, «Mis reportes», `indicadoresPublicos()`) pasan directo. Al listar con red también actualiza las categorías, para que un reporte sin señal llegue al paso 3 aunque el
+  ciudadano nunca haya abierto el formulario con señal. En Android, `CacheIncidentes` son dos tablas de Room
+  (`incidentes_guardados` y `categorias_guardadas`): la base pasa a la versión 2 con una `AutoMigration` 1→2 que no
+  toca la cola.
+- **Consecuencias:** solo se guarda lo que cualquiera ve sin cuenta (nada del detalle, las fotos, el historial ni el
+  ciudadano), así que la copia no se borra al cerrar sesión. Home y el mapa muestran «Sin conexión · datos de hace
+  X min» con un botón para reintentar, y los días abiertos son los del momento en que se guardó la copia. Los demás
+  errores (sesión, datos inválidos) no usan la copia. Cada cambio de esquema de Room sube la versión con su migración,
+  nunca con `fallbackToDestructiveMigration`, porque se perdería la cola.
 
 ## 13. Cambios respecto a los entregables
 

@@ -20,6 +20,7 @@ import pe.civika.shared.domain.EventoHistorial
 import pe.civika.shared.domain.FAMILIAS_POR_ATENDER
 import pe.civika.shared.domain.Incidente
 import pe.civika.shared.domain.IndicadorPublico
+import pe.civika.shared.domain.ListaPublica
 import pe.civika.shared.domain.MiIncidente
 import pe.civika.shared.domain.Notificacion
 import pe.civika.shared.domain.PosibleDuplicado
@@ -451,6 +452,24 @@ class FakeColaReportesRepository : ColaReportesRepository {
     }
 
     fun todos(): List<ReportePendiente> = envios.value
+}
+
+/** Copia sin conexión en memoria, con el mismo contrato que la de Room. */
+class FakeCacheIncidentes : CacheIncidentes {
+    private var lista: ListaPublica? = null
+    private var categorias: List<Categoria> = emptyList()
+
+    override suspend fun guardarIncidentes(incidentes: List<Incidente>, guardadaEn: Instant) {
+        lista = ListaPublica(incidentes, guardadaEn).takeIf { incidentes.isNotEmpty() }
+    }
+
+    override suspend fun leerIncidentes(): ListaPublica? = lista
+
+    override suspend fun guardarCategorias(categorias: List<Categoria>) {
+        this.categorias = categorias
+    }
+
+    override suspend fun leerCategorias(): List<Categoria> = categorias
 }
 
 class FakeGeocodificador(private val direccion: String? = "Av. Universitaria, Cercado de Lima") : Geocodificador {
