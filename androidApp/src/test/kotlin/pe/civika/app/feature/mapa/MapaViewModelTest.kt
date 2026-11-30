@@ -16,7 +16,8 @@ import kotlin.test.assertTrue
 class MapaViewModelTest : PruebaViewModel() {
 
     private val mundo = Mundo(sesion = false)
-    private val vm = MapaViewModel(mundo.incidentes)
+    // Perezoso: el init carga en viewModelScope y Main solo es el de prueba después del @BeforeTest.
+    private val vm by lazy { MapaViewModel(mundo.incidentes) }
 
     @Test
     fun cargaLosIncidentesPublicosYLasCategorias() = runTest {
