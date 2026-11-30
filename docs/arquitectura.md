@@ -959,6 +959,22 @@ reemplace; no se borra la anterior.
   errores (sesión, datos inválidos) no usan la copia. Cada cambio de esquema de Room sube la versión con su migración,
   nunca con `fallbackToDestructiveMigration`, porque se perdería la cola.
 
+### ADR-25. Widget de pantalla de inicio con Glance
+- **Contexto:** la historia 27 de la spec #45 pide reportar en menos pasos (RNF-01) y ver cómo va el último reporte
+  sin abrir la app.
+- **Decisión:** widget de Jetpack Glance (`glance-appwidget`) con un botón «Reportar» y el estado del **último
+  reporte** del ciudadano. Qué mostrar lo decide una función pura de `shared/domain` (`estadoDelWidget`): primero lo
+  que todavía espera en la cola del celular (pendiente, enviándose o con error); si no hay nada, el más reciente de
+  los incidentes de los que es autor (`mis_incidentes` con relación `AUTOR`; los apoyos no cuentan). Sin sesión, una
+  invitación a ingresar; sin señal y sin nada en la cola, «abre Cívika» en vez de un falso «no tienes reportes» o de
+  un estado guardado que puede tener semanas. «Reportar» abre `MainActivity` con una acción propia que
+  lleva al paso de la foto (o a iniciar sesión, igual que el botón de la app). El widget se actualiza al llegar un
+  push, al terminar la sincronización de la cola, al iniciar o cerrar sesión y cada 30 minutos (el mínimo del
+  sistema). El estado va siempre en texto («Estado: En atención»), nunca solo con color.
+- **Consecuencias:** el título del último reporte queda visible en la pantalla de inicio; por eso, al cerrar sesión
+  el widget vuelve enseguida a la invitación. Cada actualización consulta `mis_incidentes` (una llamada pequeña).
+  Glance no se prueba de forma unitaria: se cubren la función pura y, con Robolectric, la acción «Reportar».
+
 ## 13. Cambios respecto a los entregables
 
 Los entregables 1 y 2 son el registro de lo que se presentó. Durante el diseño se ajustó lo siguiente; esta tabla
