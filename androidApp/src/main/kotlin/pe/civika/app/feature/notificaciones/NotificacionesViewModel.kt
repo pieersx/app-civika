@@ -13,6 +13,7 @@ import pe.civika.shared.data.NotificacionRepository
 import pe.civika.shared.domain.ErrorCivika
 import pe.civika.shared.domain.EstadoSesion
 import pe.civika.shared.domain.Notificacion
+import pe.civika.shared.sinFallar
 
 sealed interface NotificacionesUiState {
     data object Cargando : NotificacionesUiState
@@ -75,23 +76,14 @@ class NotificacionesViewModel(
                 actual
             }
         }
-        viewModelScope.launch { runCatchingSinCancelar { notificaciones.marcarLeida(id) } }
+        // Marcar como leído es cosmético: si falla, el aviso sigue sin leer en el servidor y reaparece al refrescar.
+        viewModelScope.launch { sinFallar { notificaciones.marcarLeida(id) } }
     }
 
     fun marcarTodasLeidas() {
         _estado.update { actual ->
             if (actual is NotificacionesUiState.Listo) actual.copy(items = actual.items.map { it.copy(leida = true) }) else actual
         }
-        viewModelScope.launch { runCatchingSinCancelar { notificaciones.marcarTodasLeidas() } }
-    }
-
-    private suspend fun runCatchingSinCancelar(bloque: suspend () -> Unit) {
-        try {
-            bloque()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            // Marcar como leído es cosmético: si falla, el aviso sigue sin leer en el servidor y reaparece al refrescar.
-        }
+        viewModelScope.launch { sinFallar { notificaciones.marcarTodasLeidas() } }
     }
 }

@@ -1,7 +1,6 @@
 package pe.civika.app.widget
 
 import android.content.Context
-import android.content.Intent
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -33,13 +32,12 @@ import org.koin.core.component.KoinComponent
 import org.koin.core.component.get
 import pe.civika.app.MainActivity
 import pe.civika.app.R
-import pe.civika.app.device.Notificador
 import pe.civika.app.ui.components.formatearFecha
+import pe.civika.app.ui.components.textoDeEnvio
 import pe.civika.app.ui.theme.ColoresClaro
 import pe.civika.app.ui.theme.ColoresOscuro
 import pe.civika.app.ui.theme.EsquemaClaro
 import pe.civika.app.ui.theme.EsquemaOscuro
-import pe.civika.shared.domain.EstadoEnvio
 import pe.civika.shared.domain.EstadoWidget
 import pe.civika.shared.domain.SituacionReporte
 
@@ -86,7 +84,9 @@ private fun Contenido(estado: EstadoWidget) {
             .cornerRadius(12.dp)
             .padding(12.dp),
     ) {
-        Column(modifier = GlanceModifier.fillMaxWidth().defaultWeight().clickable(actionStartActivity(abrirApp(contexto, estado)))) {
+        // Tocar el reporte abre su detalle si ya está en el servidor (como un push); si no, la app.
+        val abrir = MainActivity.intentAbrir(contexto, (estado as? EstadoWidget.UltimoReporte)?.incidenteId)
+        Column(modifier = GlanceModifier.fillMaxWidth().defaultWeight().clickable(actionStartActivity(abrir))) {
             Text(
                 contexto.getString(R.string.widget_encabezado),
                 style = TextStyle(color = TintaSuave, fontSize = 12.sp, fontWeight = FontWeight.Bold),
@@ -127,7 +127,7 @@ private fun Ultimo(contexto: Context, ultimo: EstadoWidget.UltimoReporte, compac
             val familia = s.estado.familia
             s.estado.etiqueta to ColorProvider(day = ColoresClaro.estado(familia).texto, night = ColoresOscuro.estado(familia).texto)
         }
-        is SituacionReporte.EnCola -> contexto.getString(textoEnvio(s.envio)) to TintaSuave
+        is SituacionReporte.EnCola -> contexto.getString(textoDeEnvio(s.envio)) to TintaSuave
     }
     Text(ultimo.titulo, style = TextStyle(color = Tinta, fontSize = 16.sp, fontWeight = FontWeight.Bold), maxLines = if (compacto) 1 else 2)
     // El estado va en palabras («Estado: En atención»); el color solo lo acompaña (RNF-07).
@@ -143,22 +143,5 @@ private fun Ultimo(contexto: Context, ultimo: EstadoWidget.UltimoReporte, compac
             style = TextStyle(color = TintaSuave, fontSize = 12.sp, fontWeight = FontWeight.Bold),
             maxLines = 1,
         )
-    }
-}
-
-private fun textoEnvio(envio: EstadoEnvio): Int = when (envio) {
-    EstadoEnvio.PENDIENTE -> R.string.envio_pendiente
-    EstadoEnvio.ENVIANDO -> R.string.envio_enviando
-    EstadoEnvio.ERROR -> R.string.envio_error
-    EstadoEnvio.ENVIADO -> R.string.envio_enviado
-}
-
-/** Tocar el reporte abre su detalle si ya está en el servidor (como un push); si no, la app. */
-private fun abrirApp(contexto: Context, estado: EstadoWidget): Intent {
-    val incidenteId = (estado as? EstadoWidget.UltimoReporte)?.incidenteId
-    return Intent(contexto, MainActivity::class.java).apply {
-        // Igual que el aviso push: con la app ya abierta, llega a onNewIntent y abre el detalle.
-        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-        if (incidenteId != null) putExtra(Notificador.EXTRA_INCIDENTE_ID, incidenteId)
     }
 }

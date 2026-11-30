@@ -29,6 +29,7 @@ import pe.civika.shared.domain.Validaciones
 import pe.civika.shared.domain.ZonaPiloto
 import pe.civika.shared.domain.sugerirCategoria
 import pe.civika.shared.domain.usuario
+import pe.civika.shared.sinFallar
 import java.util.UUID
 
 /** Los 5 pasos del flujo de reporte (RNF-01). */
@@ -115,14 +116,8 @@ class ReporteViewModel(
 
     init {
         viewModelScope.launch {
-            try {
-                val categorias = incidentes.categorias()
-                actualizar { it.copy(categorias = categorias) }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                // Sin categorías no se puede continuar del paso 3: se reintenta al llegar allí.
-            }
+            // Sin categorías no se puede continuar del paso 3: se reintenta al llegar allí.
+            sinFallar { incidentes.categorias() }?.let { categorias -> actualizar { it.copy(categorias = categorias) } }
         }
         if (_estado.value.paso == PasoReporte.ENVIADO) observarEnvio(_estado.value.clienteId)
         // Si el proceso murió antes de clasificar la primera foto (o esa foto ya no existe), se clasifica ahora.
@@ -136,13 +131,7 @@ class ReporteViewModel(
         if (!_estado.value.puedeAgregarFotos) return
         actualizar { it.copy(procesandoFoto = true, errorFoto = false) }
         viewModelScope.launch {
-            val ruta = try {
-                fotos.guardar(origen, _estado.value.clienteId)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                null
-            }
+            val ruta = sinFallar { fotos.guardar(origen, _estado.value.clienteId) }
             val esLaPrimera = ruta != null && _estado.value.fotos.isEmpty()
             actualizar {
                 if (ruta == null) {
@@ -160,13 +149,8 @@ class ReporteViewModel(
         if (!flags.sugerenciaCategoria) return
         clasificando?.cancel()
         clasificando = viewModelScope.launch {
-            val sugerencia = try {
-                sugerirCategoria(clasificador.etiquetar(ruta))
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                null // sin sugerencia el flujo sigue igual: el ciudadano elige como siempre
-            }
+            // Sin sugerencia el flujo sigue igual: el ciudadano elige como siempre.
+            val sugerencia = sinFallar { sugerirCategoria(clasificador.etiquetar(ruta)) }
             // Si mientras tanto quitó esa foto, la sugerencia ya no le corresponde.
             if (_estado.value.fotos.firstOrNull() != ruta) return@launch
             estadoGuardado[SUGERENCIA_FOTO] = ruta
@@ -192,13 +176,7 @@ class ReporteViewModel(
         if (_estado.value.buscandoUbicacion) return
         actualizar { it.copy(buscandoUbicacion = true, ubicacionNoDisponible = false) }
         viewModelScope.launch {
-            val obtenida = try {
-                ubicacion.ubicacionActual()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                null
-            }
+            val obtenida = sinFallar { ubicacion.ubicacionActual() }
             actualizar {
                 if (obtenida == null) {
                     it.copy(buscandoUbicacion = false, ubicacionNoDisponible = true)
@@ -321,14 +299,8 @@ class ReporteViewModel(
         actualizar { it.copy(buscandoDuplicados = true, duplicados = emptyList(), error = null) }
         buscandoDuplicados?.cancel()
         buscandoDuplicados = viewModelScope.launch {
-            val encontrados = try {
-                incidentes.buscarDuplicados(lat, lon, categoriaId)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                // Sin conexión también se puede reportar (RF-15): se envía como incidente nuevo y el servidor decide.
-                emptyList()
-            }
+            // Sin conexión también se puede reportar (RF-15): se envía como incidente nuevo y el servidor decide.
+            val encontrados = sinFallar { incidentes.buscarDuplicados(lat, lon, categoriaId) }.orEmpty()
             actualizar { it.copy(buscandoDuplicados = false, duplicados = encontrados) }
             // Si no hay nada parecido cerca no se le pregunta nada: el reporte sale en el mismo paso.
             if (encontrados.isEmpty() && _estado.value.paso == PasoReporte.DUPLICADOS) enviarComoNuevo()

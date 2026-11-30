@@ -108,9 +108,15 @@ class MainActivity : ComponentActivity() {
         /** Acción del botón «Reportar» del widget: abre el reporte en el paso de la foto. */
         const val ACCION_REPORTAR = "pe.civika.app.action.REPORTAR"
 
-        fun intentReportar(contexto: Context): Intent = Intent(contexto, MainActivity::class.java)
-            .setAction(ACCION_REPORTAR)
+        fun intentReportar(contexto: Context): Intent = intentAbrir(contexto).setAction(ACCION_REPORTAR)
+
+        /**
+         * Abre la app desde fuera (un aviso push o el widget); con [incidenteId], en el detalle de ese incidente. Con la
+         * app ya abierta, llega a `onNewIntent`.
+         */
+        fun intentAbrir(contexto: Context, incidenteId: String? = null): Intent = Intent(contexto, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            .apply { incidenteId?.takeIf { it.isNotBlank() }?.let { putExtra(Notificador.EXTRA_INCIDENTE_ID, it) } }
     }
 
     private fun pideReportar(intent: Intent?): Boolean = intent?.action == ACCION_REPORTAR

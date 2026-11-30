@@ -37,15 +37,13 @@ import pe.civika.app.ui.components.BarraSuperior
 import pe.civika.app.ui.components.CargandoEsqueleto
 import pe.civika.app.ui.components.EstadoError
 import pe.civika.app.ui.components.EstadoVacio
+import pe.civika.app.ui.components.LOCALE_PERU
 import pe.civika.app.ui.components.encabezado
 import pe.civika.app.ui.components.mensaje
 import pe.civika.app.ui.theme.CivikaTheme
 import pe.civika.shared.domain.CifrasZona
 import pe.civika.shared.domain.IndicadorPublico
 import java.text.NumberFormat
-import java.util.Locale
-
-private val LOCALE_PERU = Locale.forLanguageTag("es-PE")
 
 /** Se ve en lugar de la cifra; TalkBack lee «Aún sin resueltos». */
 private const val SIN_DATO = "–"

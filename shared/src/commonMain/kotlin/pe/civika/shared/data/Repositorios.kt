@@ -1,6 +1,5 @@
 package pe.civika.shared.data
 
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import pe.civika.shared.domain.Categoria
@@ -18,6 +17,7 @@ import pe.civika.shared.domain.ReporteNuevo
 import pe.civika.shared.domain.ReportePendiente
 import pe.civika.shared.domain.ResultadoRegistro
 import pe.civika.shared.domain.ResumenPublico
+import pe.civika.shared.sinFallar
 import kotlin.time.Instant
 
 // Los ViewModels solo conocen estas interfaces. Cada una tiene su implementación con supabase-kt y su `Fake…`.
@@ -51,17 +51,8 @@ interface IncidenteRepository {
      * [listar] y su origen, con las [categorias] (vacías si fallan: la lista se muestra igual). Solo [IncidentesConCache]
      * puede responder sin red, con la última copia guardada.
      */
-    suspend fun listarConOrigen(): ListaPublica {
-        val incidentes = listar()
-        val categorias = try {
-            categorias()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            emptyList()
-        }
-        return ListaPublica(incidentes, categorias = categorias)
-    }
+    suspend fun listarConOrigen(): ListaPublica =
+        ListaPublica(listar(), categorias = sinFallar { categorias() }.orEmpty())
 
     suspend fun categorias(): List<Categoria>
 

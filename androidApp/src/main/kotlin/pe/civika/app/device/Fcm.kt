@@ -5,7 +5,6 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.app.NotificationCompat
@@ -31,6 +30,7 @@ import pe.civika.shared.data.NotificacionRepository
 import pe.civika.shared.di.ALCANCE_APP
 import pe.civika.shared.domain.EstadoSesion
 import pe.civika.shared.domain.usuario
+import pe.civika.shared.sinFallar
 import kotlin.coroutines.resume
 
 /**
@@ -80,13 +80,8 @@ class RegistroDispositivo(
 
     suspend fun registrar(token: String?) {
         if (token == null) return
-        try {
-            notificaciones.registrarDispositivo(token)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            // El push es un extra: si falla el registro, la bandeja funciona igual y se reintenta en el próximo inicio.
-        }
+        // El push es un extra: si falla el registro, la bandeja funciona igual y se reintenta en el próximo inicio.
+        sinFallar { notificaciones.registrarDispositivo(token) }
     }
 }
 
@@ -107,10 +102,7 @@ object Notificador {
         val concedido = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
             ContextCompat.checkSelfPermission(contexto, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
         if (!concedido) return
-        val intent = Intent(contexto, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            incidenteId?.takeIf { it.isNotBlank() }?.let { putExtra(EXTRA_INCIDENTE_ID, it) }
-        }
+        val intent = MainActivity.intentAbrir(contexto, incidenteId)
         val pendiente = PendingIntent.getActivity(
             contexto,
             incidenteId.hashCode(),

@@ -50,11 +50,12 @@ import pe.civika.app.ui.components.encabezado
 import pe.civika.app.ui.components.icono
 import pe.civika.app.ui.components.iconoDeCategoria
 import pe.civika.app.ui.components.mensaje
+import pe.civika.app.ui.components.textoDeEnvio
 import pe.civika.app.ui.components.textoDeMotivo
 import pe.civika.app.ui.theme.CivikaTheme
 import pe.civika.shared.domain.EstadoEnvio
-import pe.civika.shared.domain.FiltroMisReportes
 import pe.civika.shared.domain.Familia
+import pe.civika.shared.domain.FiltroMisReportes
 import pe.civika.shared.domain.Relacion
 import pe.civika.shared.domain.ReportePendiente
 
@@ -186,14 +187,7 @@ private fun TarjetaEnvio(envio: ReportePendiente, onAbrir: () -> Unit, onReinten
         border = BorderStroke(1.dp, CivikaTheme.colores.borde),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            val etiqueta = stringResource(
-                when (envio.estado) {
-                    EstadoEnvio.PENDIENTE -> R.string.envio_pendiente
-                    EstadoEnvio.ENVIANDO -> R.string.envio_enviando
-                    EstadoEnvio.ERROR -> R.string.envio_error
-                    EstadoEnvio.ENVIADO -> R.string.envio_enviado
-                },
-            )
+            val etiqueta = stringResource(textoDeEnvio(envio.estado))
             Row(
                 Modifier.semantics(mergeDescendants = true) { contentDescription = etiqueta },
                 verticalAlignment = Alignment.CenterVertically,

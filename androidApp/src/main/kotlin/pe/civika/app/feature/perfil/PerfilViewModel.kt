@@ -22,6 +22,7 @@ import pe.civika.shared.domain.ErrorCivika
 import pe.civika.shared.domain.Usuario
 import pe.civika.shared.domain.Validaciones
 import pe.civika.shared.domain.usuario
+import pe.civika.shared.sinFallar
 
 data class PerfilUiState(
     val usuario: Usuario?,
@@ -100,8 +101,9 @@ class PerfilViewModel(
                 restaurarToken(token)
                 throw e
             }
+            // Limpiar la cola es de mejor esfuerzo: no debe impedir cerrar sesión ni eliminar la cuenta.
             if (usuario != null) {
-                runCatchingSinCancelar {
+                sinFallar {
                     cola.observar(usuario.id).first().forEach {
                         cola.descartar(it.clienteId)
                         fotos.borrarCarpeta(it.clienteId)
@@ -113,11 +115,14 @@ class PerfilViewModel(
 
     fun errorMostrado() = local.update { it.copy(error = null) }
 
-    /** Quita el token de este celular y lo devuelve, para volver a registrarlo si la operación falla. */
+    /**
+     * Quita el token de este celular y lo devuelve, para volver a registrarlo si la operación falla. Es de mejor
+     * esfuerzo, como [restaurarToken]: si falla, no impide cerrar sesión ni eliminar la cuenta.
+     */
     private suspend fun quitarToken(): String? {
         var quitado: String? = null
-        runCatchingSinCancelar {
-            val token = tokens.actual() ?: return@runCatchingSinCancelar
+        sinFallar {
+            val token = tokens.actual() ?: return@sinFallar
             notificaciones.eliminarDispositivo(token)
             quitado = token
         }
@@ -127,7 +132,7 @@ class PerfilViewModel(
     private suspend fun restaurarToken(token: String?) {
         // Solo si la sesión sigue abierta: sin ella el servidor rechazaría el registro.
         if (token == null || auth.sesion.value.usuario == null) return
-        runCatchingSinCancelar { notificaciones.registrarDispositivo(token) }
+        sinFallar { notificaciones.registrarDispositivo(token) }
     }
 
     private fun trabajar(accion: suspend () -> Unit) {
@@ -144,16 +149,6 @@ class PerfilViewModel(
             } catch (e: Exception) {
                 local.update { it.copy(trabajando = false, error = ErrorCivika.Desconocido(e)) }
             }
-        }
-    }
-
-    private suspend fun runCatchingSinCancelar(bloque: suspend () -> Unit) {
-        try {
-            bloque()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            // Quitar el token o limpiar la cola es de mejor esfuerzo: no debe impedir cerrar sesión ni eliminar la cuenta.
         }
     }
 }

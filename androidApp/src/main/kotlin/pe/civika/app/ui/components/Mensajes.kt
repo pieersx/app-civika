@@ -1,9 +1,11 @@
 package pe.civika.app.ui.components
 
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import pe.civika.app.R
 import pe.civika.shared.domain.ErrorCivika
+import pe.civika.shared.domain.EstadoEnvio
 import pe.civika.shared.domain.MotivoError
 import pe.civika.shared.domain.Validacion
 
@@ -39,6 +41,15 @@ fun Validacion.mensajeDeCampo(campo: CampoUi): String? = when (this) {
 }
 
 enum class CampoUi { NOMBRE, CORREO, CONTRASENA, DESCRIPCION, MOTIVO }
+
+/** En qué va un envío de la cola, en palabras («Pendiente de envío»…). Lo usan «Mis reportes» y el widget. */
+@StringRes
+fun textoDeEnvio(estado: EstadoEnvio): Int = when (estado) {
+    EstadoEnvio.PENDIENTE -> R.string.envio_pendiente
+    EstadoEnvio.ENVIANDO -> R.string.envio_enviando
+    EstadoEnvio.ERROR -> R.string.envio_error
+    EstadoEnvio.ENVIADO -> R.string.envio_enviado
+}
 
 /** Por qué un envío de la cola no salió, en palabras: qué pasó y qué hacer. */
 @Composable

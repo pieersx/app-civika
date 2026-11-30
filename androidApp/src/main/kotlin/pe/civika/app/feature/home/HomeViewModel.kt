@@ -25,6 +25,7 @@ import pe.civika.shared.domain.Incidente
 import pe.civika.shared.domain.ResumenPublico
 import pe.civika.shared.domain.priorizar
 import pe.civika.shared.domain.usuario
+import pe.civika.shared.sinFallar
 import kotlin.time.Instant
 
 sealed interface HomeUiState {
@@ -94,9 +95,9 @@ class HomeViewModel(
             coroutineScope {
                 val lista = async { incidentes.listarConOrigen() }
                 // El resumen y el contador son un extra: si fallan, la pantalla se muestra igual.
-                val resumen = async { runCatchingSinCancelar { incidentes.resumen() } }
+                val resumen = async { sinFallar { incidentes.resumen() } }
                 val noLeidas = async {
-                    if (usuario == null) 0 else runCatchingSinCancelar { notificaciones.listar().count { !it.leida } } ?: 0
+                    if (usuario == null) 0 else sinFallar { notificaciones.listar().count { !it.leida } } ?: 0
                 }
                 val publica = lista.await()
                 _estado.value = HomeUiState.Listo(
@@ -114,14 +115,6 @@ class HomeViewModel(
         } catch (e: Exception) {
             _estado.value = HomeUiState.Error(ErrorCivika.Desconocido(e))
         }
-    }
-
-    private suspend fun <T> runCatchingSinCancelar(bloque: suspend () -> T): T? = try {
-        bloque()
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        null
     }
 
     private companion object {

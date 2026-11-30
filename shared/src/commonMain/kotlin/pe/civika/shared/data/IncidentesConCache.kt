@@ -1,11 +1,11 @@
 package pe.civika.shared.data
 
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import pe.civika.shared.domain.Categoria
 import pe.civika.shared.domain.ErrorCivika
 import pe.civika.shared.domain.ListaPublica
+import pe.civika.shared.sinFallar
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -47,14 +47,5 @@ class IncidentesConCache(
         }
         sinFallar { cache.guardarCategorias(categorias) }
         return categorias
-    }
-
-    /** La copia es un extra: si el disco falla, la app sigue con lo que trae la red (o con el error de red). */
-    private suspend fun <T> sinFallar(bloque: suspend () -> T): T? = try {
-        bloque()
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        null
     }
 }
