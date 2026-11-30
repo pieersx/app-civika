@@ -3,7 +3,6 @@ package pe.civika.app.widget
 import android.content.Context
 import android.content.Intent
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.Button
@@ -38,6 +37,8 @@ import pe.civika.app.device.Notificador
 import pe.civika.app.ui.components.formatearFecha
 import pe.civika.app.ui.theme.ColoresClaro
 import pe.civika.app.ui.theme.ColoresOscuro
+import pe.civika.app.ui.theme.EsquemaClaro
+import pe.civika.app.ui.theme.EsquemaOscuro
 import pe.civika.shared.domain.EstadoEnvio
 import pe.civika.shared.domain.EstadoWidget
 import pe.civika.shared.domain.SituacionReporte
@@ -66,12 +67,12 @@ class CivikaWidgetReceiver : GlanceAppWidgetReceiver() {
 private val ALTO_COMPLETO = 190.dp
 
 // Estilos de texto: labelMedium (12/700), labelLarge (14/700), bodyMedium (14/400) y titleMedium (16/700).
-// Tokens de docs/diseno/direccion-visual.md (superficie y tinta del tema claro y del oscuro).
-private val Superficie = ColorProvider(day = Color(0xFFFFFFFF), night = Color(0xFF221C18))
-private val Tinta = ColorProvider(day = Color(0xFF1F1B16), night = Color(0xFFEDE6DC))
+// Los colores del tema de la app (docs/diseno/direccion-visual.md), en su versión clara y oscura.
+private val Superficie = ColorProvider(day = EsquemaClaro.surface, night = EsquemaOscuro.surface)
+private val Tinta = ColorProvider(day = EsquemaClaro.onSurface, night = EsquemaOscuro.onSurface)
 private val TintaSuave = ColorProvider(day = ColoresClaro.tintaSuave, night = ColoresOscuro.tintaSuave)
-private val Primario = ColorProvider(day = ColoresClaro.terracota, night = ColoresOscuro.terracota)
-private val SobrePrimario = ColorProvider(day = Color(0xFFFFFFFF), night = Color(0xFF3B1205))
+private val Primario = ColorProvider(day = EsquemaClaro.primary, night = EsquemaOscuro.primary)
+private val SobrePrimario = ColorProvider(day = EsquemaClaro.onPrimary, night = EsquemaOscuro.onPrimary)
 
 @Composable
 private fun Contenido(estado: EstadoWidget) {

@@ -72,7 +72,7 @@ internal val ColoresOscuro = CivikaColores(
 
 // Roles de Material 3 de la tabla de la dirección visual. Las tarjetas se separan del fondo por el color de
 // `superficie`, no por la sombra, así que todos los contenedores de superficie valen lo mismo.
-private val Claro = lightColorScheme(
+internal val EsquemaClaro = lightColorScheme(
     primary = Color(0xFFC4532D),
     onPrimary = Color(0xFFFFFFFF),
     secondary = Color(0xFF2F6B4F),
@@ -96,7 +96,7 @@ private val Claro = lightColorScheme(
     onError = Color(0xFFFFFFFF),
 )
 
-private val Oscuro = darkColorScheme(
+internal val EsquemaOscuro = darkColorScheme(
     primary = Color(0xFFF0A07E),
     onPrimary = Color(0xFF3B1205),
     secondary = Color(0xFF7FC8A0),
@@ -143,7 +143,7 @@ fun ModoTema.esOscuro(): Boolean = when (this) {
 fun CivikaTheme(modo: ModoTema = ModoTema.SISTEMA, content: @Composable () -> Unit) {
     val oscuro = modo.esOscuro()
     MaterialTheme(
-        colorScheme = if (oscuro) Oscuro else Claro,
+        colorScheme = if (oscuro) EsquemaOscuro else EsquemaClaro,
         typography = CivikaTipografia,
         shapes = Formas,
     ) {
