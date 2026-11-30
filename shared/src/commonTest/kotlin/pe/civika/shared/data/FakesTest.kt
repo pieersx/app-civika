@@ -1,6 +1,7 @@
 package pe.civika.shared.data
 
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.runTest
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
@@ -9,6 +10,7 @@ import pe.civika.shared.di.Repositorios
 import pe.civika.shared.di.crearSharedModule
 import pe.civika.shared.di.sharedModule
 import pe.civika.shared.domain.CategoriasPiloto
+import pe.civika.shared.domain.CifrasZona
 import pe.civika.shared.domain.ErrorCivika
 import pe.civika.shared.domain.Estado
 import pe.civika.shared.domain.EstadoEnvio
@@ -132,6 +134,61 @@ class FakesTest {
 
         cola.descartar("a")
         assertNull(cola.observarUno("a").first())
+    }
+
+    // ---- Indicadores públicos (RF-14, ADR-23): el fake imita a la RPC; estas pruebas fijan lo que imita ----
+
+    @Test
+    fun losIndicadoresDeEjemploSoloPublicanLasCifrasDeUnaZonaConCincoIncidentesOMas() = runTest {
+        // En la demo, los alrededores tienen 5 incidentes (uno rechazado, que también cuenta) y ninguno resuelto; el
+        // campus, 4.
+        val porZona = incidentes.indicadoresPublicos().associateBy { it.zona }
+
+        assertEquals(
+            CifrasZona(recibidos = 5, resueltos = 0, tiempoPromedioDias = null, pctDentroPlazo = null),
+            porZona.getValue(ALREDEDORES).cifras,
+        )
+        assertTrue(porZona.getValue(CAMPUS).datosInsuficientes)
+    }
+
+    @Test
+    fun conElQuintoIncidenteLaZonaPublicaSusCifrasYResolverEnElPlazoJustoCuentaComoDentro() = runTest {
+        // En la demo todo se resuelve en 4 días (el tiempo promedio es esa constante). Un resuelto con plazo de
+        // exactamente 4 días queda dentro, como `dias_resolucion <= plazo_objetivo_dias` en la RPC.
+        resueltosEnElCampus(plazosDias = listOf(4))
+
+        val campus = incidentes.indicadoresPublicos().single { it.zona == CAMPUS }
+
+        assertEquals(CifrasZona(recibidos = 5, resueltos = 2, tiempoPromedioDias = 4.0, pctDentroPlazo = 100.0), campus.cifras)
+    }
+
+    @Test
+    fun elPorcentajeDentroDelPlazoRedondeaLaMitadHaciaArribaComoPostgres() = runTest {
+        // demo-087 está dentro (plazo de 10 días); 15 más con plazo de 3 quedan fuera: 1 de 16 es 6,25 %, que
+        // `round(numeric, 1)` deja en 6,3 (el redondeo bancario daría 6,2).
+        resueltosEnElCampus(plazosDias = List(15) { 3 })
+
+        val campus = incidentes.indicadoresPublicos().single { it.zona == CAMPUS }
+
+        assertEquals(6.3, campus.cifras?.pctDentroPlazo)
+    }
+
+    /** Copias resueltas de demo-087 (campus) con estos plazos, cada una con su id y su código. */
+    private fun resueltosEnElCampus(plazosDias: List<Int>) {
+        val resuelto = demo.incidentes.value.single { it.id == "demo-087" }
+        val copias = plazosDias.mapIndexed { i, plazo ->
+            resuelto.copy(
+                id = "demo-${300 + i}",
+                codigo = "CVK-000${300 + i}",
+                categoria = resuelto.categoria.copy(plazoObjetivoDias = plazo),
+            )
+        }
+        demo.incidentes.update { it + copias }
+    }
+
+    private companion object {
+        const val CAMPUS = "Ciudad Universitaria UNMSM"
+        const val ALREDEDORES = "Alrededores de la Ciudad Universitaria"
     }
 }
 
