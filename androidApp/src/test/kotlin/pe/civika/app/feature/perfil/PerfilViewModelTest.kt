@@ -25,8 +25,7 @@ class PerfilViewModelTest : PruebaViewModel() {
     private val token = FakeToken()
     private val ajustes = FakeAjustes()
 
-    // Se crea dentro de cada prueba, cuando Main ya es el dispatcher de prueba.
-    private val vm by lazy { PerfilViewModel(mundo.auth, mundo.notificaciones, mundo.cola, mundo.fotos, token, ajustes) }
+    private val vm = PerfilViewModel(mundo.auth, mundo.notificaciones, mundo.cola, mundo.fotos, token, ajustes)
 
     /** `estado` se calcula al recoger, así que cada prueba espera la condición que le interesa. */
     private suspend fun esperar(condicion: (PerfilUiState) -> Boolean) = vm.estado.first(condicion)

@@ -21,13 +21,17 @@ import pe.civika.shared.data.FakeIncidenteRepository
 import pe.civika.shared.data.FakeNotificacionRepository
 import pe.civika.shared.domain.Usuario
 import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
 
-/** Los ViewModels usan `viewModelScope` (Main): en las pruebas Main es inmediato y los fakes no esperan. */
+/**
+ * Los ViewModels usan `viewModelScope` (Main): en las pruebas Main es inmediato y los fakes no esperan.
+ * Main se instala en el constructor, que corre antes que los inicializadores de la subclase: así un ViewModel creado
+ * en una propiedad ya lanza su `init` en el dispatcher de prueba (con `@BeforeTest` llegaba tarde y era intermitente).
+ */
 @OptIn(ExperimentalCoroutinesApi::class)
 abstract class PruebaViewModel {
-    @BeforeTest
-    fun prepararMain() = Dispatchers.setMain(UnconfinedTestDispatcher())
+    init {
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+    }
 
     @AfterTest
     fun restaurarMain() = Dispatchers.resetMain()
