@@ -71,6 +71,17 @@ internal data class ResumenDto(
     @SerialName("resueltos_30d") val resueltos30d: Long = 0,
 )
 
+/** Fila de `indicadores_publicos`. Con `datos_insuficientes` las cifras llegan nulas. */
+@Serializable
+internal data class IndicadorPublicoDto(
+    val zona: String,
+    val recibidos: Long? = null,
+    val resueltos: Long? = null,
+    @SerialName("tiempo_promedio_dias") val tiempoPromedioDias: Double? = null,
+    @SerialName("pct_dentro_plazo") val pctDentroPlazo: Double? = null,
+    @SerialName("datos_insuficientes") val datosInsuficientes: Boolean,
+)
+
 @Serializable
 internal data class DuplicadoDto(
     @SerialName("incidente_id") val incidenteId: String,

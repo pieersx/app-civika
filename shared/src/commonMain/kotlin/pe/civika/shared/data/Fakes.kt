@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import pe.civika.shared.domain.Categoria
+import pe.civika.shared.domain.CifrasZona
 import pe.civika.shared.domain.CategoriasPiloto
 import pe.civika.shared.domain.ComentarioPublico
 import pe.civika.shared.domain.DetalleIncidente
@@ -18,6 +19,7 @@ import pe.civika.shared.domain.EstadoSesion
 import pe.civika.shared.domain.EventoHistorial
 import pe.civika.shared.domain.FAMILIAS_POR_ATENDER
 import pe.civika.shared.domain.Incidente
+import pe.civika.shared.domain.IndicadorPublico
 import pe.civika.shared.domain.MiIncidente
 import pe.civika.shared.domain.Notificacion
 import pe.civika.shared.domain.PosibleDuplicado
@@ -32,6 +34,7 @@ import pe.civika.shared.domain.Usuario
 import pe.civika.shared.domain.ZonaPiloto
 import pe.civika.shared.domain.distanciaMetros
 import pe.civika.shared.domain.usuario
+import kotlin.math.roundToLong
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
@@ -176,6 +179,12 @@ class FakeAuthRepository(
 /** Entidad que atiende los reportes de ejemplo; es la misma que el seed (supabase/seed.sql). */
 const val ENTIDAD_PILOTO = "Municipalidad de Lima (simulada)"
 
+/** En el modo demostración un incidente resuelto tardó estos días: lo usan el historial y los indicadores. */
+private const val DIAS_RESOLUCION_DEMO = 4
+
+/** Igual que `indicadores_publicos`: con menos incidentes la Zona no publica cifras. */
+private const val UMBRAL_INDICADORES = 5
+
 /** Datos de ejemplo de la zona piloto para avanzar sin backend y para las pruebas. */
 class FakeIncidenteRepository(
     private val demo: DatosDemo = DatosDemo(),
@@ -203,6 +212,28 @@ class FakeIncidenteRepository(
         )
     }
 
+    /**
+     * Como `indicadores_publicos`: rechazados incluidos y sin cifras por debajo de 5 incidentes (ADR-23). Los datos de
+     * ejemplo tienen menos de 90 días y ninguna Zona vacía, así que no hace falta la ventana ni el resto de Zonas.
+     */
+    override suspend fun indicadoresPublicos(): List<IndicadorPublico> {
+        delay(demoraMs)
+        return demo.incidentes.value.groupBy { it.zona }.entries.sortedBy { it.key }.map { (zona, incidentes) ->
+            val resueltos = incidentes.filter { it.estado == Estado.RESUELTO }
+            val cifras = CifrasZona(
+                recibidos = incidentes.size,
+                resueltos = resueltos.size,
+                tiempoPromedioDias = DIAS_RESOLUCION_DEMO.toDouble().takeIf { resueltos.isNotEmpty() },
+                pctDentroPlazo = resueltos.takeIf { it.isNotEmpty() }?.let { lista ->
+                    val dentro = lista.count { DIAS_RESOLUCION_DEMO <= it.categoria.plazoObjetivoDias }
+                    // Mitad hacia arriba, como `round(numeric, 1)` de PostgreSQL con valores positivos.
+                    (1000.0 * dentro / lista.size).roundToLong() / 10.0
+                },
+            )
+            IndicadorPublico(zona, cifras.takeIf { incidentes.size >= UMBRAL_INDICADORES })
+        }
+    }
+
     override suspend fun detalle(incidenteId: String): DetalleIncidente? {
         delay(demoraMs)
         val incidente = demo.incidentes.value.firstOrNull { it.id == incidenteId } ?: return null
@@ -213,7 +244,7 @@ class FakeIncidenteRepository(
         val historial = buildList {
             add(EventoHistorial(Estado.DERIVADO.takeIf { incidente.estado != Estado.EN_REVISION } ?: Estado.EN_REVISION, creado))
             if (incidente.estado in setOf(Estado.EN_ATENCION, Estado.RESUELTO)) add(EventoHistorial(Estado.EN_ATENCION, creado + 1.days))
-            if (incidente.estado == Estado.RESUELTO) add(EventoHistorial(Estado.RESUELTO, creado + 4.days))
+            if (incidente.estado == Estado.RESUELTO) add(EventoHistorial(Estado.RESUELTO, creado + DIAS_RESOLUCION_DEMO.days))
             if (incidente.estado == Estado.RECHAZADO) add(EventoHistorial(Estado.RECHAZADO, creado + 1.days))
         }
         return DetalleIncidente(

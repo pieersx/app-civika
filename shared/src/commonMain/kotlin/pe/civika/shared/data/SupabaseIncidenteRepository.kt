@@ -18,6 +18,7 @@ import pe.civika.shared.domain.DetalleIncidente
 import pe.civika.shared.domain.ErrorCivika
 import pe.civika.shared.domain.Estado
 import pe.civika.shared.domain.Incidente
+import pe.civika.shared.domain.IndicadorPublico
 import pe.civika.shared.domain.MiIncidente
 import pe.civika.shared.domain.PosibleDuplicado
 import pe.civika.shared.domain.ReporteCreado
@@ -51,6 +52,10 @@ class SupabaseIncidenteRepository(
     override suspend fun resumen(): ResumenPublico = traduciendoErrores {
         val fila = cliente.postgrest.rpc("resumen_publico").decodeList<ResumenDto>().firstOrNull() ?: ResumenDto()
         ResumenPublico(fila.abiertos.toInt(), fila.enAtencion.toInt(), fila.resueltos30d.toInt())
+    }
+
+    override suspend fun indicadoresPublicos(): List<IndicadorPublico> = traduciendoErrores {
+        construirIndicadores(cliente.postgrest.rpc("indicadores_publicos").decodeList<IndicadorPublicoDto>())
     }
 
     override suspend fun detalle(incidenteId: String): DetalleIncidente? = traduciendoErrores {

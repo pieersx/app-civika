@@ -7,6 +7,7 @@ import pe.civika.shared.domain.DetalleIncidente
 import pe.civika.shared.domain.Estado
 import pe.civika.shared.domain.EstadoSesion
 import pe.civika.shared.domain.Incidente
+import pe.civika.shared.domain.IndicadorPublico
 import pe.civika.shared.domain.MiIncidente
 import pe.civika.shared.domain.Notificacion
 import pe.civika.shared.domain.PosibleDuplicado
@@ -46,6 +47,9 @@ interface IncidenteRepository {
     suspend fun categorias(): List<Categoria>
 
     suspend fun resumen(): ResumenPublico
+
+    /** Una fila por Zona, con las mismas cifras que el panel de moderación (RF-14). Se puede llamar sin sesión. */
+    suspend fun indicadoresPublicos(): List<IndicadorPublico>
 
     /** `null` si el incidente no existe o no es visible para quien pregunta. */
     suspend fun detalle(incidenteId: String): DetalleIncidente?

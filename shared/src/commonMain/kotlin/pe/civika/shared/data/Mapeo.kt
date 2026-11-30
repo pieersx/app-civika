@@ -1,12 +1,14 @@
 package pe.civika.shared.data
 
 import pe.civika.shared.domain.Categoria
+import pe.civika.shared.domain.CifrasZona
 import pe.civika.shared.domain.ComentarioPublico
 import pe.civika.shared.domain.DetalleIncidente
 import pe.civika.shared.domain.ErrorCivika
 import pe.civika.shared.domain.Estado
 import pe.civika.shared.domain.EventoHistorial
 import pe.civika.shared.domain.Incidente
+import pe.civika.shared.domain.IndicadorPublico
 import pe.civika.shared.domain.MiIncidente
 import pe.civika.shared.domain.Notificacion
 import pe.civika.shared.domain.PosibleDuplicado
@@ -71,6 +73,22 @@ internal fun construirMisIncidentes(
             desde = instanteDesde(fila.desde),
         )
     }
+}
+
+/** Sin `recibidos` o con `datos_insuficientes`, la Zona no muestra cifras. */
+internal fun construirIndicadores(filas: List<IndicadorPublicoDto>): List<IndicadorPublico> = filas.map { fila ->
+    val recibidos = fila.recibidos.takeUnless { fila.datosInsuficientes }
+    IndicadorPublico(
+        zona = fila.zona,
+        cifras = recibidos?.let {
+            CifrasZona(
+                recibidos = it.toInt(),
+                resueltos = (fila.resueltos ?: 0).toInt(),
+                tiempoPromedioDias = fila.tiempoPromedioDias,
+                pctDentroPlazo = fila.pctDentroPlazo,
+            )
+        },
+    )
 }
 
 private fun IncidenteDto.aIncidente(

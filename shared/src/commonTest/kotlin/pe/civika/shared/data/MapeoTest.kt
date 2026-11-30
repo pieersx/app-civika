@@ -1,8 +1,10 @@
 package pe.civika.shared.data
 
 import kotlinx.serialization.builtins.ListSerializer
+import pe.civika.shared.domain.CifrasZona
 import pe.civika.shared.domain.ErrorCivika
 import pe.civika.shared.domain.Estado
+import pe.civika.shared.domain.IndicadorPublico
 import pe.civika.shared.domain.Relacion
 import pe.civika.shared.domain.TipoNotificacion
 import kotlin.test.Test
@@ -220,6 +222,35 @@ class MapeoTest {
         assertIs<ErrorCivika.ContrasenaDebil>(clasificarErrorAuth("weak_password", 422))
         assertIs<ErrorCivika.DemasiadosIntentos>(clasificarErrorAuth("over_email_send_rate_limit", 429))
         assertIs<ErrorCivika.DemasiadosIntentos>(clasificarErrorAuth(null, 429))
+    }
+
+    @Test
+    fun losIndicadoresPublicosSinDatosSuficientesNoTraenCifras() {
+        // Formato real de `indicadores_publicos` (numeric llega como número JSON).
+        val texto = """
+            [
+              {"zona_id":2,"zona":"Alrededores de la Ciudad Universitaria","recibidos":null,"resueltos":null,
+               "tiempo_promedio_dias":null,"pct_dentro_plazo":null,"datos_insuficientes":true},
+              {"zona_id":1,"zona":"Ciudad Universitaria UNMSM","recibidos":6,"resueltos":3,
+               "tiempo_promedio_dias":9.3,"pct_dentro_plazo":66.7,"datos_insuficientes":false},
+              {"zona_id":3,"zona":"Zona nueva","recibidos":5,"resueltos":0,
+               "tiempo_promedio_dias":null,"pct_dentro_plazo":null,"datos_insuficientes":false}
+            ]
+        """.trimIndent()
+
+        val indicadores = construirIndicadores(
+            JsonSupabase.decodeFromString(ListSerializer(IndicadorPublicoDto.serializer()), texto),
+        )
+
+        assertEquals(
+            listOf(
+                IndicadorPublico("Alrededores de la Ciudad Universitaria", cifras = null),
+                IndicadorPublico("Ciudad Universitaria UNMSM", CifrasZona(6, 3, 9.3, 66.7)),
+                IndicadorPublico("Zona nueva", CifrasZona(5, 0, tiempoPromedioDias = null, pctDentroPlazo = null)),
+            ),
+            indicadores,
+        )
+        assertTrue(indicadores.first().datosInsuficientes)
     }
 
     @Test

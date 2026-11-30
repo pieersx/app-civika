@@ -69,6 +69,8 @@ class IncidentesConRed(private val real: IncidenteRepository, private val red: R
 
     override suspend fun resumen() = red.exigir { real.resumen() }
 
+    override suspend fun indicadoresPublicos() = red.exigir { real.indicadoresPublicos() }
+
     override suspend fun detalle(incidenteId: String) = red.exigir { real.detalle(incidenteId) }
 
     override suspend fun misIncidentes() = red.exigir { real.misIncidentes() }
