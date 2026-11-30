@@ -47,3 +47,17 @@ App de reporte de incidencias urbanas (UNMSM, Desarrollo de Sistemas Móviles 20
 - Panel (dentro de `webPanel/`): `pnpm dev`, y antes de un PR `pnpm typecheck && pnpm lint && pnpm test && pnpm build`
 - Base de datos: `supabase start` y `supabase test db` (con una base sin `demo.sql`: tras `supabase db reset`)
 - Variables de entorno y despliegue: `docs/despliegue.md`
+
+## Agent skills
+
+### Issue tracker
+
+Los issues y las specs se gestionan en GitHub Issues de `pieersx/app-civika` con `gh`. Ver `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Las 5 etiquetas canónicas por defecto (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`), junto con las etiquetas de área. Ver `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Contexto único: el glosario y los ADR están en `docs/arquitectura.md` (§1 y §12), no en `GLOSSARY.md` ni en `docs/adr/`. Ver `docs/agents/domain.md`.
