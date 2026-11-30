@@ -3,6 +3,9 @@ package pe.civika.app.feature.mapa
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -15,6 +18,7 @@ import pe.civika.shared.domain.FiltroMapa
 import pe.civika.shared.domain.Familia
 import pe.civika.shared.domain.Incidente
 import pe.civika.shared.domain.filtrar
+import kotlin.time.Instant
 
 data class MapaUiState(
     val cargando: Boolean = true,
@@ -25,6 +29,8 @@ data class MapaUiState(
     val seleccionadoId: String? = null,
     /** Alternativa accesible al mapa: los mismos incidentes como lista. */
     val verComoLista: Boolean = false,
+    /** Sin señal: los incidentes son la última copia guardada, de esta fecha (RNF-11). `null` si llegaron de la red. */
+    val guardadaEn: Instant? = null,
 ) {
     val visibles: List<Incidente> get() = filtrar(todos, filtro)
     val seleccionado: Incidente? get() = visibles.firstOrNull { it.id == seleccionadoId }
@@ -39,13 +45,22 @@ class MapaViewModel(private val incidentes: IncidenteRepository) : ViewModel() {
         cargar()
     }
 
+    private var carga: Job? = null
+
     fun cargar() {
         _estado.update { it.copy(cargando = true, error = null) }
-        viewModelScope.launch {
+        // Tocar «Reintentar» varias veces no deja cargas en paralelo: una respuesta vieja no pisa a la nueva.
+        carga?.cancel()
+        carga = viewModelScope.launch {
             try {
-                val lista = incidentes.listar()
-                val categorias = runCatching { incidentes.categorias() }.getOrDefault(emptyList())
-                _estado.update { it.copy(cargando = false, todos = lista, categorias = categorias) }
+                val (lista, categorias) = coroutineScope {
+                    // En paralelo: sin señal, esperar la red de las categorías no se suma a la de la lista.
+                    val categorias = async { sinFallar { incidentes.categorias() }.orEmpty() }
+                    incidentes.listarConOrigen() to categorias.await()
+                }
+                _estado.update {
+                    it.copy(cargando = false, todos = lista.incidentes, categorias = categorias, guardadaEn = lista.guardadaEn)
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: ErrorCivika) {
@@ -54,6 +69,15 @@ class MapaViewModel(private val incidentes: IncidenteRepository) : ViewModel() {
                 _estado.update { it.copy(cargando = false, error = ErrorCivika.Desconocido(e)) }
             }
         }
+    }
+
+    /** Las categorías son un extra: sin ellas el mapa se ve igual, sin los chips de categoría. */
+    private suspend fun <T> sinFallar(bloque: suspend () -> T): T? = try {
+        bloque()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        null
     }
 
     fun alternarCategoria(serviceCode: String) = _estado.update { it.copy(filtro = it.filtro.conCategoria(serviceCode)) }

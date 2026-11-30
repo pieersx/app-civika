@@ -103,6 +103,15 @@ abstract class PruebaE2E {
         }
     }
 
+    /** Espera a que ya no se vea ningún elemento con ese texto completo. */
+    protected fun esperarQueDesaparezca(texto: String, tiempoMs: Long = ESPERA_MS) {
+        try {
+            compose.waitUntil(tiempoMs) { compose.onAllNodes(hasText(texto)).fetchSemanticsNodes().isEmpty() }
+        } catch (e: ComposeTimeoutException) {
+            throw AssertionError("Tras $tiempoMs ms sigue en pantalla: $texto", e)
+        }
+    }
+
     /** Toca el único elemento tocable con ese texto o esa descripción de TalkBack. */
     protected fun tocar(textoODescripcion: String) {
         val tocable = (hasText(textoODescripcion) or hasContentDescription(textoODescripcion)) and hasClickAction()

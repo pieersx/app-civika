@@ -32,9 +32,11 @@ class ReportarE2ETest : PruebaE2E() {
         mundo.iniciarSesion()
         arrancarApp()
 
-        // La señal se pierde con el formulario ya abierto: sin red desde antes, la app real no carga las categorías.
-        abrirReporte()
+        // Home cargó con señal y guardó la copia, con las categorías. Sin señal desde antes de abrir el formulario,
+        // el paso 3 las toma de la copia (ADR-24).
+        esperarTexto("Bache profundo en la pista")
         mundo.red.cortar()
+        abrirReporte()
         completarReporte(CATEGORIA, DESCRIPCION)
         esperarTexto(texto(R.string.enviado_titulo_pendiente))
         esperarTexto(texto(R.string.enviado_pendiente_texto))

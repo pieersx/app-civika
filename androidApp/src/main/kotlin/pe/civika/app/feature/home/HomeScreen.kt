@@ -42,6 +42,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.compose.viewmodel.koinViewModel
 import pe.civika.app.R
 import pe.civika.app.ui.components.AvisoDemostracion
+import pe.civika.app.ui.components.AvisoSinConexion
 import pe.civika.app.ui.components.CargandoEsqueleto
 import pe.civika.app.ui.components.CivikaTextButton
 import pe.civika.app.ui.components.EstadoError
@@ -89,6 +90,11 @@ fun HomeScreen(
                 ) {
                     item {
                         Cabecera(e.nombre, e.noLeidas, conSesion = e.nombre != null, onNotificaciones, onIniciarSesion)
+                    }
+                    e.guardadaEn?.let { guardadaEn ->
+                        item {
+                            AvisoSinConexion(guardadaEn, viewModel::refrescar, Modifier.padding(horizontal = 16.dp), reintentando = e.refrescando)
+                        }
                     }
                     item { AvisoDemostracion(Modifier.padding(horizontal = 16.dp)) }
                     e.resumen?.let { item { ResumenFila(it) } }

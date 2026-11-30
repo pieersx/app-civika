@@ -23,6 +23,7 @@ import pe.civika.shared.domain.Incidente
 import pe.civika.shared.domain.ResumenPublico
 import pe.civika.shared.domain.priorizar
 import pe.civika.shared.domain.usuario
+import kotlin.time.Instant
 
 sealed interface HomeUiState {
     data object Cargando : HomeUiState
@@ -37,6 +38,8 @@ sealed interface HomeUiState {
         val prioritarios: List<Incidente>,
         val noLeidas: Int,
         val refrescando: Boolean = false,
+        /** Sin señal: la lista es la última copia guardada, de esta fecha (RNF-11). `null` si llegó de la red. */
+        val guardadaEn: Instant? = null,
     ) : HomeUiState
 }
 
@@ -70,17 +73,19 @@ class HomeViewModel(
         val usuario = auth.sesion.value.usuario
         try {
             coroutineScope {
-                val lista = async { incidentes.listar() }
+                val lista = async { incidentes.listarConOrigen() }
                 // El resumen y el contador son un extra: si fallan, la pantalla se muestra igual.
                 val resumen = async { runCatchingSinCancelar { incidentes.resumen() } }
                 val noLeidas = async {
                     if (usuario == null) 0 else runCatchingSinCancelar { notificaciones.listar().count { !it.leida } } ?: 0
                 }
+                val publica = lista.await()
                 _estado.value = HomeUiState.Listo(
                     nombre = usuario?.nombre,
                     resumen = resumen.await(),
-                    prioritarios = priorizar(lista.await()).take(MAX_PRIORITARIOS),
+                    prioritarios = priorizar(publica.incidentes).take(MAX_PRIORITARIOS),
                     noLeidas = noLeidas.await(),
+                    guardadaEn = publica.guardadaEn,
                 )
             }
         } catch (e: CancellationException) {

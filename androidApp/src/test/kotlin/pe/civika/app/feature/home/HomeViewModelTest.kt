@@ -6,12 +6,13 @@ import pe.civika.app.PruebaViewModel
 import pe.civika.shared.data.IncidenteRepository
 import pe.civika.shared.domain.ErrorCivika
 import pe.civika.shared.domain.Estado
-import pe.civika.shared.domain.Incidente
+import pe.civika.shared.domain.ListaPublica
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Instant
 
 class HomeViewModelTest : PruebaViewModel() {
 
@@ -54,15 +55,58 @@ class HomeViewModelTest : PruebaViewModel() {
     }
 
     @Test
-    fun siFallaElListadoMuestraUnErrorEnVezDeCerrarLaApp() = runTest {
+    fun sinRedNiListaGuardadaMuestraElErrorEnVezDeUnaListaVacia() = runTest {
         val mundo = Mundo()
         val sinRed = object : IncidenteRepository by mundo.incidentes {
-            override suspend fun listar(): List<Incidente> = throw ErrorCivika.SinConexion()
+            override suspend fun listarConOrigen(): ListaPublica = throw ErrorCivika.SinConexion()
         }
 
         val estado = HomeViewModel(sinRed, mundo.notificaciones, mundo.auth).estado.value
 
         assertIs<ErrorCivika.SinConexion>(assertIs<HomeUiState.Error>(estado).error)
+    }
+
+    @Test
+    fun conRedLosDatosNoVienenDeLaCopia() = runTest {
+        val mundo = Mundo()
+
+        val listo = assertIs<HomeUiState.Listo>(HomeViewModel(mundo.incidentes, mundo.notificaciones, mundo.auth).estado.value)
+
+        assertNull(listo.guardadaEn)
+    }
+
+    @Test
+    fun sinRedMuestraLaUltimaListaGuardadaYDeCuandoEs() = runTest {
+        val mundo = Mundo()
+        val guardada = mundo.incidentes.listar()
+        val sinRed = object : IncidenteRepository by mundo.incidentes {
+            override suspend fun listarConOrigen() = ListaPublica(guardada, GUARDADA_EN)
+            override suspend fun resumen() = throw ErrorCivika.SinConexion()
+        }
+
+        val listo = assertIs<HomeUiState.Listo>(HomeViewModel(sinRed, mundo.notificaciones, mundo.auth).estado.value)
+
+        assertEquals(GUARDADA_EN, listo.guardadaEn)
+        assertTrue(listo.prioritarios.any { it.titulo == "Bache profundo en la pista" })
+    }
+
+    @Test
+    fun alVolverLaRedRefrescarReemplazaLaListaYQuitaElAviso() = runTest {
+        val mundo = Mundo()
+        var conRed = false
+        val repo = object : IncidenteRepository by mundo.incidentes {
+            override suspend fun listarConOrigen() =
+                if (conRed) mundo.incidentes.listarConOrigen() else ListaPublica(emptyList(), GUARDADA_EN)
+        }
+        val vm = HomeViewModel(repo, mundo.notificaciones, mundo.auth)
+        assertEquals(GUARDADA_EN, assertIs<HomeUiState.Listo>(vm.estado.value).guardadaEn)
+
+        conRed = true
+        vm.refrescar()
+
+        val listo = assertIs<HomeUiState.Listo>(vm.estado.value)
+        assertNull(listo.guardadaEn)
+        assertTrue(listo.prioritarios.isNotEmpty())
     }
 
     @Test
@@ -88,5 +132,9 @@ class HomeViewModelTest : PruebaViewModel() {
         val listo = assertIs<HomeUiState.Listo>(vm.estado.value)
         assertEquals(0, listo.noLeidas)
         assertEquals(false, listo.refrescando)
+    }
+
+    private companion object {
+        val GUARDADA_EN = Instant.parse("2026-12-01T15:00:00Z")
     }
 }

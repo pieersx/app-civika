@@ -6,12 +6,13 @@ import pe.civika.app.PruebaViewModel
 import pe.civika.shared.data.IncidenteRepository
 import pe.civika.shared.domain.ErrorCivika
 import pe.civika.shared.domain.Familia
-import pe.civika.shared.domain.Incidente
+import pe.civika.shared.domain.ListaPublica
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Instant
 
 class MapaViewModelTest : PruebaViewModel() {
 
@@ -60,11 +61,11 @@ class MapaViewModelTest : PruebaViewModel() {
     }
 
     @Test
-    fun siFallaLaRedMuestraElErrorYPermiteReintentar() = runTest {
+    fun siFallaLaRedSinListaGuardadaMuestraElErrorYPermiteReintentar() = runTest {
         var falla = true
         val repo = object : IncidenteRepository by mundo.incidentes {
-            override suspend fun listar(): List<Incidente> =
-                if (falla) throw ErrorCivika.SinConexion() else mundo.incidentes.listar()
+            override suspend fun listarConOrigen(): ListaPublica =
+                if (falla) throw ErrorCivika.SinConexion() else mundo.incidentes.listarConOrigen()
         }
         val vmConFallo = MapaViewModel(repo)
         assertIs<ErrorCivika.SinConexion>(vmConFallo.estado.value.error)
@@ -74,5 +75,46 @@ class MapaViewModelTest : PruebaViewModel() {
 
         assertNull(vmConFallo.estado.value.error)
         assertTrue(vmConFallo.estado.value.todos.isNotEmpty())
+    }
+
+    @Test
+    fun conRedLosDatosNoVienenDeLaCopia() = runTest {
+        assertNull(vm.estado.value.guardadaEn)
+    }
+
+    @Test
+    fun sinRedMuestraLaUltimaListaGuardadaConSuFechaYLasCategoriasGuardadas() = runTest {
+        val guardada = mundo.incidentes.listar()
+        val sinRed = object : IncidenteRepository by mundo.incidentes {
+            override suspend fun listarConOrigen() = ListaPublica(guardada, GUARDADA_EN)
+        }
+
+        val estado = MapaViewModel(sinRed).estado.value
+
+        assertNull(estado.error)
+        assertEquals(GUARDADA_EN, estado.guardadaEn)
+        assertEquals(guardada, estado.todos)
+        assertEquals(3, estado.categorias.size)
+    }
+
+    @Test
+    fun alVolverLaRedRecargarReemplazaLaListaYQuitaElAviso() = runTest {
+        var conRed = false
+        val repo = object : IncidenteRepository by mundo.incidentes {
+            override suspend fun listarConOrigen() =
+                if (conRed) mundo.incidentes.listarConOrigen() else ListaPublica(emptyList(), GUARDADA_EN)
+        }
+        val vmSinRed = MapaViewModel(repo)
+        assertEquals(GUARDADA_EN, vmSinRed.estado.value.guardadaEn)
+
+        conRed = true
+        vmSinRed.cargar()
+
+        assertNull(vmSinRed.estado.value.guardadaEn)
+        assertTrue(vmSinRed.estado.value.todos.isNotEmpty())
+    }
+
+    private companion object {
+        val GUARDADA_EN = Instant.parse("2026-12-01T15:00:00Z")
     }
 }

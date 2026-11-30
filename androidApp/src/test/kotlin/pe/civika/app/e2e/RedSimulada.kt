@@ -60,7 +60,7 @@ class AuthConRed(private val real: AuthRepository, private val red: RedSimulada)
 
 /**
  * Como `SupabaseIncidenteRepository`, también `categorias()` necesita red: el repositorio real las vuelve a pedir
- * cada vez. Por eso, sin señal desde el principio, el formulario de reporte no puede llegar al paso 3.
+ * cada vez. Sin señal, la lista y las categorías las da la copia de `IncidentesConCache`, que va encima (ADR-24).
  */
 class IncidentesConRed(private val real: IncidenteRepository, private val red: RedSimulada) : IncidenteRepository {
     override suspend fun listar() = red.exigir { real.listar() }

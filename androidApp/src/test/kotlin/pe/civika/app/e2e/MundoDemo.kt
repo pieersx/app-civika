@@ -17,7 +17,9 @@ import pe.civika.app.device.TokenDispositivo
 import pe.civika.app.device.UbicacionObtenida
 import pe.civika.app.device.UbicacionProvider
 import pe.civika.app.local.CivikaDatabase
+import pe.civika.app.local.RoomCacheIncidentes
 import pe.civika.app.sync.ProgramadorSync
+import pe.civika.shared.data.CacheIncidentes
 import pe.civika.shared.data.DatosDemo
 import pe.civika.shared.data.FakeAuthRepository
 import pe.civika.shared.data.FakeGeocodificador
@@ -26,14 +28,16 @@ import pe.civika.shared.data.FakeNotificacionRepository
 import pe.civika.shared.data.FakeReporteRepository
 import pe.civika.shared.di.Repositorios
 import pe.civika.shared.domain.ZonaPiloto
+import kotlin.time.Clock
+import kotlin.time.Duration
 
 /**
  * Todo lo que un E2E controla de la app en modo demostración. Es lo mismo que arma `crearSharedModule(null)`
  * (los `Fake…` sobre un mismo [DatosDemo]), con tres diferencias:
  * - sin la pausa de 350 ms de la demo, para que las pruebas vayan rápido;
  * - con una [red] que el test puede cortar y restablecer;
- * - con el dispositivo simulado: fotos, GPS, clasificador de fotos, token de FCM, ajustes, Room en memoria y la cola
- *   sin WorkManager.
+ * - con el dispositivo simulado: fotos, GPS, clasificador de fotos, token de FCM, ajustes, Room en memoria (con la
+ *   copia sin conexión) y la cola sin WorkManager.
  *
  * Se crea uno por prueba (Robolectric crea una `Application` nueva por cada test).
  */
@@ -57,6 +61,9 @@ class MundoDemo(contexto: Context) {
     val notificaciones = FakeNotificacionRepository(demo)
 
     val baseDeDatos: CivikaDatabase = Room.inMemoryDatabaseBuilder(contexto, CivikaDatabase::class.java).build()
+
+    /** La copia sin conexión de verdad (Room), sobre la base en memoria: va encima de la [red] simulada (ADR-24). */
+    val cache: CacheIncidentes = RoomCacheIncidentes(baseDeDatos.cache())
     val sync = SyncPrueba(contexto, red)
 
     /** Va al final de la lista de módulos: Koin deja que reemplace lo que declararon `sharedModule` y `appModule`. */
@@ -76,12 +83,18 @@ class MundoDemo(contexto: Context) {
         single<TokenDispositivo> { token }
         single<AjustesApp> { ajustes }
         single { baseDeDatos }
+        single<CacheIncidentes> { cache }
         single<ProgramadorSync> { sync }
     }
 
     /** Deja la sesión iniciada antes de [PruebaE2E.arrancarApp], como si el ciudadano ya hubiera entrado otro día. */
     fun iniciarSesion(correo: String = CORREO, contrasena: String = CONTRASENA) = runBlocking {
         auth.iniciarSesion(correo, contrasena)
+    }
+
+    /** Deja guardada la lista pública como si el ciudadano la hubiera cargado con señal hace [tiempo]. */
+    fun guardarCopiaDeHace(tiempo: Duration) = runBlocking {
+        cache.guardarIncidentes(incidentes.listar(), Clock.System.now() - tiempo)
     }
 
     /** La cola primero (espera el envío en curso) y después Room, para que ningún envío toque una base cerrada. */

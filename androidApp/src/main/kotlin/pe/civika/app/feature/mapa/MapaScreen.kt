@@ -43,11 +43,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -59,6 +61,7 @@ import com.google.maps.android.compose.rememberCameraPositionState
 import org.koin.compose.viewmodel.koinViewModel
 import pe.civika.app.R
 import pe.civika.app.device.UbicacionProvider
+import pe.civika.app.ui.components.AvisoSinConexion
 import pe.civika.app.ui.components.BotonPrincipal
 import pe.civika.app.ui.components.CargandoEsqueleto
 import pe.civika.app.ui.components.ChipFiltro
@@ -96,6 +99,15 @@ fun MapaScreen(
     var centrado by remember { mutableStateOf<Centrado?>(null) }
     val mensajeNegado = stringResource(R.string.mapa_permiso_ubicacion_negado)
     val mensajeNoDisponible = stringResource(R.string.mapa_ubicacion_no_disponible)
+    // Alto real de los filtros (y del aviso sin conexión) que van encima, para que la lista no quede debajo.
+    val densidad = LocalDensity.current
+    var altoSuperior by remember { mutableStateOf(0.dp) }
+
+    // Si reintentar falla con datos ya en pantalla, se avisa sin tapar la lista.
+    val mensajeError = estado.error?.mensaje()
+    LaunchedEffect(estado.error) {
+        if (mensajeError != null && estado.todos.isNotEmpty()) avisos.showSnackbar(mensajeError)
+    }
 
     fun buscarUbicacion() {
         alcance.launch {
@@ -126,7 +138,12 @@ fun MapaScreen(
         when {
             estado.cargando && estado.todos.isEmpty() -> CargandoEsqueleto(Modifier.statusBarsPadding().padding(top = 64.dp))
             estado.error != null && estado.todos.isEmpty() -> EstadoError(estado.error!!.mensaje(), viewModel::cargar)
-            estado.verComoLista -> ListaDelMapa(estado.visibles, onAbrirIncidente, viewModel::limpiarFiltros)
+            estado.verComoLista -> ListaDelMapa(
+                incidentes = estado.visibles,
+                onAbrir = onAbrirIncidente,
+                onQuitarFiltros = viewModel::limpiarFiltros,
+                margenSuperior = altoSuperior + 8.dp,
+            )
             else -> MapaIncidentes(
                 incidentes = estado.visibles,
                 miUbicacion = miUbicacion,
@@ -136,8 +153,21 @@ fun MapaScreen(
             )
         }
 
-        Column(Modifier.statusBarsPadding().align(Alignment.TopStart)) {
+        Column(
+            Modifier
+                .align(Alignment.TopStart)
+                .onSizeChanged { altoSuperior = with(densidad) { it.height.toDp() } }
+                .statusBarsPadding(),
+        ) {
             FiltrosMapa(estado, viewModel)
+            estado.guardadaEn?.let { guardadaEn ->
+                AvisoSinConexion(
+                    guardadaEn = guardadaEn,
+                    onReintentar = viewModel::cargar,
+                    reintentando = estado.cargando,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                )
+            }
         }
 
         if (!estado.verComoLista) {
@@ -230,7 +260,7 @@ fun etiquetaFamilia(familia: Familia): String = stringResource(
 )
 
 @Composable
-private fun ListaDelMapa(incidentes: List<Incidente>, onAbrir: (String) -> Unit, onQuitarFiltros: () -> Unit) {
+private fun ListaDelMapa(incidentes: List<Incidente>, onAbrir: (String) -> Unit, onQuitarFiltros: () -> Unit, margenSuperior: Dp) {
     if (incidentes.isEmpty()) {
         EstadoVacio(
             icono = Icons.Rounded.FilterAltOff,
@@ -243,8 +273,7 @@ private fun ListaDelMapa(incidentes: List<Incidente>, onAbrir: (String) -> Unit,
     }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        // Deja libre el espacio de los filtros, que van encima.
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 148.dp, bottom = 16.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = margenSuperior, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         items(incidentes, key = { it.id }) { incidente ->
