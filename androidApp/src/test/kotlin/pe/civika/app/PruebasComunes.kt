@@ -11,6 +11,7 @@ import kotlinx.coroutines.test.setMain
 import pe.civika.app.device.AjustesApp
 import pe.civika.app.device.AlmacenFotos
 import pe.civika.app.device.ClasificadorImagen
+import pe.civika.app.device.Conectividad
 import pe.civika.app.device.TokenDispositivo
 import pe.civika.app.device.UbicacionObtenida
 import pe.civika.app.device.UbicacionProvider
@@ -50,6 +51,7 @@ class Mundo(sesion: Boolean = true) {
     val cola = FakeColaReportesRepository()
     val fotos = FakeAlmacenFotos()
     val clasificador = FakeClasificadorImagen()
+    val conectividad = FakeConectividad()
 }
 
 suspend fun <T> Flow<T>.primeroQue(condicion: (T) -> Boolean): T = first(condicion)
@@ -98,6 +100,11 @@ class FakeClasificadorImagen(var etiquetas: List<EtiquetaImagen> = emptyList()) 
         if (fallar) throw IllegalStateException("El clasificador falló")
         return etiquetas
     }
+}
+
+/** La señal del celular: el test la corta y la restablece. */
+class FakeConectividad(conectada: Boolean = true) : Conectividad {
+    override val conectada = MutableStateFlow(conectada)
 }
 
 class FakeUbicacion(var resultado: UbicacionObtenida?) : UbicacionProvider {

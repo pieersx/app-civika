@@ -1,6 +1,10 @@
 package pe.civika.app.device
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 import pe.civika.app.ui.theme.ModoTema
 import pe.civika.shared.domain.EtiquetaImagen
 
@@ -29,6 +33,15 @@ interface ClasificadorImagen {
     /** Etiquetas de la foto ya guardada en [ruta], con su confianza (0 a 1). */
     suspend fun etiquetar(ruta: String): List<EtiquetaImagen>
 }
+
+/** Si el celular tiene red (ADR-24). */
+interface Conectividad {
+    /** Emite el valor actual al suscribirse y después cada cambio. */
+    val conectada: Flow<Boolean>
+}
+
+/** Una vez cada vez que la red vuelve tras perderse; nunca al suscribirse. */
+fun Conectividad.alVolverLaRed(): Flow<Unit> = conectada.distinctUntilChanged().drop(1).filter { it }.map { }
 
 data class UbicacionObtenida(val latitud: Double, val longitud: Double, val simulada: Boolean)
 

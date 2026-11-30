@@ -10,6 +10,8 @@ import pe.civika.app.device.AlmacenFotos
 import pe.civika.app.device.AlmacenFotosAndroid
 import pe.civika.app.device.ClasificadorImagen
 import pe.civika.app.device.ClasificadorMlKit
+import pe.civika.app.device.Conectividad
+import pe.civika.app.device.ConectividadAndroid
 import pe.civika.app.device.RegistroDispositivo
 import pe.civika.app.device.TokenDispositivo
 import pe.civika.app.device.TokenFcm
@@ -43,6 +45,7 @@ val appModule = module {
     single<TokenDispositivo> { TokenFcm(androidContext()) }
     single<AjustesApp> { AjustesDataStore(androidContext()) }
     single<ClasificadorImagen> { ClasificadorMlKit(androidContext()) }
+    single<Conectividad> { ConectividadAndroid(androidContext()) }
 
     single { CivikaDatabase.crear(androidContext()) }
     single { get<CivikaDatabase>().reportes() }

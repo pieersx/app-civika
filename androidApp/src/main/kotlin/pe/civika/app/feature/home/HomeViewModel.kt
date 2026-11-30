@@ -3,17 +3,19 @@ package pe.civika.app.feature.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import pe.civika.app.device.Conectividad
+import pe.civika.app.device.alVolverLaRed
 import pe.civika.shared.data.AuthRepository
 import pe.civika.shared.data.IncidenteRepository
 import pe.civika.shared.data.NotificacionRepository
@@ -47,10 +49,14 @@ class HomeViewModel(
     private val incidentes: IncidenteRepository,
     private val notificaciones: NotificacionRepository,
     private val auth: AuthRepository,
+    private val conectividad: Conectividad,
 ) : ViewModel() {
 
     private val _estado = MutableStateFlow<HomeUiState>(HomeUiState.Cargando)
     val estado: StateFlow<HomeUiState> = _estado.asStateFlow()
+
+    /** La carga en curso: una nueva la cancela, para que una respuesta vieja (p. ej. la copia) no pise a la nueva. */
+    private var carga: Job? = null
 
     init {
         // Se vuelve a cargar al entrar o salir de una cuenta: cambian el saludo y el contador de no leídas.
@@ -59,13 +65,26 @@ class HomeViewModel(
                 .filter { it !is EstadoSesion.Cargando }
                 .map { it.usuario?.id }
                 .distinctUntilChanged()
-                .collectLatest { cargar(mostrarEsqueleto = true) }
+                .collect { lanzarCarga(mostrarEsqueleto = true) }
+        }
+        // Al volver la señal, si no se ve ya la lista de la red (se ve la copia, un error o una carga que empezó sin
+        // señal), se recarga y la lista nueva reemplaza entera a la copia sin tocar «Reintentar».
+        viewModelScope.launch {
+            conectividad.alVolverLaRed().collect {
+                val e = _estado.value
+                if (e !is HomeUiState.Listo || e.guardadaEn != null || e.refrescando) refrescar()
+            }
         }
     }
 
     fun refrescar() {
         _estado.update { if (it is HomeUiState.Listo) it.copy(refrescando = true) else it }
-        viewModelScope.launch { cargar(mostrarEsqueleto = _estado.value !is HomeUiState.Listo) }
+        lanzarCarga(mostrarEsqueleto = _estado.value !is HomeUiState.Listo)
+    }
+
+    private fun lanzarCarga(mostrarEsqueleto: Boolean) {
+        carga?.cancel()
+        carga = viewModelScope.launch { cargar(mostrarEsqueleto) }
     }
 
     private suspend fun cargar(mostrarEsqueleto: Boolean) {

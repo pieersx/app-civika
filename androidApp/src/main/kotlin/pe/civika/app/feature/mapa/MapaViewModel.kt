@@ -11,6 +11,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import pe.civika.app.device.Conectividad
+import pe.civika.app.device.alVolverLaRed
 import pe.civika.shared.data.IncidenteRepository
 import pe.civika.shared.domain.Categoria
 import pe.civika.shared.domain.ErrorCivika
@@ -36,16 +38,28 @@ data class MapaUiState(
     val seleccionado: Incidente? get() = visibles.firstOrNull { it.id == seleccionadoId }
 }
 
-class MapaViewModel(private val incidentes: IncidenteRepository) : ViewModel() {
+class MapaViewModel(
+    private val incidentes: IncidenteRepository,
+    private val conectividad: Conectividad,
+) : ViewModel() {
 
     private val _estado = MutableStateFlow(MapaUiState())
     val estado: StateFlow<MapaUiState> = _estado.asStateFlow()
 
+    // Antes del `init`: si se declarara después, su `= null` borraría la carga que el `init` acaba de lanzar.
+    private var carga: Job? = null
+
     init {
         cargar()
+        // Al volver la señal, si no se ve ya la lista de la red (se ve la copia, un error o una carga que empezó sin
+        // señal), se recarga y la lista nueva reemplaza entera a la copia sin tocar «Reintentar».
+        viewModelScope.launch {
+            conectividad.alVolverLaRed().collect {
+                val e = _estado.value
+                if (e.cargando || e.error != null || e.guardadaEn != null) cargar()
+            }
+        }
     }
-
-    private var carga: Job? = null
 
     fun cargar() {
         _estado.update { it.copy(cargando = true, error = null) }

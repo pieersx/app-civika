@@ -955,7 +955,9 @@ reemplace; no se borra la anterior.
   toca la cola.
 - **Consecuencias:** solo se guarda lo que cualquiera ve sin cuenta (nada del detalle, las fotos, el historial ni el
   ciudadano), así que la copia no se borra al cerrar sesión. Home y el mapa muestran «Sin conexión · datos de hace
-  X min» con un botón para reintentar, y los días abiertos son los del momento en que se guardó la copia. Los demás
+  X min» con un botón para reintentar, y los días abiertos son los del momento en que se guardó la copia. Cuando la
+  señal vuelve, recargan solos y la lista nueva reemplaza entera a la copia: lo avisa el contrato `Conectividad`
+  (`device/`), que en Android sigue la red por defecto con `registerDefaultNetworkCallback`. Los demás
   errores (sesión, datos inválidos) no usan la copia. Cada cambio de esquema de Room sube la versión con su migración,
   nunca con `fallbackToDestructiveMigration`, porque se perdería la cola.
 

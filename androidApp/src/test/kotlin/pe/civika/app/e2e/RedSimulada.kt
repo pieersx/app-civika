@@ -3,6 +3,7 @@ package pe.civika.app.e2e
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import pe.civika.app.device.Conectividad
 import pe.civika.shared.data.AuthRepository
 import pe.civika.shared.data.Geocodificador
 import pe.civika.shared.data.IncidenteRepository
@@ -15,11 +16,12 @@ import pe.civika.shared.domain.ResultadoRegistro
 
 /**
  * Señal del celular en las pruebas E2E. Sin red, todo lo que en la app real pasaría por Supabase lanza
- * [ErrorCivika.SinConexion], como lo traducen los repositorios reales, y la cola espera a que vuelva la señal.
+ * [ErrorCivika.SinConexion], como lo traducen los repositorios reales, y la cola espera a que vuelva la señal. También
+ * es la [Conectividad] que ven las pantallas: al [restablecer], Inicio y el mapa recargan solos.
  */
-class RedSimulada {
+class RedSimulada : Conectividad {
     private val _conectada = MutableStateFlow(true)
-    val conectada: StateFlow<Boolean> = _conectada.asStateFlow()
+    override val conectada: StateFlow<Boolean> = _conectada.asStateFlow()
 
     /** Modo avión. */
     fun cortar() {

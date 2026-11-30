@@ -1,5 +1,6 @@
 package pe.civika.app.feature.home
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.runTest
 import pe.civika.app.Mundo
 import pe.civika.app.PruebaViewModel
@@ -21,7 +22,7 @@ class HomeViewModelTest : PruebaViewModel() {
         val mundo = Mundo()
 
         val listo = assertIs<HomeUiState.Listo>(
-            HomeViewModel(mundo.incidentes, mundo.notificaciones, mundo.auth).estado.value,
+            HomeViewModel(mundo.incidentes, mundo.notificaciones, mundo.auth, mundo.conectividad).estado.value,
         )
 
         assertEquals("Ana Pérez", listo.nombre)
@@ -34,7 +35,7 @@ class HomeViewModelTest : PruebaViewModel() {
         val mundo = Mundo()
 
         val listo = assertIs<HomeUiState.Listo>(
-            HomeViewModel(mundo.incidentes, mundo.notificaciones, mundo.auth).estado.value,
+            HomeViewModel(mundo.incidentes, mundo.notificaciones, mundo.auth, mundo.conectividad).estado.value,
         )
 
         assertEquals(listo.prioritarios.sortedByDescending { it.prioridad }, listo.prioritarios)
@@ -46,7 +47,7 @@ class HomeViewModelTest : PruebaViewModel() {
         val mundo = Mundo(sesion = false)
 
         val listo = assertIs<HomeUiState.Listo>(
-            HomeViewModel(mundo.incidentes, mundo.notificaciones, mundo.auth).estado.value,
+            HomeViewModel(mundo.incidentes, mundo.notificaciones, mundo.auth, mundo.conectividad).estado.value,
         )
 
         assertNull(listo.nombre)
@@ -61,7 +62,7 @@ class HomeViewModelTest : PruebaViewModel() {
             override suspend fun listarConOrigen(): ListaPublica = throw ErrorCivika.SinConexion()
         }
 
-        val estado = HomeViewModel(sinRed, mundo.notificaciones, mundo.auth).estado.value
+        val estado = HomeViewModel(sinRed, mundo.notificaciones, mundo.auth, mundo.conectividad).estado.value
 
         assertIs<ErrorCivika.SinConexion>(assertIs<HomeUiState.Error>(estado).error)
     }
@@ -70,7 +71,7 @@ class HomeViewModelTest : PruebaViewModel() {
     fun conRedLosDatosNoVienenDeLaCopia() = runTest {
         val mundo = Mundo()
 
-        val listo = assertIs<HomeUiState.Listo>(HomeViewModel(mundo.incidentes, mundo.notificaciones, mundo.auth).estado.value)
+        val listo = assertIs<HomeUiState.Listo>(HomeViewModel(mundo.incidentes, mundo.notificaciones, mundo.auth, mundo.conectividad).estado.value)
 
         assertNull(listo.guardadaEn)
     }
@@ -84,7 +85,7 @@ class HomeViewModelTest : PruebaViewModel() {
             override suspend fun resumen() = throw ErrorCivika.SinConexion()
         }
 
-        val listo = assertIs<HomeUiState.Listo>(HomeViewModel(sinRed, mundo.notificaciones, mundo.auth).estado.value)
+        val listo = assertIs<HomeUiState.Listo>(HomeViewModel(sinRed, mundo.notificaciones, mundo.auth, mundo.conectividad).estado.value)
 
         assertEquals(GUARDADA_EN, listo.guardadaEn)
         assertTrue(listo.prioritarios.any { it.titulo == "Bache profundo en la pista" })
@@ -98,7 +99,7 @@ class HomeViewModelTest : PruebaViewModel() {
             override suspend fun listarConOrigen() =
                 if (conRed) mundo.incidentes.listarConOrigen() else ListaPublica(emptyList(), GUARDADA_EN)
         }
-        val vm = HomeViewModel(repo, mundo.notificaciones, mundo.auth)
+        val vm = HomeViewModel(repo, mundo.notificaciones, mundo.auth, mundo.conectividad)
         assertEquals(GUARDADA_EN, assertIs<HomeUiState.Listo>(vm.estado.value).guardadaEn)
 
         conRed = true
@@ -110,13 +111,69 @@ class HomeViewModelTest : PruebaViewModel() {
     }
 
     @Test
+    fun siMuestraLaCopiaAlVolverLaRedRecargaSolaYReemplazaLaLista() = runTest {
+        val mundo = Mundo()
+        mundo.conectividad.conectada.value = false
+        var conRed = false
+        val repo = object : IncidenteRepository by mundo.incidentes {
+            override suspend fun listarConOrigen() =
+                if (conRed) mundo.incidentes.listarConOrigen() else ListaPublica(emptyList(), GUARDADA_EN)
+        }
+        val vm = HomeViewModel(repo, mundo.notificaciones, mundo.auth, mundo.conectividad)
+        assertEquals(GUARDADA_EN, assertIs<HomeUiState.Listo>(vm.estado.value).guardadaEn)
+
+        conRed = true
+        mundo.conectividad.conectada.value = true
+
+        val listo = assertIs<HomeUiState.Listo>(vm.estado.value)
+        assertNull(listo.guardadaEn)
+        assertTrue(listo.prioritarios.isNotEmpty())
+    }
+
+    @Test
+    fun siLaRedVuelveMientrasCargaSinSenalLaRespuestaViejaNoTapaLaNueva() = runTest {
+        val mundo = Mundo()
+        mundo.conectividad.conectada.value = false
+        val sinRed = CompletableDeferred<ListaPublica>()
+        var conRed = false
+        val repo = object : IncidenteRepository by mundo.incidentes {
+            override suspend fun listarConOrigen() = if (conRed) mundo.incidentes.listarConOrigen() else sinRed.await()
+        }
+        val vm = HomeViewModel(repo, mundo.notificaciones, mundo.auth, mundo.conectividad)
+        assertIs<HomeUiState.Cargando>(vm.estado.value)
+
+        conRed = true
+        mundo.conectividad.conectada.value = true
+        sinRed.complete(ListaPublica(emptyList(), GUARDADA_EN)) // la carga sin señal termina tarde, con la copia
+
+        val listo = assertIs<HomeUiState.Listo>(vm.estado.value)
+        assertNull(listo.guardadaEn)
+        assertTrue(listo.prioritarios.isNotEmpty())
+    }
+
+    @Test
+    fun conLaListaDeLaRedNoRecargaCuandoLaSenalVaYViene() = runTest {
+        val mundo = Mundo()
+        var cargas = 0
+        val repo = object : IncidenteRepository by mundo.incidentes {
+            override suspend fun listarConOrigen() = mundo.incidentes.listarConOrigen().also { cargas++ }
+        }
+        HomeViewModel(repo, mundo.notificaciones, mundo.auth, mundo.conectividad)
+
+        mundo.conectividad.conectada.value = false
+        mundo.conectividad.conectada.value = true
+
+        assertEquals(1, cargas)
+    }
+
+    @Test
     fun siSoloFallaElResumenLaPantallaSeMuestraIgual() = runTest {
         val mundo = Mundo()
         val sinResumen = object : IncidenteRepository by mundo.incidentes {
             override suspend fun resumen() = throw ErrorCivika.SinConexion()
         }
 
-        val listo = assertIs<HomeUiState.Listo>(HomeViewModel(sinResumen, mundo.notificaciones, mundo.auth).estado.value)
+        val listo = assertIs<HomeUiState.Listo>(HomeViewModel(sinResumen, mundo.notificaciones, mundo.auth, mundo.conectividad).estado.value)
 
         assertNull(listo.resumen)
     }
@@ -124,7 +181,7 @@ class HomeViewModelTest : PruebaViewModel() {
     @Test
     fun refrescarVuelveALeerLosDatosYBajaElIndicador() = runTest {
         val mundo = Mundo()
-        val vm = HomeViewModel(mundo.incidentes, mundo.notificaciones, mundo.auth)
+        val vm = HomeViewModel(mundo.incidentes, mundo.notificaciones, mundo.auth, mundo.conectividad)
         mundo.notificaciones.marcarTodasLeidas()
 
         vm.refrescar()

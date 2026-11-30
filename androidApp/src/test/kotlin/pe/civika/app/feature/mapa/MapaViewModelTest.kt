@@ -1,5 +1,6 @@
 package pe.civika.app.feature.mapa
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.runTest
 import pe.civika.app.Mundo
 import pe.civika.app.PruebaViewModel
@@ -17,7 +18,7 @@ import kotlin.time.Instant
 class MapaViewModelTest : PruebaViewModel() {
 
     private val mundo = Mundo(sesion = false)
-    private val vm = MapaViewModel(mundo.incidentes)
+    private val vm = MapaViewModel(mundo.incidentes, mundo.conectividad)
 
     @Test
     fun cargaLosIncidentesPublicosYLasCategorias() = runTest {
@@ -67,7 +68,7 @@ class MapaViewModelTest : PruebaViewModel() {
             override suspend fun listarConOrigen(): ListaPublica =
                 if (falla) throw ErrorCivika.SinConexion() else mundo.incidentes.listarConOrigen()
         }
-        val vmConFallo = MapaViewModel(repo)
+        val vmConFallo = MapaViewModel(repo, mundo.conectividad)
         assertIs<ErrorCivika.SinConexion>(vmConFallo.estado.value.error)
 
         falla = false
@@ -89,7 +90,7 @@ class MapaViewModelTest : PruebaViewModel() {
             override suspend fun listarConOrigen() = ListaPublica(guardada, GUARDADA_EN)
         }
 
-        val estado = MapaViewModel(sinRed).estado.value
+        val estado = MapaViewModel(sinRed, mundo.conectividad).estado.value
 
         assertNull(estado.error)
         assertEquals(GUARDADA_EN, estado.guardadaEn)
@@ -104,7 +105,7 @@ class MapaViewModelTest : PruebaViewModel() {
             override suspend fun listarConOrigen() =
                 if (conRed) mundo.incidentes.listarConOrigen() else ListaPublica(emptyList(), GUARDADA_EN)
         }
-        val vmSinRed = MapaViewModel(repo)
+        val vmSinRed = MapaViewModel(repo, mundo.conectividad)
         assertEquals(GUARDADA_EN, vmSinRed.estado.value.guardadaEn)
 
         conRed = true
@@ -112,6 +113,57 @@ class MapaViewModelTest : PruebaViewModel() {
 
         assertNull(vmSinRed.estado.value.guardadaEn)
         assertTrue(vmSinRed.estado.value.todos.isNotEmpty())
+    }
+
+    @Test
+    fun siMuestraLaCopiaAlVolverLaRedRecargaSolaYReemplazaLaLista() = runTest {
+        mundo.conectividad.conectada.value = false
+        var conRed = false
+        val repo = object : IncidenteRepository by mundo.incidentes {
+            override suspend fun listarConOrigen() =
+                if (conRed) mundo.incidentes.listarConOrigen() else ListaPublica(emptyList(), GUARDADA_EN)
+        }
+        val vmSinRed = MapaViewModel(repo, mundo.conectividad)
+        assertEquals(GUARDADA_EN, vmSinRed.estado.value.guardadaEn)
+
+        conRed = true
+        mundo.conectividad.conectada.value = true
+
+        assertNull(vmSinRed.estado.value.guardadaEn)
+        assertTrue(vmSinRed.estado.value.todos.isNotEmpty())
+    }
+
+    @Test
+    fun siLaRedVuelveMientrasCargaSinSenalLaRespuestaViejaNoTapaLaNueva() = runTest {
+        mundo.conectividad.conectada.value = false
+        val sinRed = CompletableDeferred<ListaPublica>()
+        var conRed = false
+        val repo = object : IncidenteRepository by mundo.incidentes {
+            override suspend fun listarConOrigen() = if (conRed) mundo.incidentes.listarConOrigen() else sinRed.await()
+        }
+        val vmSinRed = MapaViewModel(repo, mundo.conectividad)
+        assertTrue(vmSinRed.estado.value.cargando)
+
+        conRed = true
+        mundo.conectividad.conectada.value = true
+        sinRed.complete(ListaPublica(emptyList(), GUARDADA_EN)) // la carga sin señal termina tarde, con la copia
+
+        assertNull(vmSinRed.estado.value.guardadaEn)
+        assertTrue(vmSinRed.estado.value.todos.isNotEmpty())
+    }
+
+    @Test
+    fun conLaListaDeLaRedNoRecargaCuandoLaSenalVaYViene() = runTest {
+        var cargas = 0
+        val repo = object : IncidenteRepository by mundo.incidentes {
+            override suspend fun listarConOrigen() = mundo.incidentes.listarConOrigen().also { cargas++ }
+        }
+        MapaViewModel(repo, mundo.conectividad)
+
+        mundo.conectividad.conectada.value = false
+        mundo.conectividad.conectada.value = true
+
+        assertEquals(1, cargas)
     }
 
     private companion object {

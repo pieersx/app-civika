@@ -14,6 +14,7 @@ import pe.civika.app.FakeUbicacion
 import pe.civika.app.device.AjustesApp
 import pe.civika.app.device.AlmacenFotos
 import pe.civika.app.device.ClasificadorImagen
+import pe.civika.app.device.Conectividad
 import pe.civika.app.device.TokenDispositivo
 import pe.civika.app.device.UbicacionObtenida
 import pe.civika.app.device.UbicacionProvider
@@ -85,6 +86,7 @@ class MundoDemo(contexto: Context) {
         single<AlmacenFotos> { fotos }
         single<UbicacionProvider> { ubicacion }
         single<ClasificadorImagen> { clasificador }
+        single<Conectividad> { red }
         single<TokenDispositivo> { token }
         single<AjustesApp> { ajustes }
         single { baseDeDatos }

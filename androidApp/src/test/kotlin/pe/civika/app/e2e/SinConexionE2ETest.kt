@@ -5,7 +5,10 @@ import pe.civika.app.R
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-/** RNF-11 (ADR-24): sin señal, Home y el mapa muestran la última lista guardada y avisan de cuándo es. */
+/**
+ * RNF-11 (ADR-24): sin señal, Home y el mapa muestran la última lista guardada y avisan de cuándo es; al volver la
+ * señal, la reemplazan solos.
+ */
 class SinConexionE2ETest : PruebaE2E() {
 
     @Test
@@ -27,10 +30,10 @@ class SinConexionE2ETest : PruebaE2E() {
         esperarTexto(INCIDENTE)
         esperarTexto(aviso)
 
-        // Vuelve la señal: al reintentar, la lista se reemplaza por la nueva y el aviso se va.
+        // Vuelve la señal: sin tocar «Reintentar», la lista se reemplaza por la nueva y el aviso se va.
         mundo.red.restablecer()
-        tocar(texto(R.string.reintentar))
         esperarQueDesaparezca(aviso)
+        esperarTexto(INCIDENTE)
     }
 
     @Test
