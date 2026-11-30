@@ -9,6 +9,7 @@ import pe.civika.shared.domain.Estado
 import pe.civika.shared.domain.EstadoEnvio
 import pe.civika.shared.domain.MotivoError
 import pe.civika.shared.domain.ReportePendiente
+import pe.civika.shared.domain.SugerenciaRegistrada
 import pe.civika.shared.domain.TipoEnvio
 
 /** Cola de envíos en Room. Guardar un envío programa la sincronización con WorkManager (ADR-6). */
@@ -64,8 +65,9 @@ internal fun ReportePendiente.aEntidad() = ReporteEntity(
     codigo = codigo,
     estadoIncidente = estadoIncidente?.name,
     entidad = entidad,
-    categoriaSugeridaId = categoriaSugeridaId,
-    confianza = confianza,
+    // En Room siguen siendo dos columnas (el esquema 3 no cambia): el par se arma y se desarma en este borde.
+    categoriaSugeridaId = sugerencia?.categoriaId,
+    confianza = sugerencia?.confianza,
 )
 
 internal fun ReporteEntity.aDominio() = ReportePendiente(
@@ -90,6 +92,5 @@ internal fun ReporteEntity.aDominio() = ReportePendiente(
     codigo = codigo,
     estadoIncidente = estadoIncidente?.let { e -> Estado.entries.firstOrNull { it.name == e } },
     entidad = entidad,
-    categoriaSugeridaId = categoriaSugeridaId,
-    confianza = confianza,
+    sugerencia = SugerenciaRegistrada.de(categoriaSugeridaId, confianza),
 )

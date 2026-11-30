@@ -54,7 +54,7 @@ class MigracionesRoomTest {
         // Y la copia sin conexión empieza vacía, lista para la primera carga con red.
         assertNull(RoomCacheIncidentes(migrada.cache()).leerIncidentes())
         // Un reporte encolado antes de la sugerencia (ADR-13) se envía sin ella.
-        assertNull(pendientes.single().aDominio().categoriaSugeridaId)
+        assertNull(pendientes.single().aDominio().sugerencia)
     }
 
     @Test
@@ -66,8 +66,7 @@ class MigracionesRoomTest {
         val pendiente = migrada.reportes().pendientes("usuario-1").single().aDominio()
         assertEquals("cliente-1", pendiente.clienteId)
         assertEquals("Bolsas de basura junto a la puerta 3", pendiente.descripcion)
-        assertNull(pendiente.categoriaSugeridaId)
-        assertNull(pendiente.confianza)
+        assertNull(pendiente.sugerencia)
     }
 
     /** Arma la base tal como la dejó Room en esa versión, con el SQL de su esquema exportado en `schemas/`. */

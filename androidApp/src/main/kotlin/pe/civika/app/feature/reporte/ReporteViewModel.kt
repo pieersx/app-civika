@@ -23,6 +23,7 @@ import pe.civika.shared.domain.ErrorCivika
 import pe.civika.shared.domain.PosibleDuplicado
 import pe.civika.shared.domain.ReportePendiente
 import pe.civika.shared.domain.SugerenciaCategoria
+import pe.civika.shared.domain.SugerenciaRegistrada
 import pe.civika.shared.domain.TipoEnvio
 import pe.civika.shared.domain.Validacion
 import pe.civika.shared.domain.Validaciones
@@ -323,7 +324,7 @@ class ReporteViewModel(
             return
         }
         if (lat == null || lon == null || categoria == null || e.fotos.isEmpty()) return
-        // Se registra la sugerida, no la elegida, para medir el acierto (ADR-13); sin categoría no va la confianza.
+        // Se registra la sugerida, no la elegida, para medir el acierto (ADR-13), y solo completa (categoría y confianza).
         // Solo la mide crear_reporte: un apoyo no la lleva.
         val sugerida = e.categoriaSugerida.takeIf { tipo == TipoEnvio.NUEVO }
         actualizar { it.copy(enviando = true, error = null) }
@@ -342,8 +343,7 @@ class ReporteViewModel(
                         descripcion = e.descripcion.trim(),
                         fotos = e.fotos,
                         ubicacionSimulada = e.ubicacionSimulada,
-                        categoriaSugeridaId = sugerida?.id,
-                        confianza = e.sugerencia?.confianza?.takeIf { sugerida != null },
+                        sugerencia = sugerida?.let { SugerenciaRegistrada.de(it.id, e.sugerencia?.confianza) },
                         creadoEnMs = System.currentTimeMillis(),
                     ),
                 )

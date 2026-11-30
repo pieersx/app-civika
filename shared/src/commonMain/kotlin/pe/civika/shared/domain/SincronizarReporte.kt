@@ -47,8 +47,7 @@ class SincronizarReporte(
                             fotos = rutas,
                             ubicacionSimulada = pendiente.ubicacionSimulada,
                             direccion = direccion,
-                            categoriaSugeridaId = pendiente.categoriaSugeridaId,
-                            confianza = pendiente.confianza,
+                            sugerencia = pendiente.sugerencia,
                         ),
                     )
                     ResultadoSync.Enviado(creado, direccion)

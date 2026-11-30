@@ -27,8 +27,8 @@ import kotlin.time.Instant
 
 /**
  * Parámetros nombrados de `crear_reporte`. Los opcionales solo van si tienen valor, así el servidor aplica sus
- * defaults. La Sugerencia de categoría (ADR-13) va completa (categoría y confianza de 0 a 1) o no va: es un extra y
- * nunca debe hacer fallar el envío.
+ * defaults. La Sugerencia de categoría (ADR-13) va completa (categoría y confianza de 0 a 1) o no va: lo garantiza
+ * [pe.civika.shared.domain.SugerenciaRegistrada], porque es un extra y nunca debe hacer fallar el envío.
  */
 internal fun ReporteNuevo.aParametrosRpc(): JsonObject = buildJsonObject {
     put("p_cliente_id", clienteId)
@@ -39,9 +39,9 @@ internal fun ReporteNuevo.aParametrosRpc(): JsonObject = buildJsonObject {
     put("p_fotos", JsonArray(fotos.map(::JsonPrimitive)))
     put("p_ubicacion_simulada", ubicacionSimulada)
     direccion?.let { put("p_direccion", it) }
-    if (categoriaSugeridaId != null && confianza != null && confianza in 0f..1f) {
-        put("p_categoria_sugerida", categoriaSugeridaId)
-        put("p_confianza", confianza)
+    sugerencia?.let {
+        put("p_categoria_sugerida", it.categoriaId)
+        put("p_confianza", it.confianza)
     }
 }
 

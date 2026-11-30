@@ -64,14 +64,13 @@ class SincronizarReporteTest {
             override suspend fun crear(reporte: ReporteNuevo): ReporteCreado = reportes.crear(reporte).also { recibidos += reporte }
         }
         // El celular sugirió «Residuos» con 0,82, pero el ciudadano eligió «Pistas y veredas».
-        val conSugerencia = pendiente().copy(categoriaSugeridaId = CategoriasPiloto.RESIDUOS.id, confianza = 0.82f)
+        val conSugerencia = pendiente().copy(sugerencia = SugerenciaRegistrada(CategoriasPiloto.RESIDUOS.id, 0.82f))
 
         assertIs<ResultadoSync.Enviado>(SincronizarReporte(registra, incidentes, geocodificador)(conSugerencia, leer))
 
         val enviado = recibidos.single()
         assertEquals(CategoriasPiloto.VIAL.id, enviado.categoriaId)
-        assertEquals(CategoriasPiloto.RESIDUOS.id, enviado.categoriaSugeridaId)
-        assertEquals(0.82f, enviado.confianza)
+        assertEquals(SugerenciaRegistrada(CategoriasPiloto.RESIDUOS.id, 0.82f), enviado.sugerencia)
     }
 
     @Test
@@ -83,8 +82,7 @@ class SincronizarReporteTest {
 
         SincronizarReporte(registra, incidentes, geocodificador)(pendiente(), leer)
 
-        assertNull(recibidos.single().categoriaSugeridaId)
-        assertNull(recibidos.single().confianza)
+        assertNull(recibidos.single().sugerencia)
     }
 
     @Test

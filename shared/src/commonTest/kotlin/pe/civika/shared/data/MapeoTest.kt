@@ -10,6 +10,7 @@ import pe.civika.shared.domain.Estado
 import pe.civika.shared.domain.IndicadorPublico
 import pe.civika.shared.domain.Relacion
 import pe.civika.shared.domain.ReporteNuevo
+import pe.civika.shared.domain.SugerenciaRegistrada
 import pe.civika.shared.domain.TipoNotificacion
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -229,7 +230,7 @@ class MapeoTest {
 
     @Test
     fun crearReporteMandaLaSugerenciaConLosNombresDeLaRpc() {
-        val parametros = reporte.copy(categoriaSugeridaId = 2, confianza = 0.82f).aParametrosRpc()
+        val parametros = reporte.copy(sugerencia = SugerenciaRegistrada(categoriaId = 2, confianza = 0.82f)).aParametrosRpc()
 
         assertEquals(1, parametros.getValue("p_categoria_id").jsonPrimitive.int)
         assertEquals(2, parametros.getValue("p_categoria_sugerida").jsonPrimitive.int)
@@ -242,17 +243,6 @@ class MapeoTest {
             setOf("p_cliente_id", "p_lat", "p_lon", "p_categoria_id", "p_descripcion", "p_fotos", "p_ubicacion_simulada"),
             reporte.aParametrosRpc().keys,
         )
-        // Una confianza sin categoría no tiene sentido: no se manda sola.
-        assertFalse("p_confianza" in reporte.copy(confianza = 0.9f).aParametrosRpc())
-    }
-
-    @Test
-    fun unaConfianzaInvalidaNoSeMandaParaNoTumbarElReporte() {
-        // NaN ni siquiera es JSON válido: PostgREST rechazaría el envío entero por un dato opcional.
-        for (confianza in listOf(Float.NaN, 1.5f, -0.1f)) {
-            val parametros = reporte.copy(categoriaSugeridaId = 2, confianza = confianza).aParametrosRpc()
-            assertFalse("p_confianza" in parametros || "p_categoria_sugerida" in parametros, "confianza $confianza")
-        }
     }
 
     @Test

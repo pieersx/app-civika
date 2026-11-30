@@ -6,6 +6,26 @@ data class EtiquetaImagen(val texto: String, val confianza: Float)
 /** La categoría que se le propone al ciudadano (ADR-13). Él decide: nunca se selecciona sola. */
 data class SugerenciaCategoria(val serviceCode: String, val confianza: Float)
 
+/**
+ * La Sugerencia de categoría que se registra con el reporte para medir el acierto (ADR-13): el id de la categoría
+ * **sugerida** (aunque el ciudadano elija otra) y su confianza. Va completa o no va: no existe una sin la otra, ni con
+ * una confianza fuera de 0 a 1 (el constructor lanza). Lo que llega de afuera (columnas, valores sueltos) pasa por
+ * [de], que nunca lanza: la sugerencia es un extra y no debe hacer fallar el envío.
+ */
+data class SugerenciaRegistrada(val categoriaId: Int, val confianza: Float) {
+    init {
+        require(confianza in 0f..1f) { "La confianza va de 0 a 1 (llegó $confianza)" }
+    }
+
+    companion object {
+        /** Desde dos valores sueltos (columnas, parámetros): `null` si falta alguno o la confianza no va de 0 a 1. */
+        fun de(categoriaId: Int?, confianza: Float?): SugerenciaRegistrada? {
+            if (categoriaId == null || confianza == null || confianza !in 0f..1f) return null
+            return SugerenciaRegistrada(categoriaId, confianza)
+        }
+    }
+}
+
 /** Por debajo de esta confianza la sugerencia confunde más de lo que ayuda: no se muestra (ADR-13). */
 const val CONFIANZA_MINIMA_SUGERENCIA = 0.6f
 

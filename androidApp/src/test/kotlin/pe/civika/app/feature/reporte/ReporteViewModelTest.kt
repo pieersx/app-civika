@@ -14,11 +14,12 @@ import pe.civika.shared.data.ColaReportesRepository
 import pe.civika.shared.data.IncidenteRepository
 import pe.civika.shared.domain.CategoriasPiloto
 import pe.civika.shared.domain.ErrorCivika
-import pe.civika.shared.domain.EtiquetaImagen
 import pe.civika.shared.domain.EstadoEnvio
+import pe.civika.shared.domain.EtiquetaImagen
 import pe.civika.shared.domain.PosibleDuplicado
 import pe.civika.shared.domain.ReportePendiente
 import pe.civika.shared.domain.SugerenciaCategoria
+import pe.civika.shared.domain.SugerenciaRegistrada
 import pe.civika.shared.domain.TipoEnvio
 import pe.civika.shared.domain.ZonaPiloto
 import kotlin.test.Test
@@ -476,8 +477,7 @@ class ReporteViewModelTest : PruebaViewModel() {
 
         assertNull(vm.estado.value.categoriaSugerida)
         val envio = mundo.cola.todos().single()
-        assertNull(envio.categoriaSugeridaId)
-        assertNull(envio.confianza)
+        assertNull(envio.sugerencia)
     }
 
     @Test
@@ -517,8 +517,7 @@ class ReporteViewModelTest : PruebaViewModel() {
 
         val envio = mundo.cola.todos().single()
         assertEquals(CategoriasPiloto.RESIDUOS.id, envio.categoriaId)
-        assertEquals(CategoriasPiloto.VIAL.id, envio.categoriaSugeridaId)
-        assertEquals(0.75f, envio.confianza)
+        assertEquals(SugerenciaRegistrada(CategoriasPiloto.VIAL.id, 0.75f), envio.sugerencia)
     }
 
     @Test
@@ -532,8 +531,7 @@ class ReporteViewModelTest : PruebaViewModel() {
         vm.siguiente()
 
         val envio = mundo.cola.todos().single()
-        assertNull(envio.categoriaSugeridaId)
-        assertNull(envio.confianza)
+        assertNull(envio.sugerencia)
     }
 
     @Test
@@ -550,8 +548,7 @@ class ReporteViewModelTest : PruebaViewModel() {
         vm.siguiente()
 
         val envio = mundo.cola.todos().single()
-        assertNull(envio.categoriaSugeridaId)
-        assertNull(envio.confianza)
+        assertNull(envio.sugerencia)
     }
 
     @Test
@@ -571,8 +568,7 @@ class ReporteViewModelTest : PruebaViewModel() {
 
         val envio = mundo.cola.todos().single()
         assertEquals(TipoEnvio.APOYO, envio.tipo)
-        assertNull(envio.categoriaSugeridaId)
-        assertNull(envio.confianza)
+        assertNull(envio.sugerencia)
     }
 
     @Test
