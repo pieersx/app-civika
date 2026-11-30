@@ -10,12 +10,14 @@ import pe.civika.app.Mundo
 import pe.civika.app.PruebaViewModel
 import pe.civika.app.device.ClasificadorImagen
 import pe.civika.app.device.UbicacionObtenida
+import pe.civika.shared.data.ColaReportesRepository
 import pe.civika.shared.data.IncidenteRepository
 import pe.civika.shared.domain.CategoriasPiloto
 import pe.civika.shared.domain.ErrorCivika
 import pe.civika.shared.domain.EtiquetaImagen
 import pe.civika.shared.domain.EstadoEnvio
 import pe.civika.shared.domain.PosibleDuplicado
+import pe.civika.shared.domain.ReportePendiente
 import pe.civika.shared.domain.SugerenciaCategoria
 import pe.civika.shared.domain.TipoEnvio
 import pe.civika.shared.domain.ZonaPiloto
@@ -236,6 +238,100 @@ class ReporteViewModelTest : PruebaViewModel() {
         vm.siguiente()
         assertEquals(descripcionValida, vm.estado.value.descripcion)
         assertEquals(CategoriasPiloto.VIAL.id, vm.estado.value.categoriaId)
+    }
+
+    @Test
+    fun reportarDesdeElWidgetConElReporteAbiertoVuelveALaFotoSinPerderElBorrador() = runTest {
+        val vm = crearVm()
+        vm.hastaCategoria()
+        vm.cambiarCategoria(CategoriasPiloto.VIAL.id)
+        vm.cambiarDescripcion(descripcionValida)
+
+        vm.volverAlPasoFoto()
+
+        val e = vm.estado.value
+        assertEquals(PasoReporte.FOTO, e.paso)
+        assertEquals(1, e.fotos.size)
+        assertNotNull(e.latitud)
+        assertEquals(CategoriasPiloto.VIAL.id, e.categoriaId)
+        assertEquals(descripcionValida, e.descripcion)
+    }
+
+    @Test
+    fun reportarDesdeElWidgetMientrasSeBuscanDuplicadosNoEnviaElReporteSolo() = runTest {
+        val pausa = CompletableDeferred<Unit>()
+        val lento = object : IncidenteRepository by mundo.incidentes {
+            override suspend fun buscarDuplicados(latitud: Double, longitud: Double, categoriaId: Int): List<PosibleDuplicado> {
+                pausa.await()
+                return emptyList()
+            }
+        }
+        val vm = crearVm(incidentes = lento)
+        vm.hastaCategoria()
+        vm.cambiarCategoria(CategoriasPiloto.RESIDUOS.id)
+        vm.cambiarDescripcion(descripcionValida)
+        vm.siguiente()
+
+        vm.volverAlPasoFoto()
+        pausa.complete(Unit)
+
+        assertEquals(PasoReporte.FOTO, vm.estado.value.paso)
+        assertFalse(vm.estado.value.buscandoDuplicados)
+        assertTrue(mundo.cola.todos().isEmpty())
+    }
+
+    @Test
+    fun reportarDesdeElWidgetTrasEnviarEmpiezaUnReporteNuevo() = runTest {
+        val vm = crearVm()
+        vm.hastaCategoria()
+        vm.cambiarCategoria(CategoriasPiloto.RESIDUOS.id)
+        vm.cambiarDescripcion(descripcionValida)
+        vm.siguiente()
+        assertEquals(PasoReporte.ENVIADO, vm.estado.value.paso)
+
+        vm.volverAlPasoFoto()
+
+        val e = vm.estado.value
+        assertEquals(PasoReporte.FOTO, e.paso)
+        assertEquals("cliente-2", e.clienteId)
+        assertTrue(e.fotos.isEmpty())
+        assertEquals("", e.descripcion)
+        assertNull(e.envio)
+        assertEquals(1, mundo.cola.todos().size) // el enviado sigue en la cola
+    }
+
+    @Test
+    fun reportarDesdeElWidgetMientrasSeEncolaEmpiezaUnReporteNuevoAlTerminar() = runTest {
+        val pausa = CompletableDeferred<Unit>()
+        val lenta = object : ColaReportesRepository by mundo.cola {
+            override suspend fun encolar(reporte: ReportePendiente) {
+                pausa.await()
+                mundo.cola.encolar(reporte)
+            }
+        }
+        val vm = ReporteViewModel(
+            estadoGuardado = SavedStateHandle(),
+            incidentes = mundo.incidentes,
+            cola = lenta,
+            auth = mundo.auth,
+            fotos = mundo.fotos,
+            ubicacion = ubicacion,
+            clasificador = mundo.clasificador,
+            flags = FlagsApp(),
+            nuevoId = { "cliente-${++contador}" },
+        )
+        vm.hastaCategoria()
+        vm.cambiarCategoria(CategoriasPiloto.RESIDUOS.id)
+        vm.cambiarDescripcion(descripcionValida)
+        vm.siguiente()
+        assertTrue(vm.estado.value.enviando)
+
+        vm.volverAlPasoFoto()
+        pausa.complete(Unit)
+
+        assertEquals(PasoReporte.FOTO, vm.estado.value.paso)
+        assertEquals("cliente-2", vm.estado.value.clienteId)
+        assertEquals("cliente-1", mundo.cola.todos().single().clienteId)
     }
 
     @Test

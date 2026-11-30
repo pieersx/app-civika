@@ -110,6 +110,9 @@ class ReporteViewModel(
     private var buscandoDuplicados: Job? = null
     private var clasificando: Job? = null
 
+    /** El widget pidió otro reporte mientras este se encolaba: se empieza al terminar. */
+    private var nuevoAlEncolar = false
+
     init {
         viewModelScope.launch {
             try {
@@ -274,6 +277,34 @@ class ReporteViewModel(
         return true
     }
 
+    /**
+     * El botón «Reportar» del widget con el reporte ya abierto (ADR-25): vuelve al paso de la foto sin perder lo escrito.
+     * Si este reporte ya se envió, empieza uno nuevo (el enviado sigue en la cola); si se está encolando, lo empieza en
+     * cuanto termine.
+     */
+    fun volverAlPasoFoto() {
+        val e = _estado.value
+        when {
+            e.enviando -> nuevoAlEncolar = true
+            e.paso == PasoReporte.ENVIADO -> empezarNuevo()
+            else -> {
+                // Como al volver atrás desde «¿Es el mismo?»: la búsqueda en curso ya no debe enviar el reporte sola.
+                buscandoDuplicados?.cancel()
+                actualizar { it.copy(buscandoDuplicados = false, duplicados = emptyList(), intentoCategoria = false) }
+                irA(PasoReporte.FOTO)
+            }
+        }
+    }
+
+    /** Deja el formulario en blanco para otro reporte; las categorías ya cargadas se conservan. */
+    private fun empezarNuevo() {
+        observandoEnvio?.cancel()
+        clasificando?.cancel()
+        estadoGuardado.remove<String>(SUGERENCIA_FOTO)
+        val clienteId = nuevoId()
+        actualizar { ReporteUiState(clienteId = clienteId, categorias = it.categorias) }
+    }
+
     /** ¿Hay algo escrito que se perdería al salir? */
     fun hayBorrador(): Boolean {
         val e = _estado.value
@@ -346,9 +377,15 @@ class ReporteViewModel(
                 )
                 actualizar { it.copy(enviando = false, paso = PasoReporte.ENVIADO) }
                 observarEnvio(e.clienteId)
+                if (nuevoAlEncolar) {
+                    nuevoAlEncolar = false
+                    empezarNuevo()
+                }
             } catch (c: CancellationException) {
                 throw c
             } catch (x: Exception) {
+                // No se encoló: el borrador sigue y el ciudadano ve el error donde estaba.
+                nuevoAlEncolar = false
                 actualizar { it.copy(enviando = false, error = ErrorCivika.Desconocido(x)) }
             }
         }

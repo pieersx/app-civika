@@ -19,6 +19,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancel
 import org.junit.After
@@ -58,10 +59,24 @@ abstract class PruebaE2E {
 
     private var escenario: ActivityScenario<MainActivity>? = null
 
+    /**
+     * `ActivityScenario` reconoce su pantalla comparando la intención con la de arranque: si [entregarIntent] la cambió
+     * (`setIntent`), se restaura antes de cerrar o el cierre espera para siempre.
+     */
+    private var intentDeArranque: Intent? = null
+
     /** Abre la app como desde el ícono del launcher o, con [intent], como desde un widget o un aviso. */
     protected fun arrancarApp(intent: Intent? = null): ActivityScenario<MainActivity> =
         (if (intent == null) ActivityScenario.launch(MainActivity::class.java) else ActivityScenario.launch<MainActivity>(intent))
             .also { escenario = it }
+
+    /** Con la app ya abierta, le llega [intent] a `onNewIntent` (un widget o un aviso tocado con la app en primer plano). */
+    protected fun entregarIntent(intent: Intent) {
+        checkNotNull(escenario) { "Primero arrancarApp()" }.onActivity { actividad ->
+            if (intentDeArranque == null) intentDeArranque = actividad.intent
+            InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(actividad, intent)
+        }
+    }
 
     /**
      * Cierra la app en orden: la pantalla, las corrutinas de la app y la cola (esperando el envío en curso) y recién
@@ -70,6 +85,8 @@ abstract class PruebaE2E {
     @After
     fun cerrarApp() {
         try {
+            // Si la pantalla ya no existe, no hay nada que restaurar: el cierre igual tiene que correr.
+            intentDeArranque?.let { original -> runCatching { escenario?.onActivity { it.intent = original } } }
             escenario?.close()
         } finally {
             try {

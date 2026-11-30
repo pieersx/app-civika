@@ -975,7 +975,8 @@ reemplace; no se borra la anterior.
   los incidentes de los que es autor (`mis_incidentes` con relación `AUTOR`; los apoyos no cuentan). Sin sesión, una
   invitación a ingresar; sin señal y sin nada en la cola, «abre Cívika» en vez de un falso «no tienes reportes» o de
   un estado guardado que puede tener semanas. «Reportar» abre `MainActivity` con una acción propia que
-  lleva al paso de la foto (o a iniciar sesión, igual que el botón de la app). El widget se actualiza al llegar un
+  lleva al paso de la foto (o a iniciar sesión, igual que el botón de la app); si el reporte ya está abierto en otro
+  paso, vuelve al de la foto sin perder lo escrito, y si ese reporte ya se envió, empieza uno nuevo. El widget se actualiza al llegar un
   push, al terminar la sincronización de la cola, cuando cambia lo que espera en la cola, al iniciar o cerrar sesión,
   al arrancar la app y cada 30 minutos (el mínimo del sistema). El estado va siempre en texto («Estado: En
   atención»), nunca solo con color.

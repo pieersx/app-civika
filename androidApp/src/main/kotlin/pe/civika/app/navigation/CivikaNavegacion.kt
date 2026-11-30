@@ -31,6 +31,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -136,9 +137,11 @@ fun CivikaNavegacion(
         }
     }
     // El botón «Reportar» del widget abre el reporte en el paso de la foto (o pide la sesión, como el botón de la app).
+    // Si el reporte ya está abierto, vuelve a su paso de la foto sin perder lo escrito.
+    var reporteAFoto by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(reportarPendiente) {
         if (reportarPendiente) {
-            if (nav.currentDestination?.hasRoute<RutaReportar>() != true) reportar()
+            if (nav.currentDestination?.hasRoute<RutaReportar>() == true) reporteAFoto = true else reportar()
             onReportarAbierto()
         }
     }
@@ -221,6 +224,8 @@ fun CivikaNavegacion(
 
             composable<RutaReportar> {
                 ReporteScreen(
+                    volverAFoto = reporteAFoto,
+                    onVueltoAFoto = { reporteAFoto = false },
                     onCerrar = { nav.popBackStack() },
                     onVerIncidente = { id -> nav.navigate(RutaDetalle(id)) { popUpTo<RutaReportar> { inclusive = true } } },
                     onVerMisReportes = {

@@ -119,12 +119,24 @@ fun ReporteScreen(
     onCerrar: () -> Unit,
     onVerIncidente: (String) -> Unit,
     onVerMisReportes: () -> Unit,
+    /** El widget pidió reportar con este reporte ya abierto: se vuelve al paso de la foto y se avisa con [onVueltoAFoto]. */
+    volverAFoto: Boolean = false,
+    onVueltoAFoto: () -> Unit = {},
     viewModel: ReporteViewModel = koinViewModel(),
     ajustes: AjustesApp = koinInject(),
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     var camara by rememberSaveable { mutableStateOf(false) }
     var confirmarSalida by remember { mutableStateOf(false) }
+    LaunchedEffect(volverAFoto) {
+        if (volverAFoto) {
+            // Ni la cámara ni el «¿Salir?» de antes quedan encima del paso de la foto.
+            camara = false
+            confirmarSalida = false
+            viewModel.volverAlPasoFoto()
+            onVueltoAFoto()
+        }
+    }
 
     fun salir() {
         when {

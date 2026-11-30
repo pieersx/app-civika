@@ -1,5 +1,6 @@
 package pe.civika.app.e2e
 
+import androidx.compose.ui.test.hasContentDescription
 import org.junit.Test
 import pe.civika.app.MainActivity
 import pe.civika.app.R
@@ -15,6 +16,23 @@ class WidgetE2ETest : PruebaE2E() {
 
         esperarTexto(texto(R.string.foto_titulo))
         esperarTexto(texto(R.string.foto_galeria))
+    }
+
+    @Test
+    fun conElReporteYaAbiertoReportarDesdeElWidgetVuelveALaFotoSinPerderla() {
+        mundo.iniciarSesion()
+        arrancarApp()
+        abrirReporte()
+        elegirFotoDeGaleria()
+        val foto = hasContentDescription(texto(R.string.foto_cd, 1))
+        esperar(foto)
+        tocar(texto(R.string.continuar))
+        esperarTexto(texto(R.string.ubicacion_dentro))
+
+        entregarIntent(MainActivity.intentReportar(app))
+
+        esperarTexto(texto(R.string.foto_titulo))
+        esperar(foto)
     }
 
     @Test
