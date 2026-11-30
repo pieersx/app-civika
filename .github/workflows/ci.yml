@@ -102,6 +102,22 @@ jobs:
       - name: Build de producción
         run: pnpm run build
 
+  edge-functions:
+    name: Edge Functions (Deno)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      # Mantener igual que mise.toml. Solo prueba la lógica pura: el runtime de Supabase fija únicamente Deno 2.x.
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: 2.9.8
+
+      # Todas las funciones; hoy, el contrato del push de notificar (RF-11): qué rechazos de FCM borran un token.
+      - name: Pruebas de las Edge Functions
+        run: deno test supabase/functions/
+
   supabase:
     name: Base de datos (pgTAP)
     runs-on: ubuntu-latest
