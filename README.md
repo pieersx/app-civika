@@ -16,7 +16,7 @@ La app es **Kotlin Multiplatform**; el panel de la entidad es una aplicación we
 |---|---|
 | Código común (`shared`) | Dominio y reglas de negocio, repositorios, supabase-kt sobre Ktor, Koin, kotlinx.serialization |
 | App móvil (`androidApp`) | Jetpack Compose (Material 3), MVVM (ViewModel + StateFlow), Room, WorkManager, CameraX, ubicación de Android, Google Maps (Maps Compose) |
-| Panel web (`webPanel`) | React + Vite + TypeScript, Tailwind CSS, TanStack Query, supabase-js, MapLibre GL JS |
+| Panel web (`webPanel`) | React + Vite + TypeScript, Tailwind CSS, TanStack Query, supabase-js, Google Maps JavaScript API (ADR-22) |
 | Backend | Supabase: PostgreSQL + PostGIS, Auth, Storage, Edge Functions |
 | Notificaciones | Firebase Cloud Messaging |
 

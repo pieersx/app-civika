@@ -8,7 +8,8 @@ App de reporte de incidencias urbanas (UNMSM, Desarrollo de Sistemas Móviles 20
   ni parte del build de Gradle.
 - **Backend**: Supabase (PostgreSQL + PostGIS, Auth, Storage, Edge Functions) en `supabase/`.
 - DI con **Koin** (no Hilt). Red con **supabase-kt** sobre Ktor (no Retrofit).
-- Solo en Android: Room, CameraX, MapLibre Native (teselas de OpenFreeMap), WorkManager, FCM y ML Kit.
+- Solo en Android: Room, CameraX, Google Maps (Maps Compose; ADR-22), WorkManager, FCM, ML Kit y Glance.
+- Mapas: Google Maps en la app y en el panel (ADR-22); la geocodificación inversa sigue con Nominatim (ADR-3).
 
 ## Documentos que mandan
 - `docs/arquitectura.md`: modelo de datos, estados, permisos y ADR. Si una decisión cambia, se actualiza aquí primero.
