@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Señal de estado del widget (ADR-25): la forma acompaña a la palabra; el color solo acompaña. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="20dp" android:height="18dp"
+    android:viewportWidth="32" android:viewportHeight="30">
+    <path android:pathData="M7,4.5h18a2,2 0,0 1,2 2v17a2,2 0,0 1,-2 2h-18a2,2 0,0 1,-2 -2v-17a2,2 0,0 1,2 -2Z" android:fillColor="#FFB5ADA4"
+        android:strokeColor="#FF171310" android:strokeWidth="1.5" android:strokeLineJoin="round" />
+    <path android:pathData="M12,10.5l8,9M20,10.5l-8,9" android:fillColor="#00000000" android:strokeColor="#FF171310"
+        android:strokeWidth="2.4" android:strokeLineCap="round" android:strokeLineJoin="round" />
+</vector>

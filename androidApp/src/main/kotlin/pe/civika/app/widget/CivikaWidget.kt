@@ -1,6 +1,7 @@
 package pe.civika.app.widget
 
 import android.content.Context
+import androidx.annotation.DrawableRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -8,6 +9,8 @@ import androidx.glance.Button
 import androidx.glance.ButtonDefaults
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
+import androidx.glance.Image
+import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
 import androidx.glance.LocalSize
 import androidx.glance.action.clickable
@@ -19,12 +22,16 @@ import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
 import androidx.glance.color.ColorProvider
+import androidx.glance.layout.Alignment
 import androidx.glance.layout.Column
+import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
+import androidx.glance.layout.size
+import androidx.glance.layout.width
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
@@ -39,6 +46,7 @@ import pe.civika.app.ui.theme.ColoresOscuro
 import pe.civika.app.ui.theme.EsquemaClaro
 import pe.civika.app.ui.theme.EsquemaOscuro
 import pe.civika.shared.domain.EstadoWidget
+import pe.civika.shared.domain.Familia
 import pe.civika.shared.domain.SituacionReporte
 
 /**
@@ -130,12 +138,20 @@ private fun Ultimo(contexto: Context, ultimo: EstadoWidget.UltimoReporte, compac
         is SituacionReporte.EnCola -> contexto.getString(textoDeEnvio(s.envio)) to TintaSuave
     }
     Text(ultimo.titulo, style = TextStyle(color = Tinta, fontSize = 16.sp, fontWeight = FontWeight.Bold), maxLines = if (compacto) 1 else 2)
-    // El estado va en palabras («Estado: En atención»); el color solo lo acompaña (RNF-07).
-    Text(
-        contexto.getString(R.string.cd_estado, situacion),
-        style = TextStyle(color = color, fontSize = 14.sp, fontWeight = FontWeight.Bold),
-        maxLines = 1,
-    )
+    // El estado va con la forma de su señal y en palabras («Estado: En atención»); el color solo acompaña (RNF-07).
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Image(
+            provider = ImageProvider(senalDelWidget(ultimo.situacion)),
+            contentDescription = null,
+            modifier = GlanceModifier.size(20.dp, 18.dp),
+        )
+        Spacer(GlanceModifier.width(6.dp))
+        Text(
+            contexto.getString(R.string.cd_estado, situacion),
+            style = TextStyle(color = color, fontSize = 14.sp, fontWeight = FontWeight.Bold),
+            maxLines = 1,
+        )
+    }
     if (compacto) return
     ultimo.fecha?.let { fecha ->
         Text(
@@ -144,4 +160,16 @@ private fun Ultimo(contexto: Context, ultimo: EstadoWidget.UltimoReporte, compac
             maxLines = 1,
         )
     }
+}
+
+/** Señal del estado: triángulo abierto, rombo en atención, círculo resuelto, cuadrado rechazado; reloj si aún no sale. */
+@DrawableRes
+internal fun senalDelWidget(situacion: SituacionReporte): Int = when (situacion) {
+    is SituacionReporte.EnServidor -> when (situacion.estado.familia) {
+        Familia.ABIERTO -> R.drawable.senal_abierto
+        Familia.EN_ATENCION -> R.drawable.senal_en_atencion
+        Familia.RESUELTO -> R.drawable.senal_resuelto
+        Familia.RECHAZADO -> R.drawable.senal_rechazado
+    }
+    is SituacionReporte.EnCola -> R.drawable.senal_en_cola
 }
