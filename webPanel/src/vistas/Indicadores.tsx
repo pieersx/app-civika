@@ -1,9 +1,10 @@
-import { ChartColumn } from 'lucide-react'
+import { ChartColumn, Download } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
-import { Cargando, ErrorVista, EstadoVacio, Esqueleto, Tarjeta } from '../componentes/ui'
+import { Boton, Cargando, ErrorVista, EstadoVacio, Esqueleto, Tarjeta } from '../componentes/ui'
 import { useIndicadores } from '../lib/consultas'
 import { cx } from '../lib/cx'
 import { formatearDia, formatearSemana } from '../lib/fechas'
+import { indicadoresACsv, nombreArchivoCsv } from '../lib/indicadoresCsv'
 import type { Indicadores as DatosIndicadores, PuntoSerie } from '../lib/tipos'
 import { Encabezado } from './Encabezado'
 
@@ -21,12 +22,13 @@ function porcentaje(valor: number | null): string {
   return valor === null ? '–' : `${valor.toLocaleString('es-PE', { maximumFractionDigits: 1 })} %`
 }
 
-function Kpi({ etiqueta, valor, nota }: { etiqueta: string; valor: string; nota?: string }) {
+/** KPI principal (fila «Resumen», como el tablero PanelIndicadores) o secundario, más pequeño. */
+function Kpi({ etiqueta, valor, nota, secundario = false }: { etiqueta: string; valor: string; nota?: string; secundario?: boolean }) {
   return (
-    <div className="rounded-tarjeta border border-borde bg-superficie p-4">
-      <dt className="text-sm text-tinta-suave">{etiqueta}</dt>
-      <dd className="mt-1 font-titulo text-cifra font-bold text-tinta">{valor}</dd>
-      {nota && <p className="text-xs text-tinta-suave">{nota}</p>}
+    <div className={cx('flex flex-col gap-1 rounded-tarjeta border border-borde bg-superficie', secundario ? 'px-4 py-3' : 'p-4')}>
+      <dt className={cx('text-sm text-tinta-suave', !secundario && 'font-bold')}>{etiqueta}</dt>
+      <dd className={cx('font-titulo font-bold text-tinta', secundario ? 'text-encabezado' : 'text-cifra')}>{valor}</dd>
+      {nota && <dd className="text-xs text-tinta-suave">{nota}</dd>}
     </div>
   )
 }
@@ -34,27 +36,33 @@ function Kpi({ etiqueta, valor, nota }: { etiqueta: string; valor: string; nota?
 interface FilaBarra {
   clave: string | number
   etiqueta: string
-  valor: number
+  /** Largo de la barra; `null` deja la barra vacía. */
+  valor: number | null
+  /** Cifra escrita junto a la etiqueta; por defecto, el valor. */
+  texto?: string
   detalle: string
 }
 
 /** Barras horizontales de una sola serie. El valor va escrito, así que no depende del color. */
-function Barras({ filas, descripcion }: { filas: FilaBarra[]; descripcion: string }) {
-  const maximo = Math.max(...filas.map((f) => f.valor), 1)
+function Barras({ filas, descripcion, maximo }: { filas: FilaBarra[]; descripcion: string; maximo?: number }) {
+  const tope = maximo ?? Math.max(...filas.map((f) => f.valor ?? 0), 1)
   return (
     <ul aria-label={descripcion} className="flex flex-col gap-3">
-      {filas.map((fila) => (
-        <li key={fila.clave}>
-          <div className="flex items-baseline justify-between gap-3 text-sm">
-            <span className="min-w-0 truncate font-bold text-tinta">{fila.etiqueta}</span>
-            <span className="shrink-0 font-bold text-tinta">{fila.valor}</span>
-          </div>
-          <div className="mt-1 h-3 rounded-[4px] bg-borde" aria-hidden="true">
-            <div className="h-full rounded-[4px] bg-datos" style={{ width: `${(fila.valor / maximo) * 100}%`, minWidth: fila.valor > 0 ? 4 : 0 }} />
-          </div>
-          <p className="mt-0.5 text-xs text-tinta-suave">{fila.detalle}</p>
-        </li>
-      ))}
+      {filas.map((fila) => {
+        const valor = fila.valor ?? 0
+        return (
+          <li key={fila.clave}>
+            <div className="flex items-baseline justify-between gap-3 text-sm">
+              <span className="min-w-0 truncate font-bold text-tinta">{fila.etiqueta}</span>
+              <span className="shrink-0 font-bold text-tinta">{fila.texto ?? valor}</span>
+            </div>
+            <div className="mt-1 h-3 rounded-[4px] bg-borde" aria-hidden="true">
+              <div className="h-full rounded-[4px] bg-datos" style={{ width: `${(valor / tope) * 100}%`, minWidth: valor > 0 ? 4 : 0 }} />
+            </div>
+            <p className="mt-0.5 text-xs text-tinta-suave">{fila.detalle}</p>
+          </li>
+        )
+      })}
     </ul>
   )
 }
@@ -166,43 +174,72 @@ function Contenido({ datos }: { datos: DatosIndicadores }) {
     )
   }
   const serie = datos.serie ?? []
+  const resueltos = num(datos.resueltos)
+  const pctResueltos = Math.round((resueltos / total) * 1000) / 10
   return (
     <div className="flex flex-col gap-5">
-      <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Kpi etiqueta="Incidentes" valor={String(total)} nota="creados en el periodo" />
-        <Kpi etiqueta="Abiertos" valor={String(num(datos.abiertos))} nota="reportados, en revisión o derivados" />
-        <Kpi etiqueta="En atención" valor={String(num(datos.en_atencion))} />
-        <Kpi etiqueta="Resueltos" valor={String(num(datos.resueltos))} />
-        <Kpi etiqueta="Vencidos" valor={String(num(datos.vencidos))} nota="abiertos fuera del plazo" />
-        <Kpi etiqueta="Tiempo promedio" valor={dias(datos.tiempo_promedio_dias)} nota="hasta resolver" />
-        <Kpi etiqueta="Dentro del plazo" valor={porcentaje(datos.pct_dentro_plazo)} nota="de los resueltos" />
-        <Kpi etiqueta="Rechazados" valor={String(num(datos.rechazados))} />
-      </dl>
+      {/* Las cuatro cifras de Transparencia (ADR-23), con las mismas definiciones que indicadores_publicos. */}
+      <section aria-label="Resumen">
+        <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <Kpi etiqueta="Recibidos" valor={String(total)} nota="En el periodo" />
+          <Kpi etiqueta="Resueltos" valor={String(resueltos)} nota={`${porcentaje(pctResueltos)} de los recibidos`} />
+          <Kpi etiqueta="Dentro del plazo" valor={porcentaje(datos.pct_dentro_plazo)} nota="De los resueltos" />
+          <Kpi etiqueta="Tiempo promedio de atención" valor={dias(datos.tiempo_promedio_dias)} nota="Entre reportar y resolver" />
+        </dl>
+      </section>
+
+      <section aria-label="Situación actual">
+        <dl className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+          <Kpi secundario etiqueta="Abiertos" valor={String(num(datos.abiertos))} nota="Reportados, en revisión o derivados" />
+          <Kpi secundario etiqueta="En atención" valor={String(num(datos.en_atencion))} />
+          <Kpi secundario etiqueta="Vencidos" valor={String(num(datos.vencidos))} nota="Abiertos fuera del plazo" />
+          <Kpi secundario etiqueta="Rechazados" valor={String(num(datos.rechazados))} />
+        </dl>
+      </section>
 
       <div className="grid gap-5 lg:grid-cols-2">
-        <Seccion titulo="Por categoría" id="por-categoria">
+        <Seccion titulo="Incidentes por categoría" id="por-categoria">
           <Barras
             descripcion="Incidentes por categoría"
             filas={datos.por_categoria.map((c) => ({
               clave: c.categoria_id,
               etiqueta: c.categoria,
               valor: num(c.total),
-              detalle: `${num(c.resueltos)} resueltos · ${num(c.vencidos)} vencidos · plazo de ${c.plazo_objetivo_dias} días · dentro del plazo: ${porcentaje(c.pct_dentro_plazo)}`,
+              detalle: `${num(c.resueltos)} resueltos · ${num(c.vencidos)} vencidos · tiempo promedio: ${dias(c.tiempo_promedio_dias)}`,
             }))}
           />
         </Seccion>
-        <Seccion titulo="Por zona" id="por-zona">
+        <Seccion titulo="Resueltos dentro del plazo, por categoría" id="plazo-categoria">
           <Barras
-            descripcion="Incidentes por zona"
-            filas={datos.por_zona.map((z) => ({
-              clave: z.zona_id,
-              etiqueta: z.zona,
-              valor: num(z.total),
-              detalle: `${num(z.abiertos)} abiertos · ${num(z.resueltos)} resueltos · dentro del plazo: ${porcentaje(z.pct_dentro_plazo)}`,
+            descripcion="Porcentaje de resueltos dentro del plazo, por categoría"
+            maximo={100}
+            filas={datos.por_categoria.map((c) => ({
+              clave: c.categoria_id,
+              etiqueta: c.categoria,
+              valor: c.pct_dentro_plazo === null ? null : num(c.pct_dentro_plazo),
+              texto: porcentaje(c.pct_dentro_plazo),
+              detalle: `Plazo de ${c.plazo_objetivo_dias} días · de ${num(c.resueltos)} resueltos`,
             }))}
           />
+          <p className="mt-4 text-xs text-tinta-suave">«–» si la categoría aún no tiene incidentes resueltos en el periodo.</p>
         </Seccion>
       </div>
+
+      <Seccion titulo="Por zona" id="por-zona">
+        <Barras
+          descripcion="Incidentes por zona"
+          filas={datos.por_zona.map((z) => ({
+            clave: z.zona_id,
+            etiqueta: z.zona,
+            valor: num(z.total),
+            detalle: `${num(z.abiertos)} sin resolver · ${num(z.resueltos)} resueltos · tiempo promedio: ${dias(z.tiempo_promedio_dias)} · dentro del plazo: ${porcentaje(z.pct_dentro_plazo)}`,
+          }))}
+        />
+        <p className="mt-4 text-xs text-tinta-suave">
+          Transparencia publica estas cifras por zona con los últimos 90 días de todas las entidades. Si una zona tiene
+          menos de 5 incidentes, allí se muestra «Aún no hay datos suficientes» en lugar de sus cifras.
+        </p>
+      </Seccion>
 
       <Seccion titulo="Creados y resueltos por semana" id="serie">
         {serie.length === 0 ? <EstadoVacio titulo="Sin semanas para mostrar" compacto /> : <SerieSemanal serie={serie} />}
@@ -211,42 +248,67 @@ function Contenido({ datos }: { datos: DatosIndicadores }) {
   )
 }
 
+/** Descarga el CSV sin librerías: un Blob y un enlace temporal. */
+function descargarCsv(datos: DatosIndicadores) {
+  const url = URL.createObjectURL(new Blob([indicadoresACsv(datos)], { type: 'text/csv;charset=utf-8' }))
+  const enlace = document.createElement('a')
+  enlace.href = url
+  enlace.download = nombreArchivoCsv(datos)
+  document.body.append(enlace)
+  enlace.click()
+  enlace.remove()
+  // Safari empieza la descarga después del clic: revocar en el acto puede dejarla vacía.
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
 export function Indicadores() {
+  // 90 días por defecto: la misma ventana que la pantalla pública Transparencia (ADR-23).
   const [periodo, setPeriodo] = useState<number>(90)
   const indicadores = useIndicadores(periodo)
+  const datos = indicadores.data
 
   return (
     <>
       <Encabezado
         titulo="Indicadores"
         descripcion={
-          indicadores.data
-            ? `Del ${formatearDia(indicadores.data.desde)} al ${formatearDia(indicadores.data.hasta)}, en hora de Lima.`
+          datos
+            ? `Del ${formatearDia(datos.desde)} al ${formatearDia(datos.hasta)}, en hora de Lima.`
             : 'Cómo va la atención en el periodo que elijas.'
         }
         acciones={
-          <div role="group" aria-label="Periodo" className="flex rounded-campo border border-borde-campo bg-superficie p-0.5">
-            {PERIODOS.map((p) => (
-              <button
-                key={p}
-                type="button"
-                aria-pressed={periodo === p}
-                onClick={() => setPeriodo(p)}
-                className={cx(
-                  'min-h-11 min-w-20 rounded-[6px] px-3 text-sm font-bold',
-                  periodo === p ? 'tinte-verde text-verde' : 'text-tinta hover-tinta',
-                )}
-              >
-                {p} días
-              </button>
-            ))}
+          <div className="flex flex-wrap items-center gap-3">
+            <div role="group" aria-label="Periodo" className="flex rounded-campo border border-borde-campo bg-superficie p-0.5">
+              {PERIODOS.map((p) => (
+                <button
+                  key={p}
+                  type="button"
+                  aria-pressed={periodo === p}
+                  onClick={() => setPeriodo(p)}
+                  className={cx(
+                    'min-h-11 min-w-20 rounded-[6px] px-3 text-sm font-bold',
+                    periodo === p ? 'tinte-verde text-verde' : 'text-tinta hover-tinta',
+                  )}
+                >
+                  {p} días
+                </button>
+              ))}
+            </div>
+            <Boton icono={Download} disabled={!datos || indicadores.isError} onClick={() => datos && descargarCsv(datos)}>
+              Descargar CSV
+            </Boton>
           </div>
         }
       />
       {indicadores.isPending ? (
         <Cargando texto="Cargando indicadores…">
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            {Array.from({ length: 8 }, (_, i) => (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {Array.from({ length: 4 }, (_, i) => (
+              <Esqueleto key={i} className="h-32 rounded-tarjeta" />
+            ))}
+          </div>
+          <div className="mt-5 grid grid-cols-2 gap-3 xl:grid-cols-4">
+            {Array.from({ length: 4 }, (_, i) => (
               <Esqueleto key={i} className="h-24 rounded-tarjeta" />
             ))}
           </div>
