@@ -549,15 +549,58 @@ Reglas:
 | Dominio | `kotlin.test` + kotlinx-coroutines-test en `shared/commonTest` (corre en JVM y Wasm) | Reglas puras: estados permitidos, prioridad, plazo vencido y formato del código |
 | ViewModel | Turbine + repositorios fake | Que cada acción produzca el `UiState` correcto |
 | Datos locales | Room en memoria | DAOs y la cola de reportes pendientes |
-| E2E Android | Compose UI Test (`androidTest`) en emulador | Flujo de reporte completo, apoyo, estados vacío y error, etiquetas de TalkBack |
+| E2E Android | Compose UI Test sobre Robolectric (`androidApp/src/test/.../e2e`), sin emulador | La app completa en modo demostración con la navegación real. Hoy: iniciar sesión, reportar y ver el reporte en «Mis reportes» y su detalle; el reporte sin señal que se envía al volver la red; el detalle sin cuenta. Cada función nueva agrega el suyo |
 | Base de datos | pgTAP (`supabase test db`) | `buscar_duplicados` (en metros), `crear_reporte` (idempotencia, fuera de zona y sin regla), `cambiar_estado` (roles y `version`), RLS con entidades A y B, el trigger que protege `rol` y la RPC pública sin columnas sensibles |
 | Panel (lógica) | Vitest + Testing Library en `webPanel` | Filtros, plazos en America/Lima, transiciones por rol y mensajes de error |
 | E2E panel | Playwright sobre el panel, con selectores por rol y texto (es HTML normal) | Login con MFA, cambio de estado, comentarios y moderación |
 | Rendimiento | Chrome DevTools (Lighthouse) | Peso del bundle y tiempo hasta la primera pantalla |
 
 El CI (GitHub Actions) ejecuta en cada PR los tests de `shared` (`allTests`), el lint y los tests de `androidApp`,
-`supabase test db` y, en `webPanel`, `typecheck`, `lint`, `test` y `build`. Los E2E con emulador corren solo en `main`
-o en los PR con la etiqueta `e2e`, porque tardan varios minutos (ADR-15).
+`supabase test db`, el test de Deno de la Edge Function `notificar` y, en `webPanel`, `typecheck`, `lint`, `test` y
+`build`. Los E2E de Android corren con las pruebas unitarias de la app, en cada PR que toca código (ADR-15).
+
+### Cómo escribir un E2E de Android
+
+Los E2E viven en `androidApp/src/test/kotlin/pe/civika/app/e2e/` y corren con
+`./gradlew :androidApp:testDebugUnitTest` (uno solo: `--tests 'pe.civika.app.e2e.ReportarE2ETest'`).
+
+- **`PruebaE2E`**: la clase base. Pone Robolectric con la `Application` de prueba y una pantalla de celular común,
+  abre la app con `arrancarApp()` y la cierra al terminar (también detiene Koin). Trae los gestos de una persona:
+  `tocar(texto o descripción)`, `escribir(etiqueta, valor)`, `esperarTexto(texto)` y `esperar(matcher)`, y pasos que
+  se repiten: `iniciarSesionDesdeBienvenida()`, `abrirReporte()`, `completarReporte(categoría, descripción)` y
+  `elegirFotoDeGaleria()`.
+- **`MundoDemo`** (`mundo` en la prueba): lo que el test controla. Los mismos `Fake…` del modo demostración sobre
+  un `DatosDemo` (sin la pausa de 350 ms), una **red simulada** (`mundo.red.cortar()` / `restablecer()`: sin red los
+  repositorios lanzan `ErrorCivika.SinConexion`, como los reales), el GPS (`mundo.ubicacion`), las fotos, los ajustes,
+  la base de Room en memoria y la cola, que corre el `ReporteSyncWorker` real cuando hay red. `mundo.iniciarSesion()`
+  arranca con la sesión ya iniciada.
+- **`CivikaAppPrueba`**: la misma `CivikaApplication`, siempre en modo demostración, con el módulo de Koin del mundo al
+  final para reemplazar lo que toca la red o el dispositivo. Si una función nueva agrega un contrato del dispositivo
+  (por ejemplo, el clasificador de ML Kit o la caché de incidentes), su `Fake…` se registra en `MundoDemo.modulo()`.
+  Si un repositorio gana una operación, el decorador de `RedSimulada.kt` deja de compilar hasta que se decide si
+  necesita red.
+
+Reglas:
+- Se busca lo que ve una persona: textos de `strings.xml` (con `texto(R.string.…)`) o las descripciones de TalkBack.
+  Un `testTag` solo si no hay otra forma.
+- Nada de `Thread.sleep`: se espera a que aparezca algo con `esperarTexto` o `esperar`.
+- Lo que Robolectric no puede hacer (la cámara, el mapa de Google, el push y el selector de fotos real) se sustituye
+  en el borde, nunca en la lógica: el selector se responde con `elegirFotoDeGaleria()` y la ubicación sale del centro
+  del mapa o de `mundo.ubicacion`.
+
+Ejemplo mínimo (es `ExplorarE2ETest`, que corre en el CI):
+
+```kotlin
+class ExplorarE2ETest : PruebaE2E() {
+    @Test
+    fun sinCuentaSeAbreElDetalleDeUnIncidenteDesdeInicio() {
+        arrancarApp()
+        tocar(texto(R.string.explorar_sin_cuenta))
+        tocar("Bache profundo en la pista")
+        esperarTexto(texto(R.string.detalle_entidad, ENTIDAD_PILOTO))
+    }
+}
+```
 
 **Los permisos se prueban en la base de datos, no en la interfaz.** Esconder un botón no es seguridad: lo que impide
 que el personal de la entidad A cambie un incidente de B es el RLS, y eso lo prueba pgTAP.
@@ -722,14 +765,22 @@ reemplace; no se borra la anterior.
   crece, conviene pasar a un plan de pago y quitar esta Action.
 
 ### ADR-15. Estrategia E2E: Compose UI Test en Android y capturas en el panel
-- **Estado:** vigente para Android. La parte del panel deja de aplicar con el ADR-17: al ser HTML normal, Playwright
+- **Estado:** vigente para Android, revisado el 2026-11-29 (Robolectric en vez de emulador). La parte del panel deja
+  de aplicar con el ADR-17: al ser HTML normal, Playwright
   usa selectores por rol y texto, y Lighthouse sí puede auditar la accesibilidad.
 - **Contexto:** Compose Multiplatform para web **dibuja todo en un `<canvas>`**: los botones y textos no existen
   como elementos HTML. Playwright no puede buscar «el botón Guardar» por su texto, y el audit de accesibilidad de
   Lighthouse no ve el contenido. En Android, Compose sí expone un árbol de semántica que las pruebas pueden leer.
 - **Decisión:**
-  - **Android:** E2E con Compose UI Test en emulador, buscando por `testTag` y por la semántica (textos y
-    descripciones). En el CI se ejecutan con `reactivecircus/android-emulator-runner`, solo en `main` o con la etiqueta `e2e`.
+  - **Android:** E2E con Compose UI Test sobre **Robolectric**, en la JVM y sin emulador. Arrancan la app completa
+    (`MainActivity` con la navegación real) en modo demostración, con los repositorios fake y la cola en Room en
+    memoria, y buscan por la semántica (textos y descripciones) o por `testTag`. Corren con las pruebas unitarias de
+    la app (`:androidApp:testDebugUnitTest`) en **cada** PR que toca código. *Cambio del 2026-11-29:* antes se usaba un emulador en
+    el CI (`reactivecircus/android-emulator-runner`), solo en `main` o con la etiqueta `e2e`. Se reemplazó por
+    tres motivos: **velocidad** (segundos en vez de varios minutos de arranque del emulador), **estabilidad** (el
+    emulador en los runners de GitHub falla de forma intermitente por KVM, tiempos de arranque y animaciones) y
+    **minutos de CI** (los E2E pueden correr en todos los PR sin gastar la cuota). Lo que Robolectric no cubre (la
+    cámara real, el mapa de Google, el push y el rendimiento) se revisa en el ensayo en un celular físico.
   - **Panel:** Playwright sobre el build de producción, con **capturas comparadas** (`toHaveScreenshot`) y acciones
     por coordenadas en pantallas de tamaño fijo (1920x1080 y 390x844). Si la capa de accesibilidad de Compose Web
     resulta usable, se migran las pruebas a selectores por rol.

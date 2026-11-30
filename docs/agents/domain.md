@@ -33,4 +33,4 @@ para `/domain-modeling`.
 
 Si lo que propones contradice un ADR vigente, dilo explícitamente en lugar de pasarlo por alto:
 
-> _Contradice el ADR-15 (E2E con emulador), pero conviene reabrirlo porque…_
+> _Contradice el ADR-15 (E2E con Robolectric), pero conviene reabrirlo porque…_
