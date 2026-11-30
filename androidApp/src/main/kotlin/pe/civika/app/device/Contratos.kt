@@ -2,6 +2,7 @@ package pe.civika.app.device
 
 import kotlinx.coroutines.flow.Flow
 import pe.civika.app.ui.theme.ModoTema
+import pe.civika.shared.domain.EtiquetaImagen
 
 // Lo que los ViewModels necesitan del dispositivo, como interfaces: así se prueban sin Android.
 
@@ -18,6 +19,15 @@ interface AlmacenFotos {
     suspend fun borrarCarpeta(clienteId: String)
 
     suspend fun leer(ruta: String): ByteArray?
+}
+
+/**
+ * Reconoce qué hay en una foto con un modelo que corre en el celular, sin red (ADR-13). La foto nunca sale del
+ * dispositivo: la sugerencia de categoría se arma con estas etiquetas en `shared` ([pe.civika.shared.domain.sugerirCategoria]).
+ */
+interface ClasificadorImagen {
+    /** Etiquetas de la foto ya guardada en [ruta], con su confianza (0 a 1). */
+    suspend fun etiquetar(ruta: String): List<EtiquetaImagen>
 }
 
 data class UbicacionObtenida(val latitud: Double, val longitud: Double, val simulada: Boolean)

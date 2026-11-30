@@ -10,6 +10,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import pe.civika.app.device.AjustesApp
 import pe.civika.app.device.AlmacenFotos
+import pe.civika.app.device.ClasificadorImagen
 import pe.civika.app.device.TokenDispositivo
 import pe.civika.app.device.UbicacionObtenida
 import pe.civika.app.device.UbicacionProvider
@@ -19,6 +20,7 @@ import pe.civika.shared.data.FakeAuthRepository
 import pe.civika.shared.data.FakeColaReportesRepository
 import pe.civika.shared.data.FakeIncidenteRepository
 import pe.civika.shared.data.FakeNotificacionRepository
+import pe.civika.shared.domain.EtiquetaImagen
 import pe.civika.shared.domain.Usuario
 import kotlin.test.AfterTest
 
@@ -46,6 +48,7 @@ class Mundo(sesion: Boolean = true) {
     val notificaciones = FakeNotificacionRepository(demo)
     val cola = FakeColaReportesRepository()
     val fotos = FakeAlmacenFotos()
+    val clasificador = FakeClasificadorImagen()
 }
 
 suspend fun <T> Flow<T>.primeroQue(condicion: (T) -> Boolean): T = first(condicion)
@@ -53,10 +56,12 @@ suspend fun <T> Flow<T>.primeroQue(condicion: (T) -> Boolean): T = first(condici
 class FakeAlmacenFotos : AlmacenFotos {
     val guardadas = mutableListOf<String>()
     var fallar = false
+    private var siguiente = 0
 
     override suspend fun guardar(origen: String, clienteId: String): String? {
         if (fallar) return null
-        return "/reportes/$clienteId/${guardadas.size}.jpg".also { guardadas += it }
+        // Como en el celular, cada foto tiene su propio archivo: una ruta no se reutiliza al borrar otra.
+        return "/reportes/$clienteId/${siguiente++}.jpg".also { guardadas += it }
     }
 
     override fun existe(ruta: String) = ruta in guardadas
@@ -70,6 +75,18 @@ class FakeAlmacenFotos : AlmacenFotos {
     }
 
     override suspend fun leer(ruta: String): ByteArray? = if (existe(ruta)) ByteArray(8) else null
+}
+
+/** Responde siempre con [etiquetas]; anota qué fotos se le pidieron clasificar. */
+class FakeClasificadorImagen(var etiquetas: List<EtiquetaImagen> = emptyList()) : ClasificadorImagen {
+    val clasificadas = mutableListOf<String>()
+    var fallar = false
+
+    override suspend fun etiquetar(ruta: String): List<EtiquetaImagen> {
+        clasificadas += ruta
+        if (fallar) throw IllegalStateException("El clasificador falló")
+        return etiquetas
+    }
 }
 
 class FakeUbicacion(var resultado: UbicacionObtenida?) : UbicacionProvider {

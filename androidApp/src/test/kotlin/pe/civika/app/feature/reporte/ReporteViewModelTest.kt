@@ -2,16 +2,20 @@ package pe.civika.app.feature.reporte
 
 import androidx.lifecycle.SavedStateHandle
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.test.runTest
 import pe.civika.app.FakeUbicacion
 import pe.civika.app.Mundo
 import pe.civika.app.PruebaViewModel
+import pe.civika.app.device.ClasificadorImagen
 import pe.civika.app.device.UbicacionObtenida
 import pe.civika.shared.data.IncidenteRepository
 import pe.civika.shared.domain.CategoriasPiloto
 import pe.civika.shared.domain.ErrorCivika
+import pe.civika.shared.domain.EtiquetaImagen
 import pe.civika.shared.domain.EstadoEnvio
 import pe.civika.shared.domain.PosibleDuplicado
+import pe.civika.shared.domain.SugerenciaCategoria
 import pe.civika.shared.domain.TipoEnvio
 import pe.civika.shared.domain.ZonaPiloto
 import kotlin.test.Test
@@ -29,13 +33,18 @@ class ReporteViewModelTest : PruebaViewModel() {
     private val manejador = SavedStateHandle()
     private var contador = 0
 
-    private fun crearVm(handle: SavedStateHandle = manejador, mundo: Mundo = this.mundo) = ReporteViewModel(
+    private fun crearVm(
+        handle: SavedStateHandle = manejador,
+        mundo: Mundo = this.mundo,
+        incidentes: IncidenteRepository = mundo.incidentes,
+    ) = ReporteViewModel(
         estadoGuardado = handle,
-        incidentes = mundo.incidentes,
+        incidentes = incidentes,
         cola = mundo.cola,
         auth = mundo.auth,
         fotos = mundo.fotos,
         ubicacion = ubicacion,
+        clasificador = mundo.clasificador,
         nuevoId = { "cliente-${++contador}" },
     )
 
@@ -311,6 +320,7 @@ class ReporteViewModelTest : PruebaViewModel() {
             auth = mundo.auth,
             fotos = mundo.fotos,
             ubicacion = ubicacion,
+            clasificador = mundo.clasificador,
             nuevoId = { "cliente-lento" },
         )
         vm.hastaCategoria()
@@ -325,5 +335,158 @@ class ReporteViewModelTest : PruebaViewModel() {
         assertEquals(PasoReporte.CATEGORIA, vm.estado.value.paso)
         assertFalse(vm.estado.value.buscandoDuplicados)
         assertTrue(mundo.cola.todos().isEmpty())
+    }
+
+    // ---- Sugerencia de categoría (ADR-13) ----
+
+    @Test
+    fun conLaPrimeraFotoApareceLaSugerenciaSinSeleccionarseSola() = runTest {
+        mundo.clasificador.etiquetas = listOf(EtiquetaImagen("Sky", 0.95f), EtiquetaImagen("Junk", 0.82f))
+        val vm = crearVm()
+
+        vm.hastaCategoria()
+
+        val e = vm.estado.value
+        assertEquals(CategoriasPiloto.RESIDUOS, e.categoriaSugerida)
+        assertEquals(SugerenciaCategoria("residuos", 0.82f), e.sugerencia)
+        assertNull(e.categoriaId)
+        assertFalse(e.puedeContinuar)
+    }
+
+    @Test
+    fun tocarLaSugerenciaSeleccionaSuCategoria() = runTest {
+        mundo.clasificador.etiquetas = listOf(EtiquetaImagen("Stairs", 0.9f))
+        val vm = crearVm()
+        vm.hastaCategoria()
+
+        vm.aceptarSugerencia()
+
+        assertEquals(CategoriasPiloto.ACCESIBILIDAD.id, vm.estado.value.categoriaId)
+    }
+
+    @Test
+    fun elCiudadanoPuedeIgnorarLaSugerenciaYElegirOtra() = runTest {
+        mundo.clasificador.etiquetas = listOf(EtiquetaImagen("Road", 0.75f))
+        val vm = crearVm()
+        vm.hastaCategoria()
+
+        vm.cambiarCategoria(CategoriasPiloto.RESIDUOS.id)
+
+        val e = vm.estado.value
+        assertEquals(CategoriasPiloto.RESIDUOS.id, e.categoriaId)
+        // La sugerencia sigue en el estado aunque no se haya elegido: al enviarla se mide el acierto (ADR-13).
+        assertEquals(CategoriasPiloto.VIAL, e.categoriaSugerida)
+    }
+
+    @Test
+    fun conPocaConfianzaONadaQueEncajeNoHaySugerencia() = runTest {
+        mundo.clasificador.etiquetas = listOf(EtiquetaImagen("Junk", 0.55f), EtiquetaImagen("Cat", 0.99f))
+        val vm = crearVm()
+
+        vm.hastaCategoria()
+
+        assertNull(vm.estado.value.sugerencia)
+        assertNull(vm.estado.value.categoriaSugerida)
+    }
+
+    @Test
+    fun unaCategoriaQueNoEstaDisponibleNoSeSugiere() = runTest {
+        mundo.clasificador.etiquetas = listOf(EtiquetaImagen("Junk", 0.9f))
+        val sinResiduos = object : IncidenteRepository by mundo.incidentes {
+            override suspend fun categorias() = listOf(CategoriasPiloto.VIAL, CategoriasPiloto.ACCESIBILIDAD)
+        }
+        val vm = crearVm(incidentes = sinResiduos)
+        vm.hastaCategoria()
+
+        vm.aceptarSugerencia()
+
+        assertNull(vm.estado.value.categoriaSugerida)
+        assertNull(vm.estado.value.categoriaId)
+    }
+
+    @Test
+    fun soloSeClasificaLaPrimeraFotoYNuncaSaleDelCelular() = runTest {
+        mundo.clasificador.etiquetas = listOf(EtiquetaImagen("Junk", 0.8f))
+        val vm = crearVm()
+
+        vm.agregarFoto("content://foto/1")
+        vm.agregarFoto("content://foto/2")
+
+        // Se clasifica la copia ya guardada en el celular, no el origen, y solo una vez.
+        assertEquals(listOf(vm.estado.value.fotos.first()), mundo.clasificador.clasificadas)
+    }
+
+    @Test
+    fun siElClasificadorFallaLaFotoSeAgregaIgualYNoHaySugerencia() = runTest {
+        mundo.clasificador.fallar = true
+        val vm = crearVm()
+
+        vm.agregarFoto("content://foto/1")
+
+        assertEquals(1, vm.estado.value.fotos.size)
+        assertFalse(vm.estado.value.errorFoto)
+        assertNull(vm.estado.value.sugerencia)
+    }
+
+    @Test
+    fun alQuitarTodasLasFotosLaSugerenciaSeVaYLaNuevaPrimeraFotoSeClasifica() = runTest {
+        mundo.clasificador.etiquetas = listOf(EtiquetaImagen("Junk", 0.8f))
+        val vm = crearVm()
+        vm.agregarFoto("content://foto/1")
+
+        vm.quitarFoto(vm.estado.value.fotos.single())
+        assertNull(vm.estado.value.sugerencia)
+
+        mundo.clasificador.etiquetas = listOf(EtiquetaImagen("Road", 0.7f))
+        vm.agregarFoto("content://foto/2")
+        assertEquals("vial", vm.estado.value.sugerencia?.serviceCode)
+    }
+
+    @Test
+    fun siSeQuitaLaPrimeraFotoSeClasificaLaQueQuedaPrimera() = runTest {
+        mundo.clasificador.etiquetas = listOf(EtiquetaImagen("Junk", 0.8f))
+        val vm = crearVm()
+        vm.agregarFoto("content://foto/1")
+        mundo.clasificador.etiquetas = listOf(EtiquetaImagen("Road", 0.7f))
+        vm.agregarFoto("content://foto/2")
+
+        vm.quitarFoto(vm.estado.value.fotos.first())
+
+        assertEquals("vial", vm.estado.value.sugerencia?.serviceCode)
+        assertEquals(vm.estado.value.fotos.single(), mundo.clasificador.clasificadas.last())
+    }
+
+    @Test
+    fun siElProcesoMuereAntesDeClasificarSeClasificaAlVolver() = runTest {
+        val sinRespuesta = object : ClasificadorImagen {
+            override suspend fun etiquetar(ruta: String): List<EtiquetaImagen> = awaitCancellation()
+        }
+        val primero = ReporteViewModel(
+            estadoGuardado = manejador,
+            incidentes = mundo.incidentes,
+            cola = mundo.cola,
+            auth = mundo.auth,
+            fotos = mundo.fotos,
+            ubicacion = ubicacion,
+            clasificador = sinRespuesta,
+            nuevoId = { "cliente-muerto" },
+        )
+        primero.agregarFoto("content://foto/1")
+        mundo.clasificador.etiquetas = listOf(EtiquetaImagen("Stairs", 0.9f))
+
+        val segundo = crearVm(manejador)
+
+        assertEquals("accesibilidad", segundo.estado.value.sugerencia?.serviceCode)
+    }
+
+    @Test
+    fun laSugerenciaSobreviveALaMuerteDelProceso() = runTest {
+        mundo.clasificador.etiquetas = listOf(EtiquetaImagen("Junk", 0.8f))
+        crearVm().hastaCategoria()
+
+        val segundo = crearVm(manejador)
+
+        assertEquals(SugerenciaCategoria("residuos", 0.8f), segundo.estado.value.sugerencia)
+        assertEquals(1, mundo.clasificador.clasificadas.size) // no se vuelve a clasificar
     }
 }

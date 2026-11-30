@@ -30,6 +30,8 @@ maps-compose = "9.0.1"
 play-services-maps = "20.1.0"
 coil = "3.6.3"
 play-services-location = "21.4.0"
+# Modelo base empaquetado en la app (sin Play Services): clasifica sin señal (ADR-13).
+mlkit-image-labeling = "17.0.9"
 firebase-bom = "35.2.0"
 google-services = "4.6.0"
 turbine = "1.2.1"
@@ -85,6 +87,7 @@ play-services-maps = { module = "com.google.android.gms:play-services-maps", ver
 coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
 coil-network-okhttp = { module = "io.coil-kt.coil3:coil-network-okhttp", version.ref = "coil" }
 play-services-location = { module = "com.google.android.gms:play-services-location", version.ref = "play-services-location" }
+mlkit-image-labeling = { module = "com.google.mlkit:image-labeling", version.ref = "mlkit-image-labeling" }
 firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebase-bom" }
 firebase-messaging = { module = "com.google.firebase:firebase-messaging" }
 # Corrutinas y pruebas

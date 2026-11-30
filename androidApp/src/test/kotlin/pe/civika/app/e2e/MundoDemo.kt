@@ -7,10 +7,12 @@ import org.koin.core.module.Module
 import org.koin.dsl.module
 import pe.civika.app.FakeAjustes
 import pe.civika.app.FakeAlmacenFotos
+import pe.civika.app.FakeClasificadorImagen
 import pe.civika.app.FakeToken
 import pe.civika.app.FakeUbicacion
 import pe.civika.app.device.AjustesApp
 import pe.civika.app.device.AlmacenFotos
+import pe.civika.app.device.ClasificadorImagen
 import pe.civika.app.device.TokenDispositivo
 import pe.civika.app.device.UbicacionObtenida
 import pe.civika.app.device.UbicacionProvider
@@ -30,7 +32,8 @@ import pe.civika.shared.domain.ZonaPiloto
  * (los `Fake…` sobre un mismo [DatosDemo]), con tres diferencias:
  * - sin la pausa de 350 ms de la demo, para que las pruebas vayan rápido;
  * - con una [red] que el test puede cortar y restablecer;
- * - con el dispositivo simulado: fotos, GPS, token de FCM, ajustes, Room en memoria y la cola sin WorkManager.
+ * - con el dispositivo simulado: fotos, GPS, clasificador de fotos, token de FCM, ajustes, Room en memoria y la cola
+ *   sin WorkManager.
  *
  * Se crea uno por prueba (Robolectric crea una `Application` nueva por cada test).
  */
@@ -43,6 +46,9 @@ class MundoDemo(contexto: Context) {
     /** El GPS responde con el centro de la zona piloto. Cámbialo para probar «fuera de zona» o «ubicación simulada». */
     val ubicacion = FakeUbicacion(UbicacionObtenida(ZonaPiloto.centro.latitud, ZonaPiloto.centro.longitud, simulada = false))
     val ajustes = FakeAjustes()
+
+    /** ML Kit no corre en Robolectric: el test decide qué etiquetas «ve» en la foto. Por defecto, ninguna. */
+    val clasificador = FakeClasificadorImagen()
     val token = FakeToken()
 
     val auth = FakeAuthRepository(demo)
@@ -66,6 +72,7 @@ class MundoDemo(contexto: Context) {
         }
         single<AlmacenFotos> { fotos }
         single<UbicacionProvider> { ubicacion }
+        single<ClasificadorImagen> { clasificador }
         single<TokenDispositivo> { token }
         single<AjustesApp> { ajustes }
         single { baseDeDatos }

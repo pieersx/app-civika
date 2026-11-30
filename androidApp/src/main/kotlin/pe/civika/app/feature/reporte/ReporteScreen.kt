@@ -34,6 +34,8 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AddAPhoto
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.CloudQueue
 import androidx.compose.material.icons.rounded.Close
@@ -95,6 +97,7 @@ import pe.civika.app.ui.components.BotonSecundario
 import pe.civika.app.ui.components.CampoTexto
 import pe.civika.app.ui.components.CampoUi
 import pe.civika.app.ui.components.CargandoEsqueleto
+import pe.civika.app.ui.components.ChipFiltro
 import pe.civika.app.ui.components.CivikaTextButton
 import pe.civika.app.ui.components.encabezado
 import pe.civika.app.ui.components.icono
@@ -419,6 +422,14 @@ private fun PasoCategoria(estado: ReporteUiState, viewModel: ReporteViewModel) {
         accion = { BotonPrincipal(stringResource(R.string.continuar), viewModel::siguiente) },
     ) {
         Text(stringResource(R.string.categoria_titulo), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.encabezado())
+        estado.categoriaSugerida?.let { sugerida ->
+            ChipSugerencia(
+                nombre = sugerida.nombre,
+                confianza = estado.sugerencia?.confianza ?: 0f,
+                seleccionada = estado.categoriaId == sugerida.id,
+                onClick = viewModel::aceptarSugerencia,
+            )
+        }
         Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             estado.categorias.forEach { categoria ->
                 val seleccionada = estado.categoriaId == categoria.id
@@ -455,6 +466,21 @@ private fun PasoCategoria(estado: ReporteUiState, viewModel: ReporteViewModel) {
             error = if (estado.intentoCategoria) estado.validacionDescripcion.mensajeDeCampo(CampoUi.DESCRIPCION) else null,
             minLineas = 4,
         )
+    }
+}
+
+/** La Sugerencia de categoría (ADR-13): con su confianza y aclarando que la decisión es del ciudadano. */
+@Composable
+private fun ChipSugerencia(nombre: String, confianza: Float, seleccionada: Boolean, onClick: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        ChipFiltro(
+            texto = stringResource(R.string.sugerencia_chip, nombre, (confianza * 100).roundToInt()),
+            seleccionado = seleccionada,
+            onClick = onClick,
+            // El ícono cambia además del color: el estado no se comunica solo con color.
+            icono = if (seleccionada) Icons.Rounded.Check else Icons.Rounded.AutoAwesome,
+        )
+        Text(stringResource(R.string.sugerencia_ayuda), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

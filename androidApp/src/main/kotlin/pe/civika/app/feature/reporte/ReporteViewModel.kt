@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import pe.civika.app.device.AlmacenFotos
+import pe.civika.app.device.ClasificadorImagen
 import pe.civika.app.device.UbicacionProvider
 import pe.civika.shared.data.AuthRepository
 import pe.civika.shared.data.ColaReportesRepository
@@ -20,10 +21,12 @@ import pe.civika.shared.domain.Coordenada
 import pe.civika.shared.domain.ErrorCivika
 import pe.civika.shared.domain.PosibleDuplicado
 import pe.civika.shared.domain.ReportePendiente
+import pe.civika.shared.domain.SugerenciaCategoria
 import pe.civika.shared.domain.TipoEnvio
 import pe.civika.shared.domain.Validacion
 import pe.civika.shared.domain.Validaciones
 import pe.civika.shared.domain.ZonaPiloto
+import pe.civika.shared.domain.sugerirCategoria
 import pe.civika.shared.domain.usuario
 import java.util.UUID
 
@@ -43,6 +46,8 @@ data class ReporteUiState(
     val ubicacionNoDisponible: Boolean = false,
     val categorias: List<Categoria> = emptyList(),
     val categoriaId: Int? = null,
+    /** Lo que propone el clasificador del celular con la primera foto (ADR-13). Nunca elige la categoría por su cuenta. */
+    val sugerencia: SugerenciaCategoria? = null,
     val descripcion: String = "",
     val intentoCategoria: Boolean = false,
     val duplicados: List<PosibleDuplicado> = emptyList(),
@@ -60,6 +65,9 @@ data class ReporteUiState(
     val validacionDescripcion: Validacion get() = Validaciones.descripcion(descripcion)
 
     val categoria: Categoria? get() = categorias.firstOrNull { it.id == categoriaId }
+
+    /** La categoría de la [sugerencia], si ya se cargaron las categorías: es la que muestra el chip. */
+    val categoriaSugerida: Categoria? get() = sugerencia?.let { s -> categorias.firstOrNull { it.serviceCode == s.serviceCode } }
 
     val categoriaValida: Boolean get() = categoriaId != null && validacionDescripcion.esValida
 
@@ -88,6 +96,7 @@ class ReporteViewModel(
     private val auth: AuthRepository,
     private val fotos: AlmacenFotos,
     private val ubicacion: UbicacionProvider,
+    private val clasificador: ClasificadorImagen,
     private val nuevoId: () -> String = { UUID.randomUUID().toString() },
 ) : ViewModel() {
 
@@ -96,6 +105,7 @@ class ReporteViewModel(
 
     private var observandoEnvio: Job? = null
     private var buscandoDuplicados: Job? = null
+    private var clasificando: Job? = null
 
     init {
         viewModelScope.launch {
@@ -109,6 +119,9 @@ class ReporteViewModel(
             }
         }
         if (_estado.value.paso == PasoReporte.ENVIADO) observarEnvio(_estado.value.clienteId)
+        // Si el proceso murió antes de clasificar la primera foto (o esa foto ya no existe), se clasifica ahora.
+        val primera = _estado.value.fotos.firstOrNull()
+        if (primera != null && estadoGuardado.get<String>(SUGERENCIA_FOTO) != primera) sugerirCategoriaDe(primera)
     }
 
     // ---- Paso 1: fotos ----
@@ -124,6 +137,7 @@ class ReporteViewModel(
             } catch (e: Exception) {
                 null
             }
+            val esLaPrimera = ruta != null && _estado.value.fotos.isEmpty()
             actualizar {
                 if (ruta == null) {
                     it.copy(procesandoFoto = false, errorFoto = true)
@@ -131,11 +145,37 @@ class ReporteViewModel(
                     it.copy(procesandoFoto = false, fotos = (it.fotos + ruta).take(Validaciones.MAX_FOTOS))
                 }
             }
+            if (esLaPrimera && ruta != null) sugerirCategoriaDe(ruta)
+        }
+    }
+
+    /** Clasifica en el celular la copia ya guardada (sin EXIF): la foto no sale del dispositivo. */
+    private fun sugerirCategoriaDe(ruta: String) {
+        clasificando?.cancel()
+        clasificando = viewModelScope.launch {
+            val sugerencia = try {
+                sugerirCategoria(clasificador.etiquetar(ruta))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                null // sin sugerencia el flujo sigue igual: el ciudadano elige como siempre
+            }
+            // Si mientras tanto quitó esa foto, la sugerencia ya no le corresponde.
+            if (_estado.value.fotos.firstOrNull() != ruta) return@launch
+            estadoGuardado[SUGERENCIA_FOTO] = ruta
+            actualizar { it.copy(sugerencia = sugerencia) }
         }
     }
 
     fun quitarFoto(ruta: String) {
+        val eraLaPrimera = _estado.value.fotos.firstOrNull() == ruta
         actualizar { it.copy(fotos = it.fotos - ruta) }
+        if (eraLaPrimera) {
+            // La sugerencia es de la primera foto: si esa se va, se calcula con la que queda primera.
+            clasificando?.cancel()
+            actualizar { it.copy(sugerencia = null) }
+            _estado.value.fotos.firstOrNull()?.let(::sugerirCategoriaDe)
+        }
         viewModelScope.launch { fotos.borrar(ruta) }
     }
 
@@ -182,6 +222,12 @@ class ReporteViewModel(
     // ---- Paso 3: categoría y descripción ----
 
     fun cambiarCategoria(id: Int) = actualizar { it.copy(categoriaId = id) }
+
+    /** El ciudadano tocó el chip: elige la categoría sugerida. Es la única forma de que la sugerencia se seleccione. */
+    fun aceptarSugerencia() {
+        val sugerida = _estado.value.categoriaSugerida ?: return
+        cambiarCategoria(sugerida.id)
+    }
 
     fun cambiarDescripcion(texto: String) = actualizar { it.copy(descripcion = texto.take(Validaciones.DESCRIPCION_MAX + 1)) }
 
@@ -335,6 +381,8 @@ class ReporteViewModel(
         estadoGuardado[LONGITUD] = e.longitud
         estadoGuardado[SIMULADA] = e.ubicacionSimulada
         estadoGuardado[CATEGORIA] = e.categoriaId
+        estadoGuardado[SUGERENCIA_CODIGO] = e.sugerencia?.serviceCode
+        estadoGuardado[SUGERENCIA_CONFIANZA] = e.sugerencia?.confianza
         estadoGuardado[DESCRIPCION] = e.descripcion
         estadoGuardado[CLIENTE_ID] = e.clienteId
     }
@@ -353,8 +401,17 @@ class ReporteViewModel(
             longitud = estadoGuardado.get<Double>(LONGITUD),
             ubicacionSimulada = estadoGuardado.get<Boolean>(SIMULADA) ?: false,
             categoriaId = estadoGuardado.get<Int>(CATEGORIA),
+            sugerencia = restaurarSugerencia(rutas),
             descripcion = estadoGuardado.get<String>(DESCRIPCION).orEmpty(),
         )
+    }
+
+    /** Solo si es de la foto que hoy va primera; si no, el `init` la vuelve a calcular. */
+    private fun restaurarSugerencia(rutas: List<String>): SugerenciaCategoria? {
+        if (rutas.isEmpty() || estadoGuardado.get<String>(SUGERENCIA_FOTO) != rutas.first()) return null
+        val codigo = estadoGuardado.get<String>(SUGERENCIA_CODIGO) ?: return null
+        val confianza = estadoGuardado.get<Float>(SUGERENCIA_CONFIANZA) ?: return null
+        return SugerenciaCategoria(codigo, confianza)
     }
 
     private companion object {
@@ -366,5 +423,10 @@ class ReporteViewModel(
         const val CATEGORIA = "categoria"
         const val DESCRIPCION = "descripcion"
         const val CLIENTE_ID = "cliente_id"
+        const val SUGERENCIA_CODIGO = "sugerencia_codigo"
+        const val SUGERENCIA_CONFIANZA = "sugerencia_confianza"
+
+        /** La foto con la que se calculó la sugerencia (aunque no haya salido ninguna). */
+        const val SUGERENCIA_FOTO = "sugerencia_foto"
     }
 }

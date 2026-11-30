@@ -203,6 +203,7 @@ dependencies {
     implementation(libs.maps.compose.utils)
     implementation(libs.play.services.maps)
     implementation(libs.play.services.location)
+    implementation(libs.mlkit.image.labeling)
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
     implementation(platform(libs.firebase.bom))
