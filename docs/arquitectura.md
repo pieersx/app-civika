@@ -23,6 +23,7 @@ tener un incidente, quién puede hacer qué y por qué se decidió cada cosa. Cu
 | **Denuncia** | Aviso de un ciudadano de que un reporte es falso, ofensivo o repetido (RF-16) |
 | **Verificación** | La respuesta de un seguidor a «¿sigue arreglado?» después de que un incidente se marca como resuelto |
 | **Sugerencia de categoría** | La categoría que propone el clasificador del celular a partir de la primera foto del reporte, con su confianza. Es solo una propuesta: el ciudadano la acepta con un toque o elige otra, y nunca se selecciona sola (ADR-13) |
+| **Indicador público** | Cifra agregada por Zona, visible sin cuenta: incidentes recibidos y resueltos, tiempo promedio de atención y % dentro del plazo objetivo de los últimos 90 días. Es la misma cifra que ve moderación en el panel; con menos de 5 incidentes la Zona muestra «Aún no hay datos suficientes» (RF-14, ADR-23) |
 
 La diferencia entre **reporte** e **incidente** es la base de la detección de duplicados. Si 30 vecinos ven el
 mismo bache, hay 1 incidente con 30 apoyos (o con varios reportes), no 30 incidentes.
@@ -378,10 +379,12 @@ Se recalcula con un trigger cada vez que hay un apoyo, y una vez al día con `pg
 desactualizado. Los días abiertos son **días de calendario en America/Lima** (UTC−5, sin horario de verano), igual
 que en SQL, y nunca son negativos.
 
-**Tiempo promedio de atención (RF-14):** se calcula desde `historial_estados.creado_en` como la diferencia entre
-la primera entrada «Reportado» y la última «Resuelto» de cada incidente. Con ese mismo dato se calcula el
-**porcentaje atendido dentro del plazo**: los incidentes resueltos en `plazo_objetivo_dias` o menos, divididos entre
-los resueltos. Es el indicador que más le sirve a una entidad (B2G).
+**Tiempo promedio de atención (RF-14):** va desde la creación del incidente (`incidentes.creado_en`) hasta su
+última entrada «Resuelto» en `historial_estados`, en días de calendario de America/Lima, y solo cuenta los incidentes
+que siguen resueltos. Con ese mismo dato se calcula el **porcentaje atendido dentro del plazo**: los incidentes
+resueltos en `plazo_objetivo_dias` o menos, divididos entre los resueltos. Es el indicador que más le sirve a una
+entidad (B2G). El cálculo vive en una sola función, `private.incidentes_indicadores`, que usan el panel
+(`indicadores_panel`) y la pantalla pública Transparencia (`indicadores_publicos`, ADR-23).
 
 ## 7. Permisos por rol
 
@@ -457,6 +460,7 @@ L = leer, E = escribir, «RPC» = solo a través de una función que valida las 
 |---|---|---|---|---|
 | Incidentes públicos (RPC) | L | L | L | L |
 | Historial público (RPC) | L | L | L | L |
+| Indicadores públicos por Zona (RPC `indicadores_publicos`, ADR-23) | L | L | L | L |
 | `incidentes` (tabla) | — | E vía RPC | L los de su entidad; cambia estado vía RPC | L; cambia estado vía RPC |
 | `reportes` | — | L los propios; E vía RPC | L vía `reportes_entidad` | L |
 | `fotos` (URL firmada con el JWT propio, ADR-19) | L si no está oculta ni el incidente rechazado | Igual, más las propias; E en su carpeta `{uid}/` | L las no ocultas de su entidad | L todas; puede ocultarlas (`ocultar_foto`) |
@@ -884,6 +888,25 @@ reemplace; no se borra la anterior.
   facturación. La API de JavaScript tiene 10.000 cargas gratis al mes y se limitó a 300 por día (cada `Map` cuenta como
   una carga) para no superar ese tope; el SDK de Android es gratis e ilimitado. Las vistas previas de Vercel no
   muestran el mapa, porque Google no admite un comodín a mitad del dominio.
+
+### ADR-23. Indicadores públicos por Zona con el cálculo del panel
+- **Contexto:** RF-14 promete indicadores para el ciudadano, pero la app solo mostraba totales globales
+  (`resumen_publico`). Si la pantalla pública calculara sus cifras aparte, podrían no coincidir con lo que ve la
+  Entidad en su panel.
+- **Decisión:** el cálculo del panel se extrae a `private.incidentes_indicadores(p_dias, p_todas, p_entidad_id)`, que
+  devuelve los incidentes de la ventana con su tiempo de atención (§6). La usan `indicadores_panel` (mismas cifras; su
+  JSON solo gana `tiempo_promedio_dias` en `por_zona`) y la nueva RPC `indicadores_publicos()`, ejecutable por `anon` y
+  `authenticated`, que devuelve una fila por Zona: recibidos, resueltos, tiempo promedio en días y % dentro del plazo.
+  Usa la ventana por defecto del panel, **90 días** (desde hoy menos 90, en America/Lima), con todo el piloto, así que
+  sus cifras son las que ve moderación por defecto. Como en el panel, *recibidos* incluye los rechazados: se publica
+  solo su conteo, nunca su contenido (la excepción a «la lectura pública filtra lo rechazado» del §7.3). Con menos de
+  **5** incidentes en la ventana, la Zona devuelve las cifras nulas y `datos_insuficientes`. `resumen_publico` no
+  cambia. La app la muestra en la pantalla Transparencia, a la que se llega desde Inicio sin sesión.
+- **Consecuencias:** el panel de una Entidad solo coincide con la pantalla pública cuando la Entidad atiende toda la
+  Zona; la comparación exacta es contra moderación (lo prueba `supabase/tests/08_indicadores_publicos.sql`). El umbral
+  evita mostrar promedios de dos o tres casos, que confunden más de lo que informan, a cambio de que una Zona nueva no
+  muestre cifras al principio. No protege la identidad de nadie, porque los incidentes ya son públicos y las cifras no
+  llevan datos personales. Los indicadores por categoría o por semana siguen solo en el panel.
 
 ## 13. Cambios respecto a los entregables
 

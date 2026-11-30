@@ -56,7 +56,7 @@ No se edita el esquema desde Studio ni se suben cambios manuales a producción. 
 
 | Quién | Funciones |
 |---|---|
-| Cualquiera (también sin sesión) | `listar_incidentes_publicos`, `detalle_incidente`, `historial_publico`, `comentarios_publicos`, `fotos_incidente`, `resumen_publico` |
+| Cualquiera (también sin sesión) | `listar_incidentes_publicos`, `detalle_incidente`, `historial_publico`, `comentarios_publicos`, `fotos_incidente`, `resumen_publico`, `indicadores_publicos` |
 | Ciudadano | `buscar_duplicados`, `crear_reporte`, `apoyar_incidente`, `mis_incidentes`, `denunciar_incidente`, `verificar_resolucion`, `mis_notificaciones`, `registrar_dispositivo`, `eliminar_mi_cuenta` |
 | Entidad y moderación (con MFA) | `listar_incidentes_panel`, `historial_panel`, `comentarios_panel`, `fotos_incidente_panel`, `indicadores_panel`, `cambiar_estado` |
 | Solo entidad | `comentar_incidente` |
