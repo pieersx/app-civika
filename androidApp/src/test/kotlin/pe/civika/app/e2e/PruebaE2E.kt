@@ -1,6 +1,7 @@
 package pe.civika.app.e2e
 
 import android.app.Activity
+import android.content.ClipData
 import android.content.Intent
 import android.net.Uri
 import androidx.annotation.StringRes
@@ -192,12 +193,21 @@ abstract class PruebaE2E {
      * la «guarda» sin decodificarla.
      */
     protected fun elegirFotoDeGaleria(uri: Uri = Uri.parse("content://media/external/images/media/1")) {
-        tocar(texto(R.string.foto_galeria))
+        elegirFotosDeGaleria(texto(R.string.foto_galeria), listOf(uri))
+    }
+
+    /** Como [elegirFotoDeGaleria], tocando [boton] y eligiendo varias [uris] a la vez (`ClipData`, como el sistema). */
+    protected fun elegirFotosDeGaleria(boton: String, uris: List<Uri>) {
+        tocar(boton)
         compose.waitForIdle()
+        val resultado = Intent().apply {
+            data = uris.first()
+            clipData = ClipData.newRawUri(null, uris.first()).also { clip -> uris.drop(1).forEach { clip.addItem(ClipData.Item(it)) } }
+        }
         checkNotNull(escenario) { "Primero arrancarApp()" }.onActivity { actividad ->
             val sombra = shadowOf(actividad)
             val pedido = checkNotNull(sombra.nextStartedActivityForResult) { "La app no abrió el selector de fotos" }
-            sombra.receiveResult(pedido.intent, Activity.RESULT_OK, Intent().setData(uri))
+            sombra.receiveResult(pedido.intent, Activity.RESULT_OK, resultado)
         }
     }
 

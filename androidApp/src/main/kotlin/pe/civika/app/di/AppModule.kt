@@ -21,6 +21,7 @@ import pe.civika.app.device.UbicacionFused
 import pe.civika.app.device.UbicacionProvider
 import pe.civika.app.feature.auth.AuthViewModel
 import pe.civika.app.feature.home.HomeViewModel
+import pe.civika.app.feature.incidente.ApoyarConFotosViewModel
 import pe.civika.app.feature.incidente.DetalleViewModel
 import pe.civika.app.feature.incidente.MisReportesViewModel
 import pe.civika.app.feature.mapa.MapaViewModel
@@ -82,4 +83,7 @@ val appModule = module {
         )
     }
     viewModel { parametros -> DetalleViewModel(incidenteId = parametros.get(), incidentes = get(), auth = get()) }
+    viewModel { parametros ->
+        ApoyarConFotosViewModel(incidenteId = parametros.get(), incidentes = get(), cola = get(), auth = get(), fotos = get())
+    }
 }

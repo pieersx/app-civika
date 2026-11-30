@@ -53,6 +53,7 @@ import pe.civika.app.feature.auth.PoliticaScreen
 import pe.civika.app.feature.auth.RecuperarScreen
 import pe.civika.app.feature.auth.RegistroScreen
 import pe.civika.app.feature.home.HomeScreen
+import pe.civika.app.feature.incidente.ApoyarConFotosScreen
 import pe.civika.app.feature.incidente.DetalleScreen
 import pe.civika.app.feature.incidente.MisReportesScreen
 import pe.civika.app.feature.mapa.MapaScreen
@@ -247,10 +248,19 @@ fun CivikaNavegacion(
                 )
             }
             composable<RutaDetalle> { e ->
+                val id = e.toRoute<RutaDetalle>().id
                 DetalleScreen(
-                    incidenteId = e.toRoute<RutaDetalle>().id,
+                    incidenteId = id,
                     onVolver = { nav.popBackStack() },
                     onIniciarSesion = { nav.navigate(RutaLogin(requerido = true)) },
+                    onApoyarConFotos = { if (conSesion) nav.navigate(RutaApoyarConFotos(id)) else pedirSesion() },
+                )
+            }
+            composable<RutaApoyarConFotos> { e ->
+                ApoyarConFotosScreen(
+                    incidenteId = e.toRoute<RutaApoyarConFotos>().id,
+                    onVolver = { nav.popBackStack() },
+                    onIniciarSesion = ::pedirSesion,
                 )
             }
             composable<RutaNotificaciones> {

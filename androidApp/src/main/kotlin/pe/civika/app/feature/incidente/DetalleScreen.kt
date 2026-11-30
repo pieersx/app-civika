@@ -17,12 +17,13 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AddAPhoto
 import androidx.compose.material.icons.rounded.Business
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.ThumbUp
-import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -38,6 +39,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,14 +50,17 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
+import kotlin.math.abs
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import pe.civika.app.R
+import pe.civika.app.feature.mapa.MapaBase
 import pe.civika.app.feature.mapa.MarcadorIncidente
 import pe.civika.app.feature.mapa.rememberCacheMarcadores
-import pe.civika.app.feature.mapa.MapaBase
 import pe.civika.app.ui.components.BarraSuperior
 import pe.civika.app.ui.components.BotonPrincipal
 import pe.civika.app.ui.components.BotonSecundario
@@ -79,13 +84,13 @@ import pe.civika.shared.domain.DetalleIncidente
 import pe.civika.shared.domain.Estado
 import pe.civika.shared.domain.Validaciones
 import pe.civika.shared.domain.ZonaPiloto
-import kotlin.math.abs
 
 @Composable
 fun DetalleScreen(
     incidenteId: String,
     onVolver: () -> Unit,
     onIniciarSesion: () -> Unit,
+    onApoyarConFotos: () -> Unit = {},
     viewModel: DetalleViewModel = koinViewModel(parameters = { parametersOf(incidenteId) }),
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
@@ -98,6 +103,12 @@ fun DetalleScreen(
         viewModel.eventos.collect {
             if (it == EventoDetalle.RequiereSesion) onIniciarSesion() else evento = it
         }
+    }
+    // Al volver de otra pantalla (p. ej. «Apoyar con fotos» o iniciar sesión) se recarga: el apoyo pudo cambiar. La
+    // primera carga la hace el ViewModel; se guarda con rememberSaveable porque al navegar se pierde lo de remember.
+    var yaSeMostro by rememberSaveable { mutableStateOf(false) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        if (yaSeMostro) viewModel.cargar() else yaSeMostro = true
     }
     val textoEvento = when (val e = evento) {
         is EventoDetalle.Aviso -> stringResource(
@@ -161,6 +172,7 @@ fun DetalleScreen(
                     detalle = e.detalle,
                     ocupado = e.ocupado,
                     onApoyar = viewModel::alternarApoyo,
+                    onApoyarConFotos = onApoyarConFotos,
                     onVerificar = viewModel::verificar,
                     onDenunciar = { denunciando = true },
                 )
@@ -184,6 +196,7 @@ private fun ContenidoDetalle(
     detalle: DetalleIncidente,
     ocupado: Boolean,
     onApoyar: () -> Unit,
+    onApoyarConFotos: () -> Unit,
     onVerificar: (Boolean) -> Unit,
     onDenunciar: () -> Unit,
 ) {
@@ -219,6 +232,7 @@ private fun ContenidoDetalle(
                     BotonSecundario(stringResource(R.string.detalle_ya_apoyas), onApoyar, habilitado = !ocupado, icono = Icons.Rounded.Check)
                 } else {
                     BotonPrincipal(stringResource(R.string.detalle_apoyar), onApoyar, cargando = ocupado, icono = Icons.Rounded.ThumbUp)
+                    BotonSecundario(stringResource(R.string.detalle_apoyar_con_fotos), onApoyarConFotos, habilitado = !ocupado, icono = Icons.Rounded.AddAPhoto)
                 }
             }
             if (detalle.puedeVerificar) Verificacion(detalle.miVerificacion, ocupado, onVerificar)
