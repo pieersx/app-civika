@@ -22,6 +22,7 @@ tener un incidente, quién puede hacer qué y por qué se decidió cada cosa. Cu
 | **Plazo objetivo** | Días en que debería resolverse un incidente según su categoría (SLA). Sirve para la prioridad y los indicadores |
 | **Denuncia** | Aviso de un ciudadano de que un reporte es falso, ofensivo o repetido (RF-16) |
 | **Verificación** | La respuesta de un seguidor a «¿sigue arreglado?» después de que un incidente se marca como resuelto |
+| **Sugerencia de categoría** | La categoría que propone el clasificador del celular a partir de la primera foto del reporte, con su confianza. Es solo una propuesta: el ciudadano la acepta con un toque o elige otra, y nunca se selecciona sola (ADR-13) |
 
 La diferencia entre **reporte** e **incidente** es la base de la detección de duplicados. Si 30 vecinos ven el
 mismo bache, hay 1 incidente con 30 apoyos (o con varios reportes), no 30 incidentes.
@@ -746,9 +747,21 @@ reemplace; no se borra la anterior.
 - **Decisión:** al tomar la foto, ML Kit Image Labeling (gratis, sin conexión y sin API key) propone una categoría y el
   ciudadano la confirma o la cambia. Se guardan `categoria_sugerida` y `confianza` para medir cuánto acierta. Es un
   extra del Sprint 4.
-- **Consecuencias:** el modelo base reconoce etiquetas genéricas (por ejemplo, «carretera» o «basura»), no «bache».
-  Una tabla en `shared/domain` traduce las etiquetas a categorías. Si en las pruebas acierta menos del 60 %, la
-  sugerencia se apaga con un flag. No se envía ninguna foto a un servicio externo.
+- **Cómo:** se usa el **modelo base** de Image Labeling **empaquetado en la app** (`com.google.mlkit:image-labeling`),
+  no la variante de Google Play Services, que descarga el modelo la primera vez y fallaría sin señal. La app lo envuelve
+  en el contrato `ClasificadorImagen` (`device/`), que recibe la foto ya guardada y devuelve etiquetas con su
+  confianza; las pruebas usan un `FakeClasificadorImagen`. La función pura `sugerirCategoria` de
+  `shared/domain/SugerenciaCategoria.kt` traduce esas etiquetas a un `service_code` del seed (`vial`, `residuos`,
+  `accesibilidad`) con la tabla `ETIQUETAS_POR_CATEGORIA` y devuelve la categoría con mayor confianza solo si llega a
+  0,6. Si ninguna etiqueta encaja, la mejor no llega a 0,6 o dos categorías empatan arriba, no hay sugerencia. El
+  ViewModel del reporte traduce ese `service_code` al id con las categorías activas que ya cargó (`categoria_sugerida`
+  guarda el id), así que una categoría desactivada nunca se sugiere.
+- **Interfaz:** la sugerencia se calcula con la primera foto del reporte y aparece como un chip con su porcentaje en
+  el paso de categoría. Tocarlo la selecciona; si no lo toca, no cambia nada.
+- **Consecuencias:** el modelo base reconoce etiquetas genéricas en inglés (por ejemplo, `Road`, `Junk` o `Stairs`),
+  no «bache» ni «rampa»: la tabla solo usa etiquetas que existen en su mapa y se afina con las fotos del ensayo. El
+  modelo empaquetado suma unos MB al APK. Si en las pruebas acierta menos del 60 %, la sugerencia se apaga con un
+  flag. No se envía ninguna foto a un servicio externo: la clasificación ocurre en el celular, con o sin señal.
 
 ### ADR-14. Mantener activo el entorno demo de Supabase
 - **Contexto:** el plan gratis de Supabase **no vence**: es permanente, pero pausa el proyecto tras 7 días sin
