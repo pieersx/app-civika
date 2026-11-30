@@ -108,7 +108,7 @@ sequenceDiagram
     R->>R: Crea el apoyo y un reporte de tipo apoyo con sus fotos
   else Es otro problema
     A->>S: Sube las fotos a fotos/{uid}/
-    A->>R: crear_reporte(cliente_id, lat, lon, categoria, descripcion, fotos)
+    A->>R: crear_reporte(cliente_id, lat, lon, categoria, descripcion, fotos, sugerencia, confianza)
     R->>R: Zona con ST_Covers. Si cae fuera de la zona piloto, error claro
     R->>R: Entidad con reglas_ruteo. Con regla pasa a Derivado, sin regla a En revisión
     R->>R: Inserta incidente, reporte, fotos e historial
@@ -637,9 +637,12 @@ que el personal de la entidad A cambie un incidente de B es el RLS, y eso lo pru
   indicador se muestra como «menos de 5», para que no se pueda inferir quién reportó.
 - **Fechas:** se guardan en UTC (`timestamptz`) y los cálculos de «días abierto», plazos e indicadores se hacen en
   `America/Lima`. Si no, un reporte de las 9 p. m. cuenta como del día siguiente.
-- **Compatibilidad de versiones:** las RPC que usa la app deben versionarse (`crear_reporte_v1`). Un APK viejo
-  instalado en un celular sigue funcionando cuando el esquema cambia, y la versión anterior se retira solo cuando
-  nadie la usa. Hoy `crear_reporte` aún no tiene sufijo (pendiente).
+- **Compatibilidad de versiones:** un APK viejo instalado en un celular debe seguir funcionando cuando el esquema
+  cambia. Para agregar datos a una RPC que usa la app, los parámetros nuevos van **al final y con `default`**, y se
+  borra la firma anterior en vez de sobrecargarla (con dos firmas, PostgREST no sabe cuál usar: error PGRST203); así
+  lo hizo `crear_reporte` con la Sugerencia de categoría (ADR-13). Si un cambio rompe el contrato (quitar o cambiar
+  el tipo de un parámetro o de la respuesta), se crea una RPC con sufijo (`crear_reporte_v2`) y la anterior se retira
+  solo cuando nadie la usa.
 - **Permisos de Android:** cámara y ubicación se piden en el momento de usarlas, no al abrir la app. Las
   notificaciones (Android 13+) se piden después del primer reporte, explicando para qué sirven. Las fotos de la
   galería se eligen con el **Photo Picker**, que no necesita permiso de almacenamiento.
@@ -763,6 +766,35 @@ reemplace; no se borra la anterior.
   guarda el id), así que una categoría desactivada nunca se sugiere.
 - **Interfaz:** la sugerencia se calcula con la primera foto del reporte y aparece como un chip con su porcentaje en
   el paso de categoría. Tocarlo la selecciona; si no lo toca, no cambia nada.
+- **Registro:** `crear_reporte` recibe dos parámetros opcionales al final, `p_categoria_sugerida` (id) y
+  `p_confianza` (0 a 1), y los guarda en `reportes.categoria_sugerida` y `reportes.confianza`. Se guarda la categoría
+  **sugerida**, aunque el ciudadano elija otra; la elegida es la del incidente. La sugerencia viaja en `ReporteNuevo` y
+  en la cola de Room, así que un reporte hecho sin señal también la registra. Es un extra: si llega incompleta o
+  inválida (sin confianza, categoría inexistente o desactivada, o confianza fuera de 0 a 1) se guardan las dos
+  columnas nulas y el reporte se crea igual. Sin sugerencia (chip oculto o APK viejo), ambas quedan nulas. Los
+  reportes anteriores a la migración `sugerencia_en_crear_reporte` tienen en `categoria_sugerida` la categoría
+  elegida y `confianza` nula; no se borraron porque, si `marcar_duplicado` movió el reporte, es el único rastro de lo
+  que eligió el autor.
+- **Medición del acierto:** se corre en el SQL Editor del proyecto (como `postgres`) y cuenta solo los reportes con
+  sugerencia (los que tienen `confianza`). Si `pct_acierto` queda por debajo de 60 con una muestra razonable, se apaga
+  la función.
+
+  ```sql
+  select
+      count(*) as con_sugerencia,
+      count(*) filter (where r.categoria_sugerida = i.categoria_id) as aciertos,
+      round(100.0 * count(*) filter (where r.categoria_sugerida = i.categoria_id) / nullif(count(*), 0), 1)
+          as pct_acierto
+  from public.reportes r
+  join public.incidentes i on i.id = r.incidente_id   -- la categoría elegida es la del incidente
+  where r.categoria_sugerida is not null
+    and r.confianza is not null;
+  ```
+
+  Para ver en qué categoría falla, se agrupa por `r.categoria_sugerida`. Los reportes en los que no salió chip no
+  cuentan: el acierto mide las sugerencias que sí se mostraron. No se filtra por `tipo`: si moderación marca el
+  incidente como duplicado, `marcar_duplicado` pasa su reporte al original como `apoyo`, y desde entonces se compara
+  con la categoría del original (casi siempre la misma, porque es el mismo problema).
 - **Consecuencias:** el modelo base reconoce etiquetas genéricas en inglés (por ejemplo, `Road`, `Junk` o `Stairs`),
   no «bache» ni «rampa»: la tabla solo usa etiquetas que existen en su mapa y se afina con las fotos del ensayo. El
   modelo empaquetado suma unos MB al APK. Si en las pruebas acierta menos del 60 %, la sugerencia se apaga con un

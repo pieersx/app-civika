@@ -79,8 +79,9 @@ cross join lateral generate_series(1, d.apoyos) as u
 on conflict do nothing;
 
 -- Tres reportes con descripción, de la usuaria 6 (que no apoya): sin ellos, el título que devuelve la RPC es el
--- nombre de la categoría. No hay fotos ni historial: el detalle del incidente es del Sprint 3.
-insert into public.reportes (usuario_id, cliente_id, incidente_id, tipo, descripcion, geom, categoria_sugerida, creado_en)
+-- nombre de la categoría. No hay fotos ni historial: el detalle del incidente es del Sprint 3. Sin
+-- categoria_sugerida: esa columna es solo para lo que propuso el clasificador del celular (ADR-13).
+insert into public.reportes (usuario_id, cliente_id, incidente_id, tipo, descripcion, geom, creado_en)
 select
     '00000000-0000-0000-0000-0000000d0006'::uuid,
     ('00000000-0000-0000-0000-0000000c' || lpad(r.n::text, 4, '0'))::uuid,
@@ -88,7 +89,6 @@ select
     'original',
     r.descripcion,
     i.geom,
-    i.categoria_id,
     i.creado_en
 from (
     values

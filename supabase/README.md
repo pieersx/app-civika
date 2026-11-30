@@ -51,6 +51,9 @@ No se edita el esquema desde Studio ni se suben cambios manuales a producción. 
 9. `ciudadano`: `detalle_incidente`, `mis_incidentes`, `denunciar_incidente`, `verificar_resolucion` (con reapertura a los 3 «sigue igual»), bandeja de notificaciones por trigger y `mis_notificaciones`, `registrar_dispositivo`, consentimiento al registrarse, `eliminar_mi_cuenta` / `eliminar_cuenta`, `resumen_publico` y el recálculo diario de prioridad con `pg_cron`.
 10. `panel`: RPC del panel web, todas con rol y `aal2` comprobados dentro: `listar_incidentes_panel`, `historial_panel`, `comentarios_panel`, `comentar_incidente`, `fotos_incidente_panel`, `listar_denuncias`, `resolver_denuncia`, `ocultar_foto`, `marcar_duplicado` e `indicadores_panel`.
 11. `push_notificaciones`: trigger que llama a la Edge Function `notificar` con `pg_net`; la URL y el secreto están en Vault (ver `docs/despliegue.md`).
+12. `cerrar_verificaciones`: solo `verificar_resolucion` escribe en `verificaciones`.
+13. `duplicado_avisa_al_autor`: `marcar_duplicado` avisa al autor antes de mover reportes y apoyos.
+14. `sugerencia_en_crear_reporte`: `crear_reporte` gana `p_categoria_sugerida` y `p_confianza` (opcionales, al final) y guarda la Sugerencia de categoría (ADR-13).
 
 **RPC que llaman la app y el panel:**
 
@@ -63,7 +66,8 @@ No se edita el esquema desde Studio ni se suben cambios manuales a producción. 
 | Solo moderación | `listar_denuncias`, `resolver_denuncia`, `ocultar_foto`, `marcar_duplicado` |
 | Solo `service_role` | `eliminar_cuenta` |
 
-Pendiente: versionar las RPC que usa la app (`crear_reporte_v1`, ver `docs/arquitectura.md` §11).
+Compatibilidad con APK viejos: los parámetros nuevos de una RPC van al final con `default` y la firma anterior se
+borra; un cambio incompatible crea una RPC con sufijo (`_v2`). Ver `docs/arquitectura.md` §11.
 
 ## Edge Functions
 
@@ -79,7 +83,8 @@ escrituras con reglas de negocio pasan por RPC `security definer`, no por `UPDAT
 `supabase test db` levanta las pruebas de `supabase/tests/` contra Postgres local. Cubren:
 
 - seed y bucket de Storage;
-- `crear_reporte` (ruteo, idempotencia, ubicación simulada, fuera de zona y fotos);
+- `crear_reporte` (ruteo, idempotencia, ubicación simulada, fuera de zona y fotos), y la Sugerencia de categoría con y
+  sin los parámetros nuevos (`09_sugerencia_categoria.sql`);
 - `buscar_duplicados` (metros, radio y categoría);
 - `cambiar_estado` (rol, entidad, versión, transiciones, MFA y auditoría);
 - RLS de entidades A/B y lectura pública sin datos personales;
