@@ -36,6 +36,7 @@ import pe.civika.app.sync.ProgramadorWorkManager
 import pe.civika.app.widget.ActualizadorGlance
 import pe.civika.app.widget.ActualizadorWidget
 import pe.civika.app.widget.LectorEstadoWidget
+import pe.civika.app.widget.RefrescoWidget
 import pe.civika.shared.data.CacheIncidentes
 import pe.civika.shared.data.ColaReportesRepository
 import pe.civika.shared.di.ALCANCE_APP
@@ -58,6 +59,7 @@ val appModule = module {
     single { RegistroDispositivo(get(), get(), get(), get(ALCANCE_APP)) }
     single<ActualizadorWidget> { ActualizadorGlance(androidContext(), get(ALCANCE_APP)) }
     single { LectorEstadoWidget(get(), get(), get()) }
+    single { RefrescoWidget(get(), get(), get(), get(ALCANCE_APP)) }
 
     viewModelOf(::AuthViewModel)
     viewModelOf(::HomeViewModel)
