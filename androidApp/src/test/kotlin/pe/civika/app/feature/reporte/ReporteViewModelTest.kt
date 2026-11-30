@@ -146,6 +146,29 @@ class ReporteViewModelTest : PruebaViewModel() {
     }
 
     @Test
+    fun enElPaso3ContinuarSeHabilitaSoloAlElegirUnaCategoria() = runTest {
+        val vm = crearVm()
+        vm.hastaCategoria()
+        assertFalse(vm.estado.value.puedeContinuar)
+
+        vm.cambiarCategoria(CategoriasPiloto.RESIDUOS.id)
+
+        assertTrue(vm.estado.value.puedeContinuar)
+    }
+
+    @Test
+    fun cambiarDesdeElResumenDelPaso3VuelveALaUbicacionConservandoLaCategoria() = runTest {
+        val vm = crearVm()
+        vm.hastaCategoria()
+        vm.cambiarCategoria(CategoriasPiloto.RESIDUOS.id)
+
+        vm.atras()
+
+        assertEquals(PasoReporte.UBICACION, vm.estado.value.paso)
+        assertEquals(CategoriasPiloto.RESIDUOS.id, vm.estado.value.categoriaId)
+    }
+
+    @Test
     fun laDescripcionCortaOSinCategoriaNoDejaContinuar() = runTest {
         val vm = crearVm()
         vm.hastaCategoria()

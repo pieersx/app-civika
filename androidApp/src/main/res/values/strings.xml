@@ -16,7 +16,7 @@
     <string name="cd_estado">Estado: %1$s</string>
     <string name="modo_demostracion">Modo demostración: datos de ejemplo</string>
     <string name="modo_demostracion_detalle">Esta versión no está conectada a Supabase. Los datos son de ejemplo y se pierden al cerrar la app.</string>
-    <string name="sin_emergencias">Cívika no es un canal de emergencias. Si hay peligro, llama al 105 (Policía) o al 116 (Bomberos).</string>
+    <string name="sin_emergencias">Cívika no es un canal de emergencias. Si hay peligro inmediato, llama al 105 o al 116.</string>
 
     <!-- Tarjeta de incidente -->
     <string name="plazo_vencido">Plazo vencido</string>

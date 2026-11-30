@@ -179,6 +179,10 @@ fun CampoTexto(
     minLineas: Int = 1,
     maxLineas: Int = if (minLineas > 1) 8 else 1,
     habilitado: Boolean = true,
+    /** Ejemplo dentro del campo vacío. */
+    ejemplo: String? = null,
+    /** Contador a la derecha de la ayuda, p. ej. «12 de 2000». */
+    contador: String? = null,
 ) {
     var visible by remember { mutableStateOf(false) }
     OutlinedTextField(
@@ -188,7 +192,17 @@ fun CampoTexto(
         enabled = habilitado,
         label = { Text(etiqueta) },
         isError = error != null,
-        supportingText = (error ?: ayuda)?.let { { Text(it) } },
+        placeholder = ejemplo?.let { { Text(it) } },
+        supportingText = if (error == null && ayuda == null && contador == null) {
+            null
+        } else {
+            {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(error ?: ayuda.orEmpty(), modifier = Modifier.weight(1f))
+                    if (contador != null) Text(contador)
+                }
+            }
+        },
         singleLine = maxLineas == 1,
         minLines = minLineas,
         maxLines = maxLineas,

@@ -39,6 +39,7 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.CloudQueue
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.PhotoLibrary
@@ -247,13 +248,27 @@ private fun PasoFoto(estado: ReporteUiState, viewModel: ReporteViewModel, onToma
     }
     PasoMarco(
         accion = {
-            BotonPrincipal(stringResource(R.string.continuar), viewModel::siguiente, habilitado = estado.puedeContinuar)
+            BotonPrincipal(
+                stringResource(if (estado.fotos.isEmpty()) R.string.foto_continuar_deshabilitado else R.string.continuar),
+                viewModel::siguiente,
+                habilitado = estado.puedeContinuar,
+            )
+            Text(
+                stringResource(R.string.sin_emergencias),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
         },
     ) {
-        Text(stringResource(R.string.foto_titulo), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.encabezado())
-        Text(stringResource(R.string.foto_texto, Validaciones.MAX_FOTOS), style = MaterialTheme.typography.bodyLarge)
-        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = MaterialTheme.shapes.medium) {
-            Text(stringResource(R.string.sin_emergencias), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(12.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(stringResource(R.string.foto_titulo), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.encabezado())
+            Text(
+                stringResource(R.string.foto_texto, Validaciones.MAX_FOTOS),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
             estado.fotos.forEachIndexed { indice, ruta ->
@@ -431,9 +446,16 @@ private fun Aviso(icono: androidx.compose.ui.graphics.vector.ImageVector, texto:
 @Composable
 private fun PasoCategoria(estado: ReporteUiState, viewModel: ReporteViewModel) {
     PasoMarco(
-        accion = { BotonPrincipal(stringResource(R.string.continuar), viewModel::siguiente) },
+        accion = {
+            BotonPrincipal(
+                stringResource(if (estado.categoriaId == null) R.string.categoria_elegir else R.string.continuar),
+                viewModel::siguiente,
+                habilitado = estado.puedeContinuar,
+            )
+        },
     ) {
         Text(stringResource(R.string.categoria_titulo), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.encabezado())
+        ResumenDelReporte(estado.fotos.size, onCambiar = { viewModel.atras() })
         estado.categoriaSugerida?.let { sugerida ->
             ChipSugerencia(
                 nombre = sugerida.nombre,
@@ -444,41 +466,113 @@ private fun PasoCategoria(estado: ReporteUiState, viewModel: ReporteViewModel) {
         }
         Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             estado.categorias.forEach { categoria ->
-                val seleccionada = estado.categoriaId == categoria.id
-                Card(
-                    shape = MaterialTheme.shapes.medium,
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = BorderStroke(if (seleccionada) 2.dp else 1.dp, if (seleccionada) MaterialTheme.colorScheme.secondary else CivikaTheme.colores.borde),
-                ) {
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 56.dp)
-                            .selectable(selected = seleccionada, role = Role.RadioButton, onClick = { viewModel.cambiarCategoria(categoria.id) })
-                            .padding(horizontal = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Icon(categoria.icono(), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(categoria.nombre, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                        RadioButton(selected = seleccionada, onClick = null)
-                    }
-                }
+                TarjetaCategoria(
+                    nombre = categoria.nombre,
+                    ayuda = ayudaDeCategoria(categoria.serviceCode),
+                    icono = categoria.icono(),
+                    seleccionada = estado.categoriaId == categoria.id,
+                    onElegir = { viewModel.cambiarCategoria(categoria.id) },
+                )
             }
             if (estado.categorias.isEmpty()) CargandoEsqueleto(filas = 2)
-        }
-        if (estado.intentoCategoria && estado.categoriaId == null) {
-            Text(stringResource(R.string.categoria_elegir), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
         }
         CampoTexto(
             valor = estado.descripcion,
             onCambio = viewModel::cambiarDescripcion,
             etiqueta = stringResource(R.string.descripcion),
-            ayuda = stringResource(R.string.descripcion_ayuda, estado.descripcion.length, Validaciones.DESCRIPCION_MAX),
+            ayuda = stringResource(R.string.descripcion_ayuda),
+            contador = stringResource(R.string.descripcion_contador, estado.descripcion.length, Validaciones.DESCRIPCION_MAX),
+            ejemplo = stringResource(R.string.descripcion_ejemplo),
             error = if (estado.intentoCategoria) estado.validacionDescripcion.mensajeDeCampo(CampoUi.DESCRIPCION) else null,
-            minLineas = 4,
+            minLineas = 3,
         )
     }
+}
+
+/** «2 fotos · Punto elegido en el mapa · Cambiar»: lo que ya se completó, con vuelta al paso de la ubicación. */
+@Composable
+private fun ResumenDelReporte(fotos: Int, onCambiar: () -> Unit) {
+    val textoFotos = pluralStringResource(R.plurals.resumen_fotos, fotos, fotos)
+    val ubicacion = stringResource(R.string.resumen_ubicacion)
+    // Al ser tocable, TalkBack lo lee como un solo botón: «2 fotos, Punto elegido en el mapa, Cambiar».
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clickable(role = Role.Button, onClick = onCambiar),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(
+            Modifier.size(48.dp).background(CivikaTheme.colores.borde, MaterialTheme.shapes.small),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.Rounded.Image, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Column(Modifier.weight(1f)) {
+            Text(textoFotos, style = MaterialTheme.typography.labelLarge)
+            Text(ubicacion, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Text(stringResource(R.string.resumen_cambiar), style = MaterialTheme.typography.labelLarge, color = CivikaTheme.colores.terracotaTexto)
+    }
+}
+
+/** Tarjeta de categoría con su ícono, nombre y ejemplos; elegida, en verde con el ícono invertido y el radio marcado. */
+@Composable
+private fun TarjetaCategoria(
+    nombre: String,
+    ayuda: String?,
+    icono: androidx.compose.ui.graphics.vector.ImageVector,
+    seleccionada: Boolean,
+    onElegir: () -> Unit,
+) {
+    Card(
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(2.dp, if (seleccionada) MaterialTheme.colorScheme.secondary else CivikaTheme.colores.borde),
+    ) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 56.dp)
+                .selectable(selected = seleccionada, role = Role.RadioButton, onClick = onElegir)
+                .padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(
+                Modifier
+                    .size(48.dp)
+                    .background(
+                        if (seleccionada) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.background,
+                        MaterialTheme.shapes.small,
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    icono,
+                    contentDescription = null,
+                    tint = if (seleccionada) MaterialTheme.colorScheme.onSecondary else MaterialTheme.colorScheme.secondary,
+                )
+            }
+            Column(Modifier.weight(1f)) {
+                Text(nombre, style = MaterialTheme.typography.titleMedium)
+                if (ayuda != null) {
+                    Text(ayuda, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            RadioButton(selected = seleccionada, onClick = null)
+        }
+    }
+}
+
+/** Ejemplos de cada categoría del piloto; una categoría nueva de la base se muestra sin ejemplos. */
+@Composable
+private fun ayudaDeCategoria(serviceCode: String): String? = when (serviceCode) {
+    "vial" -> stringResource(R.string.categoria_ayuda_vial)
+    "residuos" -> stringResource(R.string.categoria_ayuda_residuos)
+    "accesibilidad" -> stringResource(R.string.categoria_ayuda_accesibilidad)
+    else -> null
 }
 
 /** La Sugerencia de categoría (ADR-13): con su confianza y aclarando que la decisión es del ciudadano. */

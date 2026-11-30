@@ -5,7 +5,7 @@
     <string name="reporte_paso_de">Paso %1$d de %2$d · %3$s</string>
     <string name="paso_foto">Foto</string>
     <string name="paso_ubicacion">Ubicación</string>
-    <string name="paso_categoria">Qué pasa</string>
+    <string name="paso_categoria">Categoría</string>
     <string name="paso_duplicados">¿Es el mismo?</string>
     <string name="paso_enviado">Enviado</string>
     <string name="reporte_salir_titulo">¿Salir sin enviar?</string>
@@ -14,8 +14,9 @@
     <string name="reporte_salir_seguir">Seguir reportando</string>
 
     <!-- Paso 1 -->
-    <string name="foto_titulo">Agrega una foto del problema</string>
-    <string name="foto_texto">Puedes subir hasta %1$d fotos. Antes de enviarlas borramos la ubicación que guarda la cámara.</string>
+    <string name="foto_titulo">Toma una foto del problema</string>
+    <string name="foto_texto">Hasta %1$d fotos. Procura que no salgan rostros ni placas.</string>
+    <string name="foto_continuar_deshabilitado">Toma al menos una foto</string>
     <string name="foto_tomar">Tomar foto</string>
     <string name="foto_galeria">Elegir de la galería</string>
     <string name="foto_error">No pudimos usar esa foto. Prueba con otra.</string>
@@ -41,12 +42,24 @@
     <string name="ubicacion_simulada">Detectamos una ubicación simulada. Tu reporte pasará por revisión antes de derivarse.</string>
 
     <!-- Paso 3 -->
-    <string name="categoria_titulo">¿Qué está pasando?</string>
-    <string name="categoria_elegir">Elige una categoría.</string>
+    <string name="categoria_titulo">¿Qué tipo de problema es?</string>
+    <string name="categoria_elegir">Elige una categoría</string>
+    <string name="categoria_ayuda_vial">Baches, pistas hundidas, veredas rotas</string>
+    <string name="categoria_ayuda_residuos">Basura acumulada, contenedores llenos</string>
+    <string name="categoria_ayuda_accesibilidad">Rampas bloqueadas, cruces sin rampa</string>
+    <plurals name="resumen_fotos">
+        <item quantity="one">%d foto</item>
+        <item quantity="many">%d fotos</item>
+        <item quantity="other">%d fotos</item>
+    </plurals>
+    <string name="resumen_ubicacion">Punto elegido en el mapa</string>
+    <string name="resumen_cambiar">Cambiar</string>
     <string name="sugerencia_chip">Sugerencia: %1$s · %2$d %%</string>
     <string name="sugerencia_ayuda">La app la propone a partir de tu foto, sin enviarla a nadie. Tú decides.</string>
     <string name="descripcion">Descripción</string>
-    <string name="descripcion_ayuda">%1$d de %2$d caracteres. Cuenta qué ves y dónde, en pocas palabras.</string>
+    <string name="descripcion_ayuda">No escribas nombres ni datos personales.</string>
+    <string name="descripcion_contador">%1$d de %2$d</string>
+    <string name="descripcion_ejemplo">Por ejemplo: el hueco ocupa medio carril y los autos lo esquivan.</string>
 
     <!-- Paso 4 -->
     <string name="duplicados_buscando">Buscando reportes parecidos…</string>
