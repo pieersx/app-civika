@@ -1,5 +1,10 @@
 package pe.civika.shared.data
 
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import pe.civika.shared.domain.Categoria
 import pe.civika.shared.domain.CifrasZona
 import pe.civika.shared.domain.ComentarioPublico
@@ -13,11 +18,32 @@ import pe.civika.shared.domain.MiIncidente
 import pe.civika.shared.domain.Notificacion
 import pe.civika.shared.domain.PosibleDuplicado
 import pe.civika.shared.domain.Relacion
+import pe.civika.shared.domain.ReporteNuevo
 import pe.civika.shared.domain.TipoNotificacion
 import pe.civika.shared.domain.diasCalendarioLima
 import kotlin.time.Instant
 
 // Mapeo puro de las filas de Supabase al dominio: se prueba sin red (commonTest/data/MapeoTest.kt).
+
+/**
+ * Parámetros nombrados de `crear_reporte`. Los opcionales solo van si tienen valor, así el servidor aplica sus
+ * defaults. La Sugerencia de categoría (ADR-13) va completa (categoría y confianza de 0 a 1) o no va: es un extra y
+ * nunca debe hacer fallar el envío.
+ */
+internal fun ReporteNuevo.aParametrosRpc(): JsonObject = buildJsonObject {
+    put("p_cliente_id", clienteId)
+    put("p_lat", latitud)
+    put("p_lon", longitud)
+    put("p_categoria_id", categoriaId)
+    put("p_descripcion", descripcion)
+    put("p_fotos", JsonArray(fotos.map(::JsonPrimitive)))
+    put("p_ubicacion_simulada", ubicacionSimulada)
+    direccion?.let { put("p_direccion", it) }
+    if (categoriaSugeridaId != null && confianza != null && confianza in 0f..1f) {
+        put("p_categoria_sugerida", categoriaSugeridaId)
+        put("p_confianza", confianza)
+    }
+}
 
 /** Tope de filas de `listar_incidentes_publicos` y `mis_incidentes`. */
 internal const val TOPE_FILAS = 200

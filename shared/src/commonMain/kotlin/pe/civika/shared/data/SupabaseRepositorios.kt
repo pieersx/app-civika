@@ -20,8 +20,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
@@ -177,19 +175,8 @@ class SupabaseReporteRepository(
 
     override suspend fun crear(reporte: ReporteNuevo): ReporteCreado = traduciendoErrores {
         cliente.exigirUsuario()
-        val fila = cliente.postgrest.rpc(
-            "crear_reporte",
-            buildJsonObject {
-                put("p_cliente_id", reporte.clienteId)
-                put("p_lat", reporte.latitud)
-                put("p_lon", reporte.longitud)
-                put("p_categoria_id", reporte.categoriaId)
-                put("p_descripcion", reporte.descripcion)
-                put("p_fotos", JsonArray(reporte.fotos.map(::JsonPrimitive)))
-                put("p_ubicacion_simulada", reporte.ubicacionSimulada)
-                reporte.direccion?.let { put("p_direccion", it) }
-            },
-        ).decodeList<ReporteCreadoDto>().firstOrNull()
+        val fila = cliente.postgrest.rpc("crear_reporte", reporte.aParametrosRpc())
+            .decodeList<ReporteCreadoDto>().firstOrNull()
             ?: throw ErrorCivika.Desconocido(IllegalStateException("crear_reporte no devolvió filas"))
         ReporteCreado(
             incidenteId = fila.incidenteId,

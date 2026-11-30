@@ -10,6 +10,10 @@ data class ReporteNuevo(
     val fotos: List<String>,
     val ubicacionSimulada: Boolean = false,
     val direccion: String? = null,
+    /** Id de la Sugerencia de categoría del celular (ADR-13), aunque el ciudadano haya elegido otra. */
+    val categoriaSugeridaId: Int? = null,
+    /** Confianza de esa sugerencia, de 0 a 1. Va solo junto con [categoriaSugeridaId]. */
+    val confianza: Float? = null,
 )
 
 /** Respuesta de `crear_reporte` o de un apoyo: el incidente al que quedó unido el envío. */
@@ -61,6 +65,9 @@ data class ReportePendiente(
     val fotos: List<String>,
     val ubicacionSimulada: Boolean = false,
     val direccion: String? = null,
+    /** La Sugerencia de categoría (ADR-13): viaja en la cola para registrarse también cuando se envía sin señal. */
+    val categoriaSugeridaId: Int? = null,
+    val confianza: Float? = null,
     val estado: EstadoEnvio = EstadoEnvio.PENDIENTE,
     val motivoError: MotivoError? = null,
     /** Mensaje del servidor, ya en español, cuando el error es de datos. */

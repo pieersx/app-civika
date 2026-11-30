@@ -58,6 +58,36 @@ class SincronizarReporteTest {
     }
 
     @Test
+    fun unReporteEncoladoEnviaSuSugerenciaDeCategoria() = runTest {
+        val recibidos = mutableListOf<ReporteNuevo>()
+        val registra = object : ReporteRepository by reportes {
+            override suspend fun crear(reporte: ReporteNuevo): ReporteCreado = reportes.crear(reporte).also { recibidos += reporte }
+        }
+        // El celular sugirió «Residuos» con 0,82, pero el ciudadano eligió «Pistas y veredas».
+        val conSugerencia = pendiente().copy(categoriaSugeridaId = CategoriasPiloto.RESIDUOS.id, confianza = 0.82f)
+
+        assertIs<ResultadoSync.Enviado>(SincronizarReporte(registra, incidentes, geocodificador)(conSugerencia, leer))
+
+        val enviado = recibidos.single()
+        assertEquals(CategoriasPiloto.VIAL.id, enviado.categoriaId)
+        assertEquals(CategoriasPiloto.RESIDUOS.id, enviado.categoriaSugeridaId)
+        assertEquals(0.82f, enviado.confianza)
+    }
+
+    @Test
+    fun sinSugerenciaElReporteSeEnviaSinEllaComoAntes() = runTest {
+        val recibidos = mutableListOf<ReporteNuevo>()
+        val registra = object : ReporteRepository by reportes {
+            override suspend fun crear(reporte: ReporteNuevo): ReporteCreado = reportes.crear(reporte).also { recibidos += reporte }
+        }
+
+        SincronizarReporte(registra, incidentes, geocodificador)(pendiente(), leer)
+
+        assertNull(recibidos.single().categoriaSugeridaId)
+        assertNull(recibidos.single().confianza)
+    }
+
+    @Test
     fun reintentarElMismoClienteIdNoCreaOtroIncidente() = runTest {
         val sincronizar = SincronizarReporte(reportes, incidentes, geocodificador)
 
