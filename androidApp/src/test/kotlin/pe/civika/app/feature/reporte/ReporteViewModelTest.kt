@@ -5,6 +5,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.test.runTest
 import pe.civika.app.FakeUbicacion
+import pe.civika.app.FlagsApp
 import pe.civika.app.Mundo
 import pe.civika.app.PruebaViewModel
 import pe.civika.app.device.ClasificadorImagen
@@ -37,6 +38,7 @@ class ReporteViewModelTest : PruebaViewModel() {
         handle: SavedStateHandle = manejador,
         mundo: Mundo = this.mundo,
         incidentes: IncidenteRepository = mundo.incidentes,
+        sugerenciaActiva: Boolean = true,
     ) = ReporteViewModel(
         estadoGuardado = handle,
         incidentes = incidentes,
@@ -45,6 +47,7 @@ class ReporteViewModelTest : PruebaViewModel() {
         fotos = mundo.fotos,
         ubicacion = ubicacion,
         clasificador = mundo.clasificador,
+        flags = FlagsApp(sugerenciaCategoria = sugerenciaActiva),
         nuevoId = { "cliente-${++contador}" },
     )
 
@@ -321,6 +324,7 @@ class ReporteViewModelTest : PruebaViewModel() {
             fotos = mundo.fotos,
             ubicacion = ubicacion,
             clasificador = mundo.clasificador,
+            flags = FlagsApp(sugerenciaCategoria = true),
             nuevoId = { "cliente-lento" },
         )
         vm.hastaCategoria()
@@ -351,6 +355,33 @@ class ReporteViewModelTest : PruebaViewModel() {
         assertEquals(SugerenciaCategoria("residuos", 0.82f), e.sugerencia)
         assertNull(e.categoriaId)
         assertFalse(e.puedeContinuar)
+    }
+
+    @Test
+    fun conElFlagApagadoNoSeClasificaLaFotoNiApareceElChip() = runTest {
+        mundo.clasificador.etiquetas = listOf(EtiquetaImagen("Junk", 0.9f))
+        val vm = crearVm(sugerenciaActiva = false)
+
+        vm.hastaCategoria()
+
+        assertTrue(mundo.clasificador.clasificadas.isEmpty())
+        assertNull(vm.estado.value.categoriaSugerida)
+    }
+
+    @Test
+    fun conElFlagApagadoUnaSugerenciaGuardadaNoVuelveNiSeEncola() = runTest {
+        mundo.clasificador.etiquetas = listOf(EtiquetaImagen("Junk", 0.9f))
+        crearVm().hastaCategoria() // un borrador de cuando la sugerencia estaba encendida
+
+        val vm = crearVm(manejador, sugerenciaActiva = false)
+        vm.cambiarCategoria(CategoriasPiloto.RESIDUOS.id)
+        vm.cambiarDescripcion(descripcionValida)
+        vm.siguiente()
+
+        assertNull(vm.estado.value.categoriaSugerida)
+        val envio = mundo.cola.todos().single()
+        assertNull(envio.categoriaSugeridaId)
+        assertNull(envio.confianza)
     }
 
     @Test
@@ -539,6 +570,7 @@ class ReporteViewModelTest : PruebaViewModel() {
             fotos = mundo.fotos,
             ubicacion = ubicacion,
             clasificador = sinRespuesta,
+            flags = FlagsApp(sugerenciaCategoria = true),
             nuevoId = { "cliente-muerto" },
         )
         primero.agregarFoto("content://foto/1")

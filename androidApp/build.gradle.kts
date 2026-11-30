@@ -51,6 +51,11 @@ val versionCodigo = Regex("""^(\d{1,3})\.(\d{1,3})\.(\d{1,3})$""").find(versionN
     ?.let { (mayor, menor, parche) -> mayor.toInt() * 1_000_000 + menor.toInt() * 1_000 + parche.toInt() }
     ?: error("civika.versionName debe ser MAYOR.MENOR.PARCHE, con hasta 3 cifras cada uno (recibido: $versionNombre)")
 
+// La sugerencia de categoría con ML Kit (ADR-13) se apaga con civika.sugerenciaCategoria=false (gradle.properties o -P).
+val sugerenciaCategoria = providers.gradleProperty("civika.sugerenciaCategoria").orElse("true").get()
+    .toBooleanStrictOrNull()
+    ?: error("civika.sugerenciaCategoria debe ser true o false")
+
 fun comoLiteral(texto: String) = "\"" + texto.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
 
 android {
@@ -72,6 +77,7 @@ android {
         // Solo un indicador: la clave en sí va al manifiesto, no al código.
         buildConfigField("boolean", "MAPS_API_KEY_CONFIGURADA", mapsApiKey.isNotBlank().toString())
         manifestPlaceholders["MAPS_API_KEY"] = mapsApiKey
+        buildConfigField("boolean", "SUGERENCIA_CATEGORIA", sugerenciaCategoria.toString())
     }
 
     signingConfigs {

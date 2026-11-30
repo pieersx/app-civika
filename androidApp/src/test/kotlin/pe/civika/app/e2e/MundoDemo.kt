@@ -11,6 +11,7 @@ import pe.civika.app.FakeAlmacenFotos
 import pe.civika.app.FakeClasificadorImagen
 import pe.civika.app.FakeToken
 import pe.civika.app.FakeUbicacion
+import pe.civika.app.FlagsApp
 import pe.civika.app.device.AjustesApp
 import pe.civika.app.device.AlmacenFotos
 import pe.civika.app.device.ClasificadorImagen
@@ -93,6 +94,8 @@ class MundoDemo(contexto: Context) {
         single<CacheIncidentes> { cache }
         single<ProgramadorSync> { sync }
         single<ActualizadorWidget> { widget }
+        // Las pruebas no dependen de cómo se compiló la app: la sugerencia de categoría siempre está encendida.
+        single { FlagsApp(sugerenciaCategoria = true) }
     }
 
     /** Deja la sesión iniciada antes de [PruebaE2E.arrancarApp], como si el ciudadano ya hubiera entrado otro día. */

@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import pe.civika.app.FlagsApp
 import pe.civika.app.device.AlmacenFotos
 import pe.civika.app.device.ClasificadorImagen
 import pe.civika.app.device.UbicacionProvider
@@ -97,6 +98,8 @@ class ReporteViewModel(
     private val fotos: AlmacenFotos,
     private val ubicacion: UbicacionProvider,
     private val clasificador: ClasificadorImagen,
+    /** Con la sugerencia de categoría apagada (ADR-13) no se clasifica la foto ni aparece el chip. */
+    private val flags: FlagsApp,
     private val nuevoId: () -> String = { UUID.randomUUID().toString() },
 ) : ViewModel() {
 
@@ -151,6 +154,7 @@ class ReporteViewModel(
 
     /** Clasifica en el celular la copia ya guardada (sin EXIF): la foto no sale del dispositivo. */
     private fun sugerirCategoriaDe(ruta: String) {
+        if (!flags.sugerenciaCategoria) return
         clasificando?.cancel()
         clasificando = viewModelScope.launch {
             val sugerencia = try {
@@ -413,7 +417,7 @@ class ReporteViewModel(
 
     /** Solo si es de la foto que hoy va primera; si no, el `init` la vuelve a calcular. */
     private fun restaurarSugerencia(rutas: List<String>): SugerenciaCategoria? {
-        if (rutas.isEmpty() || estadoGuardado.get<String>(SUGERENCIA_FOTO) != rutas.first()) return null
+        if (!flags.sugerenciaCategoria || rutas.isEmpty() || estadoGuardado.get<String>(SUGERENCIA_FOTO) != rutas.first()) return null
         val codigo = estadoGuardado.get<String>(SUGERENCIA_CODIGO) ?: return null
         val confianza = estadoGuardado.get<Float>(SUGERENCIA_CONFIANZA) ?: return null
         return SugerenciaCategoria(codigo, confianza)

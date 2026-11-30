@@ -778,7 +778,7 @@ reemplace; no se borra la anterior.
   que eligió el autor.
 - **Medición del acierto:** se corre en el SQL Editor del proyecto (como `postgres`) y cuenta solo los reportes con
   sugerencia (los que tienen `confianza`). Si `pct_acierto` queda por debajo de 60 con una muestra razonable, se apaga
-  la función.
+  la función con el flag (ver Consecuencias).
 
   ```sql
   select
@@ -799,7 +799,12 @@ reemplace; no se borra la anterior.
 - **Consecuencias:** el modelo base reconoce etiquetas genéricas en inglés (por ejemplo, `Road`, `Junk` o `Stairs`),
   no «bache» ni «rampa»: la tabla solo usa etiquetas que existen en su mapa y se afina con las fotos del ensayo. El
   modelo empaquetado suma unos MB al APK. Si en las pruebas acierta menos del 60 %, la sugerencia se apaga con un
-  flag. No se envía ninguna foto a un servicio externo: la clasificación ocurre en el celular, con o sin señal.
+  flag de compilación: `civika.sugerenciaCategoria=false` en `gradle.properties` (o `-Pcivika.sugerenciaCategoria=false`
+  al compilar; por defecto, `true`). Llega a `BuildConfig.SUGERENCIA_CATEGORIA` y, por Koin, a `FlagsApp`, que recibe
+  `ReporteViewModel`: apagado, no clasifica la foto, no muestra el chip (tampoco el de un borrador guardado) y el
+  reporte sale sin sugerencia (columnas nulas). Se apaga en el siguiente APK (el release toma `gradle.properties`), no
+  en los ya instalados; ML Kit sigue empaquetado. No se envía ninguna foto a un servicio externo: la clasificación ocurre en el
+  celular, con o sin señal.
 
 ### ADR-14. Mantener activo el entorno demo de Supabase
 - **Contexto:** el plan gratis de Supabase **no vence**: es permanente, pero pausa el proyecto tras 7 días sin

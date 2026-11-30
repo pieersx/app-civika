@@ -4,6 +4,8 @@ import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
+import pe.civika.app.BuildConfig
+import pe.civika.app.FlagsApp
 import pe.civika.app.device.AjustesApp
 import pe.civika.app.device.AjustesDataStore
 import pe.civika.app.device.AlmacenFotos
@@ -46,6 +48,7 @@ val appModule = module {
     single<AjustesApp> { AjustesDataStore(androidContext()) }
     single<ClasificadorImagen> { ClasificadorMlKit(androidContext()) }
     single<Conectividad> { ConectividadAndroid(androidContext()) }
+    single { FlagsApp(sugerenciaCategoria = BuildConfig.SUGERENCIA_CATEGORIA) }
 
     single { CivikaDatabase.crear(androidContext()) }
     single { get<CivikaDatabase>().reportes() }
@@ -73,6 +76,7 @@ val appModule = module {
             fotos = get(),
             ubicacion = get(),
             clasificador = get(),
+            flags = get(),
         )
     }
     viewModel { parametros -> DetalleViewModel(incidenteId = parametros.get(), incidentes = get(), auth = get()) }
