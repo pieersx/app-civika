@@ -379,6 +379,76 @@ class ReporteViewModelTest : PruebaViewModel() {
     }
 
     @Test
+    fun alEnviarLaColaGuardaLaSugerenciaAunqueSeHayaElegidoOtra() = runTest {
+        mundo.clasificador.etiquetas = listOf(EtiquetaImagen("Road", 0.75f))
+        val vm = crearVm()
+        vm.hastaCategoria()
+        vm.cambiarCategoria(CategoriasPiloto.RESIDUOS.id) // sin incidentes parecidos: sale solo
+        vm.cambiarDescripcion(descripcionValida)
+
+        vm.siguiente()
+
+        val envio = mundo.cola.todos().single()
+        assertEquals(CategoriasPiloto.RESIDUOS.id, envio.categoriaId)
+        assertEquals(CategoriasPiloto.VIAL.id, envio.categoriaSugeridaId)
+        assertEquals(0.75f, envio.confianza)
+    }
+
+    @Test
+    fun sinSugerenciaLaColaNoInventaUna() = runTest {
+        mundo.clasificador.etiquetas = listOf(EtiquetaImagen("Cat", 0.99f))
+        val vm = crearVm()
+        vm.hastaCategoria()
+        vm.cambiarCategoria(CategoriasPiloto.RESIDUOS.id)
+        vm.cambiarDescripcion(descripcionValida)
+
+        vm.siguiente()
+
+        val envio = mundo.cola.todos().single()
+        assertNull(envio.categoriaSugeridaId)
+        assertNull(envio.confianza)
+    }
+
+    @Test
+    fun siLaCategoriaSugeridaNoEstaDisponibleNoSeEncolaLaConfianzaSola() = runTest {
+        mundo.clasificador.etiquetas = listOf(EtiquetaImagen("Stairs", 0.9f)) // accesibilidad, que no está activa
+        val sinAccesibilidad = object : IncidenteRepository by mundo.incidentes {
+            override suspend fun categorias() = listOf(CategoriasPiloto.VIAL, CategoriasPiloto.RESIDUOS)
+        }
+        val vm = crearVm(incidentes = sinAccesibilidad)
+        vm.hastaCategoria()
+        vm.cambiarCategoria(CategoriasPiloto.RESIDUOS.id)
+        vm.cambiarDescripcion(descripcionValida)
+
+        vm.siguiente()
+
+        val envio = mundo.cola.todos().single()
+        assertNull(envio.categoriaSugeridaId)
+        assertNull(envio.confianza)
+    }
+
+    @Test
+    fun apoyarUnIncidenteNoEncolaLaSugerencia() = runTest {
+        // apoyar_incidente no registra sugerencias: solo crear_reporte las mide (ADR-13).
+        mundo.clasificador.etiquetas = listOf(EtiquetaImagen("Road", 0.8f))
+        val vm = crearVm()
+        vm.agregarFoto("content://foto/1")
+        vm.siguiente()
+        vm.moverPunto(-12.05121, -77.08531) // a metros del bache CVK-000124
+        vm.siguiente()
+        vm.cambiarCategoria(CategoriasPiloto.VIAL.id)
+        vm.cambiarDescripcion(descripcionValida)
+        vm.siguiente()
+
+        vm.apoyar(vm.estado.value.duplicados.single())
+
+        val envio = mundo.cola.todos().single()
+        assertEquals(TipoEnvio.APOYO, envio.tipo)
+        assertNull(envio.categoriaSugeridaId)
+        assertNull(envio.confianza)
+    }
+
+    @Test
     fun conPocaConfianzaONadaQueEncajeNoHaySugerencia() = runTest {
         mundo.clasificador.etiquetas = listOf(EtiquetaImagen("Junk", 0.55f), EtiquetaImagen("Cat", 0.99f))
         val vm = crearVm()

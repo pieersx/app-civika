@@ -769,7 +769,8 @@ reemplace; no se borra la anterior.
 - **Registro:** `crear_reporte` recibe dos parámetros opcionales al final, `p_categoria_sugerida` (id) y
   `p_confianza` (0 a 1), y los guarda en `reportes.categoria_sugerida` y `reportes.confianza`. Se guarda la categoría
   **sugerida**, aunque el ciudadano elija otra; la elegida es la del incidente. La sugerencia viaja en `ReporteNuevo` y
-  en la cola de Room, así que un reporte hecho sin señal también la registra. Es un extra: si llega incompleta o
+  en la cola de Room, así que un reporte hecho sin señal también la registra. Un apoyo («es el mismo problema») no la
+  lleva, y si el ciudadano envía antes de que termine la clasificación, el reporte sale sin ella. Es un extra: si llega incompleta o
   inválida (sin confianza, categoría inexistente o desactivada, o confianza fuera de 0 a 1) se guardan las dos
   columnas nulas y el reporte se crea igual. Sin sugerencia (chip oculto o APK viejo), ambas quedan nulas. Los
   reportes anteriores a la migración `sugerencia_en_crear_reporte` tienen en `categoria_sugerida` la categoría

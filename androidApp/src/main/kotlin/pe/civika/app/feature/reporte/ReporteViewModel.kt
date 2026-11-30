@@ -316,6 +316,9 @@ class ReporteViewModel(
             return
         }
         if (lat == null || lon == null || categoria == null || e.fotos.isEmpty()) return
+        // Se registra la sugerida, no la elegida, para medir el acierto (ADR-13); sin categoría no va la confianza.
+        // Solo la mide crear_reporte: un apoyo no la lleva.
+        val sugerida = e.categoriaSugerida.takeIf { tipo == TipoEnvio.NUEVO }
         actualizar { it.copy(enviando = true, error = null) }
         viewModelScope.launch {
             try {
@@ -332,6 +335,8 @@ class ReporteViewModel(
                         descripcion = e.descripcion.trim(),
                         fotos = e.fotos,
                         ubicacionSimulada = e.ubicacionSimulada,
+                        categoriaSugeridaId = sugerida?.id,
+                        confianza = e.sugerencia?.confianza?.takeIf { sugerida != null },
                         creadoEnMs = System.currentTimeMillis(),
                     ),
                 )
