@@ -64,6 +64,8 @@ internal fun ReportePendiente.aEntidad() = ReporteEntity(
     codigo = codigo,
     estadoIncidente = estadoIncidente?.name,
     entidad = entidad,
+    categoriaSugeridaId = categoriaSugeridaId,
+    confianza = confianza,
 )
 
 internal fun ReporteEntity.aDominio() = ReportePendiente(
@@ -88,4 +90,6 @@ internal fun ReporteEntity.aDominio() = ReportePendiente(
     codigo = codigo,
     estadoIncidente = estadoIncidente?.let { e -> Estado.entries.firstOrNull { it.name == e } },
     entidad = entidad,
+    categoriaSugeridaId = categoriaSugeridaId,
+    confianza = confianza,
 )

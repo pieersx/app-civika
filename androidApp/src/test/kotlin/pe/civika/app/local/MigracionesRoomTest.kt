@@ -3,20 +3,24 @@ package pe.civika.app.local
 import android.app.Application
 import android.content.ContentValues
 import android.content.Context
+import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.test.runTest
+import org.json.JSONObject
 import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import java.io.File
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 /**
- * Quien actualiza la app no pierde lo que tenía por enviar: cada versión nueva de la base migra desde la 1 y conserva
- * la cola (ADR-6, ADR-24). La base v1 se arma con el SQL de `schemas/…/1.json`, como la dejó la app publicada.
+ * Quien actualiza la app no pierde lo que tenía por enviar: la versión actual de la base migra desde cada versión
+ * anterior y conserva la cola (ADR-6, ADR-24). Las bases viejas se arman con el SQL de `schemas/…/N.json`, como las
+ * dejó la app publicada.
  */
 @RunWith(AndroidJUnit4::class)
 @Config(application = Application::class)
@@ -49,6 +53,50 @@ class MigracionesRoomTest {
         assertEquals("Bolsas de basura junto a la puerta 3", pendientes.single().descripcion)
         // Y la copia sin conexión empieza vacía, lista para la primera carga con red.
         assertNull(RoomCacheIncidentes(migrada.cache()).leerIncidentes())
+        // Un reporte encolado antes de la sugerencia (ADR-13) se envía sin ella.
+        assertNull(pendientes.single().aDominio().categoriaSugeridaId)
+    }
+
+    @Test
+    fun alActualizarDesdeLaVersion2LaColaConservaLosReportesPendientesSinSugerencia() = runTest {
+        crearComoLaVersion(2) { v2 -> v2.insertOrThrow("reportes_pendientes", null, pendienteV1()) }
+
+        val migrada = Room.databaseBuilder(contexto, CivikaDatabase::class.java, NOMBRE).build().also { base = it }
+
+        val pendiente = migrada.reportes().pendientes("usuario-1").single().aDominio()
+        assertEquals("cliente-1", pendiente.clienteId)
+        assertEquals("Bolsas de basura junto a la puerta 3", pendiente.descripcion)
+        assertNull(pendiente.categoriaSugeridaId)
+        assertNull(pendiente.confianza)
+    }
+
+    /** Arma la base tal como la dejó Room en esa versión, con el SQL de su esquema exportado en `schemas/`. */
+    private fun crearComoLaVersion(version: Int, llenar: (SQLiteDatabase) -> Unit) {
+        val ruta = "schemas/pe.civika.app.local.CivikaDatabase/$version.json"
+        val archivo = listOf(File(ruta), File("androidApp/$ruta")).firstOrNull { it.exists() }
+            ?: error("No encuentro $ruta desde ${File(".").absolutePath}")
+        val esquema = JSONObject(archivo.readText()).getJSONObject("database")
+        contexto.openOrCreateDatabase(NOMBRE, Context.MODE_PRIVATE, null).use { db ->
+            val entidades = esquema.getJSONArray("entities")
+            for (i in 0 until entidades.length()) {
+                val entidad = entidades.getJSONObject(i)
+                val tabla = entidad.getString("tableName")
+                db.execSQL(entidad.getString("createSql").replace("\${TABLE_NAME}", tabla))
+                val indices = entidad.optJSONArray("indices") ?: continue
+                for (j in 0 until indices.length()) {
+                    db.execSQL(indices.getJSONObject(j).getString("createSql").replace("\${TABLE_NAME}", tabla))
+                }
+            }
+            val vistas = esquema.optJSONArray("views")
+            for (i in 0 until (vistas?.length() ?: 0)) {
+                val vista = vistas!!.getJSONObject(i)
+                db.execSQL(vista.getString("createSql").replace("\${VIEW_NAME}", vista.getString("viewName")))
+            }
+            val preparacion = esquema.getJSONArray("setupQueries")
+            for (i in 0 until preparacion.length()) db.execSQL(preparacion.getString(i))
+            llenar(db)
+            db.version = version
+        }
     }
 
     private fun pendienteV1() = ContentValues().apply {
