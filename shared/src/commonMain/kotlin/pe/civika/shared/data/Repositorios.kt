@@ -1,5 +1,6 @@
 package pe.civika.shared.data
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import pe.civika.shared.domain.Categoria
@@ -46,8 +47,21 @@ interface IncidenteRepository {
     /** Hasta 200 incidentes públicos (sin los rechazados). Se puede llamar sin sesión. */
     suspend fun listar(): List<Incidente>
 
-    /** [listar] y su origen. Solo [IncidentesConCache] puede responder sin red, con la última copia guardada. */
-    suspend fun listarConOrigen(): ListaPublica = ListaPublica(listar())
+    /**
+     * [listar] y su origen, con las [categorias] (vacías si fallan: la lista se muestra igual). Solo [IncidentesConCache]
+     * puede responder sin red, con la última copia guardada.
+     */
+    suspend fun listarConOrigen(): ListaPublica {
+        val incidentes = listar()
+        val categorias = try {
+            categorias()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            emptyList()
+        }
+        return ListaPublica(incidentes, categorias = categorias)
+    }
 
     suspend fun categorias(): List<Categoria>
 

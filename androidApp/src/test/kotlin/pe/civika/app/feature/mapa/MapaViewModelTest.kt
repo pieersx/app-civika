@@ -5,6 +5,7 @@ import kotlinx.coroutines.test.runTest
 import pe.civika.app.Mundo
 import pe.civika.app.PruebaViewModel
 import pe.civika.shared.data.IncidenteRepository
+import pe.civika.shared.domain.CategoriasPiloto
 import pe.civika.shared.domain.ErrorCivika
 import pe.civika.shared.domain.Familia
 import pe.civika.shared.domain.ListaPublica
@@ -79,6 +80,20 @@ class MapaViewModelTest : PruebaViewModel() {
     }
 
     @Test
+    fun lasCategoriasSalenDeLaListaSinPedirlasOtraVez() = runTest {
+        var pedidas = 0
+        val repo = object : IncidenteRepository by mundo.incidentes {
+            override suspend fun categorias() = mundo.incidentes.categorias().also { pedidas++ }
+            override suspend fun listarConOrigen() = ListaPublica(mundo.incidentes.listar(), categorias = categorias())
+        }
+
+        val estado = MapaViewModel(repo, mundo.conectividad).estado.value
+
+        assertEquals(3, estado.categorias.size)
+        assertEquals(1, pedidas)
+    }
+
+    @Test
     fun conRedLosDatosNoVienenDeLaCopia() = runTest {
         assertNull(vm.estado.value.guardadaEn)
     }
@@ -87,7 +102,8 @@ class MapaViewModelTest : PruebaViewModel() {
     fun sinRedMuestraLaUltimaListaGuardadaConSuFechaYLasCategoriasGuardadas() = runTest {
         val guardada = mundo.incidentes.listar()
         val sinRed = object : IncidenteRepository by mundo.incidentes {
-            override suspend fun listarConOrigen() = ListaPublica(guardada, GUARDADA_EN)
+            override suspend fun listarConOrigen() = ListaPublica(guardada, GUARDADA_EN, categorias = CategoriasPiloto.todas)
+            override suspend fun categorias() = throw ErrorCivika.SinConexion()
         }
 
         val estado = MapaViewModel(sinRed, mundo.conectividad).estado.value

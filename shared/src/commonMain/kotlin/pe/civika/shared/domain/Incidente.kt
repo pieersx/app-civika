@@ -35,9 +35,14 @@ data class Incidente(
 
 /**
  * La lista pública de incidentes y de dónde salió: [guardadaEn] es `null` si llegó de la red, o la fecha en que se
- * guardó si es la última copia que se cargó con señal (RNF-11, ADR-24).
+ * guardó si es la última copia que se cargó con señal (RNF-11, ADR-24). [categorias] son las que se cargaron con ella
+ * (de la red o, sin señal, las guardadas; vacía si no hubo ninguna): así el mapa no las vuelve a pedir.
  */
-data class ListaPublica(val incidentes: List<Incidente>, val guardadaEn: Instant? = null)
+data class ListaPublica(
+    val incidentes: List<Incidente>,
+    val guardadaEn: Instant? = null,
+    val categorias: List<Categoria> = emptyList(),
+)
 
 /** Los incidentes que alguien todavía tiene que atender. */
 val FAMILIAS_POR_ATENDER = setOf(Familia.ABIERTO, Familia.EN_ATENCION)

@@ -4,8 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -67,13 +65,11 @@ class MapaViewModel(
         carga?.cancel()
         carga = viewModelScope.launch {
             try {
-                val (lista, categorias) = coroutineScope {
-                    // En paralelo: sin señal, esperar la red de las categorías no se suma a la de la lista.
-                    val categorias = async { sinFallar { incidentes.categorias() }.orEmpty() }
-                    incidentes.listarConOrigen() to categorias.await()
-                }
+                // Las categorías vienen con la lista (de la red o, sin señal, las guardadas): sin ellas el mapa se ve
+                // igual, sin los chips de categoría.
+                val lista = incidentes.listarConOrigen()
                 _estado.update {
-                    it.copy(cargando = false, todos = lista.incidentes, categorias = categorias, guardadaEn = lista.guardadaEn)
+                    it.copy(cargando = false, todos = lista.incidentes, categorias = lista.categorias, guardadaEn = lista.guardadaEn)
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -83,15 +79,6 @@ class MapaViewModel(
                 _estado.update { it.copy(cargando = false, error = ErrorCivika.Desconocido(e)) }
             }
         }
-    }
-
-    /** Las categorías son un extra: sin ellas el mapa se ve igual, sin los chips de categoría. */
-    private suspend fun <T> sinFallar(bloque: suspend () -> T): T? = try {
-        bloque()
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        null
     }
 
     fun alternarCategoria(serviceCode: String) = _estado.update { it.copy(filtro = it.filtro.conCategoria(serviceCode)) }

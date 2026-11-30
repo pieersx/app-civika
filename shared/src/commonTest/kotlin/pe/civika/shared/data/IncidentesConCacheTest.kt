@@ -108,6 +108,43 @@ class IncidentesConCacheTest {
     }
 
     @Test
+    fun laListaTraeSusCategoriasDeLaRedOSinRedLasGuardadas() = runTest {
+        val conRedLista = repositorio.listarConOrigen()
+
+        conRed = false
+        val sinRedLista = repositorio.listarConOrigen()
+
+        assertEquals(fake.categorias(), conRedLista.categorias)
+        assertEquals(fake.categorias(), sinRedLista.categorias)
+    }
+
+    @Test
+    fun siFallanLasCategoriasLaListaSeMuestraIgualSinEllas() = runTest {
+        val sinCategorias = IncidentesConCache(
+            object : IncidenteRepository by fake {
+                override suspend fun categorias() = throw ErrorCivika.Desconocido(IllegalStateException())
+            },
+            cache,
+        )
+
+        val lista = sinCategorias.listarConOrigen()
+
+        assertEquals(fake.listar(), lista.incidentes)
+        assertTrue(lista.categorias.isEmpty())
+    }
+
+    @Test
+    fun sinRedConLaListaGuardadaPeroSinCategoriasDevuelveLaListaSinEllas() = runTest {
+        cache.guardarIncidentes(fake.listar(), ahora)
+        conRed = false
+
+        val lista = repositorio.listarConOrigen()
+
+        assertEquals(fake.listar(), lista.incidentes)
+        assertTrue(lista.categorias.isEmpty())
+    }
+
+    @Test
     fun sinRedYSinCategoriasGuardadasPropagaElError() = runTest {
         conRed = false
 

@@ -12,7 +12,8 @@ import kotlin.time.Instant
 /**
  * Envuelve al repositorio real para que la app siga siendo útil sin señal (RNF-11, ADR-24). Lo que llega de la red
  * reemplaza la copia de [cache]; si la red falla, se devuelve la copia (con su fecha) y, si no hay copia, el error.
- * Solo pasan por aquí los datos públicos: la lista (por [listarConOrigen], que dice de cuándo es) y las categorías.
+ * Solo pasan por aquí los datos públicos: la lista (por [listarConOrigen], que dice de cuándo es y trae las categorías)
+ * y las categorías.
  * Todo lo demás, también `listar()`, va directo al repositorio real: nada devuelve una copia sin decirlo.
  */
 class IncidentesConCache(
@@ -23,17 +24,19 @@ class IncidentesConCache(
 
     override suspend fun listarConOrigen(): ListaPublica = coroutineScope {
         // Las categorías se actualizan a la par, para que un reporte sin señal tenga su paso 3 aunque el ciudadano
-        // nunca haya abierto el formulario con señal. Si fallan, la lista se muestra igual.
-        val categorias = async { sinFallar { categorias() } }
+        // nunca haya abierto el formulario con señal, y viajan con la lista (el mapa no las vuelve a pedir). Si
+        // fallan, la lista se muestra igual, sin ellas.
+        val categorias = async { sinFallar { categorias() }.orEmpty() }
         val incidentes = try {
             real.listar()
         } catch (e: ErrorCivika.SinConexion) {
+            // Sin señal no se espera a que las categorías fallen por su cuenta: salen de la copia, como la lista.
             categorias.cancel()
-            return@coroutineScope sinFallar { cache.leerIncidentes() } ?: throw e
+            val guardada = sinFallar { cache.leerIncidentes() } ?: throw e
+            return@coroutineScope guardada.copy(categorias = sinFallar { cache.leerCategorias() }.orEmpty())
         }
         sinFallar { cache.guardarIncidentes(incidentes, ahora()) }
-        categorias.await()
-        ListaPublica(incidentes)
+        ListaPublica(incidentes, categorias = categorias.await())
     }
 
     override suspend fun categorias(): List<Categoria> {

@@ -955,7 +955,8 @@ reemplace; no se borra la anterior.
   con `SinConexion` (sin señal o el servidor no responde: también un 5xx), devuelve la última copia, y
   `listarConOrigen()` indica de cuándo es; `listar()` nunca devuelve la copia, porque no diría de cuándo es. Si no hay
   copia, propaga el error. Las demás lecturas (detalle, «Mis reportes», `indicadoresPublicos()`) pasan directo. Al listar con red también actualiza las categorías, para que un reporte sin señal llegue al paso 3 aunque el
-  ciudadano nunca haya abierto el formulario con señal. En Android, `CacheIncidentes` son dos tablas de Room
+  ciudadano nunca haya abierto el formulario con señal; `listarConOrigen()` las devuelve con la lista (de la red o,
+  sin señal, las guardadas), así que el mapa no las pide otra vez. En Android, `CacheIncidentes` son dos tablas de Room
   (`incidentes_guardados` y `categorias_guardadas`): la base pasa a la versión 2 con una `AutoMigration` 1→2 que no
   toca la cola.
 - **Consecuencias:** solo se guarda lo que cualquiera ve sin cuenta (nada del detalle, las fotos, el historial ni el
