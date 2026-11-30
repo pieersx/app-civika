@@ -111,6 +111,7 @@ export interface IndicadorZona {
   total: number
   abiertos: number
   resueltos: number
+  tiempo_promedio_dias: number | null
   pct_dentro_plazo: number | null
 }
 
