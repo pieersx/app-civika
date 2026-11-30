@@ -1,0 +1,36 @@
+name: Historial
+
+# El ruleset de main exige historial lineal y rechaza el push de una fusión --ff-only si la rama trae commits de merge.
+# Este job lo detecta en el PR, antes de fusionar. No tiene filtro de rutas: corre también en los PR solo de docs, así
+# que sirve como el check que siempre corre si algún día el ruleset exige uno (ver la cabecera de ci.yml).
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: historial-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lineal:
+    name: Historial lineal
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Sin commits de merge en la rama
+        env:
+          BASE: ${{ github.base_ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          merges=$(git log --merges --oneline "origin/$BASE..$HEAD_SHA")
+          if [ -n "$merges" ]; then
+            echo "::error::La rama trae commits de merge y main exige historial lineal. Integra con rebase: git rebase origin/$BASE"
+            echo "$merges"
+            exit 1
+          fi
+          echo "Historial lineal: sin commits de merge."
