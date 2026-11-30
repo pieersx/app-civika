@@ -1,6 +1,7 @@
 package pe.civika.app.local
 
 import android.content.Context
+import androidx.room.AutoMigration
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
@@ -85,9 +86,20 @@ interface ReporteDao {
     suspend fun purgarEnviados(limiteMs: Long)
 }
 
-@Database(entities = [ReporteEntity::class], version = 1, exportSchema = true)
+/**
+ * Cada versión nueva lleva su migración y su esquema en `schemas/`: nunca `fallbackToDestructiveMigration`, porque se
+ * perdería la cola (ADR-6). v2 agrega la copia sin conexión de la lista pública (ADR-24).
+ */
+@Database(
+    entities = [ReporteEntity::class, IncidenteGuardadoEntity::class, CategoriaGuardadaEntity::class],
+    version = 2,
+    exportSchema = true,
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
+)
 abstract class CivikaDatabase : RoomDatabase() {
     abstract fun reportes(): ReporteDao
+
+    abstract fun cache(): CacheDao
 
     companion object {
         fun crear(contexto: Context): CivikaDatabase =

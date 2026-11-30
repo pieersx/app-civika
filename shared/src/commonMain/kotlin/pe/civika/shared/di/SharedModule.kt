@@ -16,6 +16,7 @@ import pe.civika.shared.data.FakeNotificacionRepository
 import pe.civika.shared.data.FakeReporteRepository
 import pe.civika.shared.data.Geocodificador
 import pe.civika.shared.data.IncidenteRepository
+import pe.civika.shared.data.IncidentesConCache
 import pe.civika.shared.data.NominatimGeocodificador
 import pe.civika.shared.data.NotificacionRepository
 import pe.civika.shared.data.ReporteRepository
@@ -71,7 +72,9 @@ fun crearSharedModule(config: SupabaseConfig?): Module = module {
     }
 
     single<AuthRepository> { get<Repositorios>().auth }
-    single<IncidenteRepository> { get<Repositorios>().incidentes }
+    // Sin señal, la lista pública y las categorías salen de la última copia (ADR-24). `CacheIncidentes` lo aporta la
+    // app (Room). Va encima de `Repositorios` para que los E2E prueben la copia real sobre su red simulada.
+    single<IncidenteRepository> { IncidentesConCache(get<Repositorios>().incidentes, get()) }
     single<ReporteRepository> { get<Repositorios>().reportes }
     single<NotificacionRepository> { get<Repositorios>().notificaciones }
     single<Geocodificador> { get<Repositorios>().geocodificador }

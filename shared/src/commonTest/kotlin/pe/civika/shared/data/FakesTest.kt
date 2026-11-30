@@ -3,7 +3,9 @@ package pe.civika.shared.data
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.koin.dsl.koinApplication
+import org.koin.dsl.module
 import pe.civika.shared.di.ModoApp
+import pe.civika.shared.di.Repositorios
 import pe.civika.shared.di.crearSharedModule
 import pe.civika.shared.di.sharedModule
 import pe.civika.shared.domain.CategoriasPiloto
@@ -136,29 +138,39 @@ class FakesTest {
 /** Koin elige los repositorios reales o los de ejemplo según haya configuración de Supabase. */
 class SharedModuleTest {
 
+    /** La copia sin conexión la aporta la app (Room); aquí, la de memoria. */
+    private val conCache = module { single<CacheIncidentes> { FakeCacheIncidentes() } }
+
     @Test
     fun sinConfiguracionResuelveElFake() {
-        val koin = koinApplication { modules(sharedModule) }.koin
+        val koin = koinApplication { modules(sharedModule, conCache) }.koin
 
-        assertIs<FakeIncidenteRepository>(koin.get<IncidenteRepository>())
+        assertIs<FakeIncidenteRepository>(koin.get<Repositorios>().incidentes)
         assertIs<FakeAuthRepository>(koin.get<AuthRepository>())
         assertEquals(ModoApp.DEMOSTRACION, koin.get<ModoApp>())
     }
 
     @Test
     fun conConfiguracionResuelveElRepositorioReal() {
-        val koin = koinApplication { modules(crearSharedModule(SupabaseConfig("http://127.0.0.1:54321", "clave"))) }.koin
+        val koin = koinApplication { modules(crearSharedModule(SupabaseConfig("http://127.0.0.1:54321", "clave")), conCache) }.koin
 
         // Solo se comprueba el tipo: no se hace ninguna llamada de red.
-        assertIs<SupabaseIncidenteRepository>(koin.get<IncidenteRepository>())
+        assertIs<SupabaseIncidenteRepository>(koin.get<Repositorios>().incidentes)
         assertIs<SupabaseReporteRepository>(koin.get<ReporteRepository>())
         assertIs<NominatimGeocodificador>(koin.get<Geocodificador>())
         assertEquals(ModoApp.REAL, koin.get<ModoApp>())
     }
 
     @Test
+    fun lasPantallasRecibenLosIncidentesConLaCopiaSinConexion() {
+        val koin = koinApplication { modules(sharedModule, conCache) }.koin
+
+        assertIs<IncidentesConCache>(koin.get<IncidenteRepository>())
+    }
+
+    @Test
     fun enModoDemostracionLosRepositoriosCompartenLosMismosDatos() = runTest {
-        val koin = koinApplication { modules(sharedModule) }.koin
+        val koin = koinApplication { modules(sharedModule, conCache) }.koin
         val usuario = Usuario("x", "Ana", "ana@unmsm.edu.pe")
 
         koin.get<AuthRepository>().iniciarSesion(usuario.correo, "secreto123")

@@ -25,9 +25,11 @@ import pe.civika.app.feature.perfil.PerfilViewModel
 import pe.civika.app.feature.reporte.ReporteViewModel
 import pe.civika.app.feature.transparencia.TransparenciaViewModel
 import pe.civika.app.local.CivikaDatabase
+import pe.civika.app.local.RoomCacheIncidentes
 import pe.civika.app.local.RoomColaReportes
 import pe.civika.app.sync.ProgramadorSync
 import pe.civika.app.sync.ProgramadorWorkManager
+import pe.civika.shared.data.CacheIncidentes
 import pe.civika.shared.data.ColaReportesRepository
 import pe.civika.shared.di.ALCANCE_APP
 
@@ -41,6 +43,7 @@ val appModule = module {
 
     single { CivikaDatabase.crear(androidContext()) }
     single { get<CivikaDatabase>().reportes() }
+    single<CacheIncidentes> { RoomCacheIncidentes(get<CivikaDatabase>().cache()) }
     single<ProgramadorSync> { ProgramadorWorkManager(androidContext()) }
     single<ColaReportesRepository> { RoomColaReportes(get(), get(), get()) }
     single { RegistroDispositivo(get(), get(), get(), get(ALCANCE_APP)) }
