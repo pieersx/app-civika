@@ -10,8 +10,10 @@ Entregable 4 de Desarrollo de Sistemas Móviles (UNMSM, 2026-II). El enunciado p
 4. Explicar el **código** (clases, métodos, XML, librerías) de forma simple y clara.
 
 La columna «Qué se dice» trae ideas en frases cortas. No hay que leerlas palabra por palabra: dilas con tus palabras.
-Para la demo en vivo del 13 de diciembre está el [guion de la demo](guion-demo.md); este documento es solo para los
-videos.
+Para la demo en vivo está el [guion de la demo](guion-demo.md); este documento es solo para los videos.
+
+Todo se graba con el producto **actual**: la app **v1.2.0** (GitHub Releases, con miniaturas), el panel publicado
+(https://civika-panel.vercel.app) y producción con los 24 casos de demostración `DEMO-001` a `DEMO-024`.
 
 ## Quién narra cada video
 
@@ -26,7 +28,18 @@ pero **la elección es libre**: cámbienla como prefieran y anoten aquí el nomb
 | 4 | Código | Pieers (tech lead) | |
 
 Si prefieren un video por persona exacto, la quinta persona puede tomar la parte del panel web del video 2
-(minutos 5:00 a 6:30) o hacer la edición final y la subida al classroom.
+(minutos 4:50 a 6:10) o hacer la edición final y la subida al classroom.
+
+## Cuentas para grabar
+
+Las contraseñas están en `.env.e2e` (fuera de git): se escriben **fuera de cámara**.
+
+| Cuenta | Para qué |
+|---|---|
+| `ciudadano.demo@civika.test` | La ciudadana que reporta y recibe el push (celular principal) |
+| `vecino1.demo@civika.test` | Apoya el reporte para mostrar el duplicado (segundo celular o emulador) |
+| `unmsm.demo@civika.test` | La entidad UNMSM en el panel, con MFA |
+| `moderacion.demo@civika.test` | Moderación en el panel, con MFA |
 
 ## Cómo grabar
 
@@ -65,8 +78,7 @@ scrcpy --record video.mp4 --max-size 1080 --show-touches --stay-awake
 - **Cierra las notificaciones** de la laptop (Windows: «No molestar») y del celular («No molestar» con excepción de
   Cívika, porque en el video 2 sí debe llegar el push). Cierra el correo, WhatsApp y las pestañas personales.
 - **Nunca muestres secretos:** no abras `local.properties`, `keystore.properties`, `.env*` ni `google-services.json`,
-  ni la página de claves de Google Cloud o de Supabase. Las contraseñas de las cuentas de demo se escriben fuera de
-  cámara.
+  ni la página de claves de Google Cloud o de Supabase.
 - Celular al 100 % de batería, brillo alto, modo oscuro o claro (el mismo en todos los videos).
 - Si te equivocas, haz una pausa de 2 segundos y repite la frase: luego se corta al editar.
 - Mantén cada video entre 5 y 8 minutos. Mejor corto y claro que largo.
@@ -76,58 +88,59 @@ scrcpy --record video.mp4 --max-size 1080 --show-touches --stay-awake
 ## Video 1. Resumen ejecutivo: para qué sirve Cívika a la comunidad
 
 - **Duración objetivo:** 5 a 6 minutos.
-- **Narra:** ver la tabla de arriba.
 - **Abre antes de grabar:** el Word `Resumen_Ejecutivo_Civika_Grupo10.docx` (carpeta `Civika-Entregable-4` de los
-  Documentos de Pieers) y el celular con la app en la pantalla Inicio, en scrcpy.
-- **Fuentes del contenido:** el propio resumen ejecutivo, [arquitectura.md](../arquitectura.md) §1 y §5 y la spec
-  [#45](https://github.com/pieersx/app-civika/issues/45).
+  Documentos de Pieers) y el celular con la app en Inicio, en scrcpy, con la sesión de `ciudadano.demo`.
+- **Fuentes del contenido:** el propio resumen ejecutivo, [arquitectura.md](../arquitectura.md) §1, §5 y ADR-26, y
+  la spec [#45](https://github.com/pieersx/app-civika/issues/45).
 
-| Tiempo | Qué se muestra en pantalla | Qué se dice |
+| Tiempo | Pantalla | Qué se dice |
 |---|---|---|
 | 0:00–0:30 | Carátula del resumen ejecutivo | «Hola, somos el Grupo 10. Les presentamos Cívika, una app para reportar problemas de la ciudad». Nombra a los cinco integrantes. |
-| 0:30–1:30 | Sección 1, «El problema» | «En la Ciudad Universitaria vemos veredas rotas, baches, basura y rampas bloqueadas». «Hoy no hay un canal simple para avisar». «No sabes a quién le toca ni si alguien lo arregló». «Y si 30 personas se quejan del mismo bache, llegan 30 quejas sueltas». |
-| 1:30–2:15 | Sección 2, «La solución», y luego el celular en Inicio | «Cívika permite reportar en menos de un minuto: foto, ubicación y categoría». «El sistema detecta si ya lo reportaron, lo asigna a la entidad y te avisa cada cambio». |
-| 2:15–3:30 | Sección 3, «A quién beneficia» | «Gana la comunidad universitaria y los vecinos: un solo canal y seguimiento de su caso». «Gana la entidad: recibe 1 incidente con 30 apoyos, no 30 quejas». «Gana la transparencia: cualquiera ve cuántos problemas se resolvieron y en cuántos días». «Y la accesibilidad: hay una categoría para rampas y escaleras bloqueadas». |
-| 3:30–4:20 | Sección 4, «Cómo funciona», con los 3 actores | «Hay tres actores. El ciudadano usa la app. La entidad atiende desde un panel web. El moderador solo revisa las excepciones». «Cuando algo se marca resuelto, la app pregunta: ¿sigue arreglado? Si tres dicen que no, se reabre». |
-| 4:20–5:10 | Sección 5, «Qué lo hace diferente» | «Es nativo del celular: cámara, una sugerencia de categoría con inteligencia artificial dentro del teléfono, mapa, avisos push y un widget». «Funciona sin señal: el reporte espera y se envía solo». «Respeta la privacidad: la foto no se envía a terceros para clasificarla». |
-| 5:10–5:40 | Secciones 7 y 8, «Resultados» y «Siguientes pasos» | «La app, el panel y el backend están terminados y probados con pruebas automáticas». «El siguiente paso es probarla con usuarios reales y llevarla a un distrito completo». |
-| 5:40–6:00 | Celular en Inicio | «Cívika: tu reporte sí llega y sí ves qué pasó con él. Gracias». |
+| 0:30–1:30 | Sección «El problema» | «En la Ciudad Universitaria vemos veredas rotas, basura, postes apagados y escaleras sin baranda». «No sabes a quién avisar». «Ni si alguien lo arregló». «Y si 30 personas se quejan del mismo bache, llegan 30 quejas sueltas». |
+| 1:30–2:20 | Sección «La solución»; luego el celular en Inicio | «Con Cívika reportas en 3 pasos: foto y categoría, lugar, y revisar y enviar». «Antes de enviar ya sabes quién lo va a atender». «Y sigues el caso hasta que se resuelve». |
+| 2:20–3:30 | Sección «A quién beneficia»; en el celular, las tarjetas con foto | «Gana la comunidad: un solo canal, en 7 categorías, desde pistas y veredas hasta agua y desagüe». «Gana la entidad: recibe 1 caso con 30 apoyos, no 30 quejas». «Gana la transparencia: cualquiera ve cuántos se resolvieron y en cuántos días». «Y la accesibilidad tiene su propia categoría». |
+| 3:30–4:20 | Sección «Cómo funciona», con los 3 actores | «El ciudadano usa la app. La entidad atiende desde un panel web. Moderación solo revisa las excepciones». «Al resolverse, la app pregunta: ¿sigue arreglado? Si tres dicen que no, se reabre». |
+| 4:20–5:10 | Sección «Qué lo hace diferente» | «Es nativo: cámara, una sugerencia de categoría con inteligencia artificial dentro del teléfono, mapa, avisos y un widget». «Funciona sin señal: el reporte espera y se envía solo». «¿Robo o peligro? La app te manda al 105: Cívika no es un canal de emergencias». |
+| 5:10–5:40 | Secciones «Resultados» y «Siguientes pasos» | «La app, el panel y el backend están publicados y con pruebas automáticas». «Los casos que ven son de demostración, con fotos reales con licencia libre». «Lo siguiente: probar con usuarios reales y entidades de verdad». |
+| 5:40–6:00 | Celular en Inicio | «Cívika: tu reporte llega a quien lo resuelve, y ves qué pasó con él. Gracias». |
 
 ---
 
 ## Video 2. Funcionalidad: pantallas e interacción
 
 - **Duración objetivo:** 7 a 8 minutos.
-- **Narra:** ver la tabla de arriba (propuesta: Valeria de 0:00 a 3:40 y Keyla de 3:40 al final).
-- **Prepara antes de grabar:** app instalada (versión `v1.0.0`) con la sesión del **Ciudadano demo** abierta, ubicación
-  con precisión alta, widget de Cívika ya colocado en la pantalla de inicio, una foto impresa de una vereda rota o
-  basura real, el panel web abierto en el navegador con la **Entidad demo** (segundo factor ya ingresado) y un
-  incidente `DEMO-…` abierto para el duplicado (ver [guion-demo.md](guion-demo.md#paso-3-detección-de-duplicado-50-s)).
-- **Controles «complejos» que deben verse y nombrarse:** `LazyColumn` y `LazyRow` (equivalentes en Compose al
-  `RecyclerView`), el mapa de Google con agrupación de marcadores (`Clustering`), la cámara con CameraX, el chip de
-  ML Kit, el trabajo en segundo plano con WorkManager y el widget con Glance.
+- **Narra:** propuesta, Valeria de 0:00 a 3:50 y Keyla de 3:50 al final.
+- **Prepara antes de grabar:** APK v1.2.0 con la sesión de `ciudadano.demo`, ubicación con precisión alta, el widget
+  de Cívika en la pantalla de inicio, una foto impresa (basura, vereda rota o escalera), el segundo celular con
+  `vecino1.demo` y el panel abierto con `unmsm.demo` (MFA ya ingresado). El reporte se hace **dentro del campus**, para
+  que lo atienda UNMSM.
+- **Controles «complejos» que deben verse y nombrarse:** `LazyColumn` y `LazyRow` (el `RecyclerView` de Compose),
+  Google Maps con agrupación de marcadores (`Clustering`), la cámara con CameraX, el chip de ML Kit, la cola con Room
+  y WorkManager y el widget con Glance.
 
-| Tiempo | Qué se muestra en pantalla | Qué se dice |
+| Tiempo | Pantalla | Qué se dice |
 |---|---|---|
-| 0:00–0:20 | scrcpy: Inicio | «Ahora vamos a recorrer la app pantalla por pantalla». |
-| 0:20–1:20 | **Inicio**: bajar despacio por «Tu reporte en curso» y «Cerca de ti»; tocar los chips de categoría | «Esta lista es un `LazyColumn`, el equivalente de RecyclerView en Jetpack Compose: solo dibuja lo que se ve, así que aguanta cientos de incidentes». «Los chips de arriba son un `LazyRow` horizontal y filtran por categoría». «Cada estado tiene forma, color y texto, nunca solo color». |
-| 1:20–2:00 | Tocar un incidente: **Detalle** con fotos, historial y «Apoyar» | «El detalle muestra las fotos en otra lista horizontal, la entidad asignada y el historial de estados». «Con Apoyar digo: yo también lo vi». |
-| 2:00–3:10 | «Reportar» → **Paso 1, Foto**: tomar la foto con la cámara. **Paso 2, Ubicación**: mover el punto. **Paso 3, Categoría**: aparece el chip con el porcentaje, tocarlo, escribir la descripción | «La cámara es CameraX, dentro de la app». «La ubicación sale del GPS y se puede ajustar en el mapa». «Este chip lo propone ML Kit dentro del celular, sin internet. Solo aparece si está seguro al 60 % o más, y yo decido». |
-| 3:10–3:40 | **Paso 4, Duplicados** y **Paso 5, Enviado** con el código `CVK-…` | «Antes de enviar, la app busca incidentes iguales cerca. Si no hay, se envía y recibo un código». |
-| 3:40–4:30 | Nuevo reporte en el punto del `DEMO-…`: la app pregunta «¿Es el mismo problema?» → «Sí, es el mismo» | «Si ya existe un problema igual a pocos metros, la app me ofrece apoyarlo. Así la entidad recibe un solo incidente con muchos apoyos». |
-| 4:30–5:00 | **Mapa**: alejar para ver los grupos con número; acercar hasta que se separen; tocar un marcador | «Este es Google Maps con agrupación: de lejos los marcadores se juntan en grupos con un número, y al acercarte se separan». «Tocar un marcador abre su detalle». |
-| 5:00–6:00 | Navegador: **panel web**. Lista de incidentes → abrir el del paso 3 → cambiar a «En atención» con un comentario público | «La entidad trabaja en este panel web. Ve sus incidentes ordenados por prioridad y cambia el estado». «Los cambios permitidos los valida el servidor, no el botón». |
-| 6:00–6:30 | scrcpy: llega el **push** «Estado de reportes»; tocarlo abre el detalle | «Al instante me llega el aviso al celular. Si el push fallara, la notificación igual queda en la bandeja de la app». |
-| 6:30–7:10 | Activar **modo avión**: Inicio dice «Sin conexión · datos de hace X min». Crear un reporte: queda pendiente en «Mis reportes». Quitar el modo avión: pasa a enviado | «Sin señal, la app muestra la última lista guardada». «El reporte se guarda en el celular con Room y WorkManager lo envía solo cuando vuelve la red». |
-| 7:10–7:40 | Inicio → **Transparencia** | «Sin cuenta, cualquiera ve por zona cuántos incidentes se recibieron y resolvieron, en cuántos días y cuántos dentro del plazo». |
-| 7:40–8:00 | Pantalla de inicio del celular: el **widget**; tocar «Reportar» abre la cámara | «Y este es el widget hecho con Glance: muestra el estado de mi último reporte y con un toque abre la cámara». |
+| 0:00–0:20 | scrcpy: Inicio | «Vamos a recorrer la app pantalla por pantalla». |
+| 0:20–1:10 | **Inicio**: bajar por «Problemas cerca»; tocar los chips de categoría | «Esta lista es un `LazyColumn`: solo dibuja lo que se ve». «Cada tarjeta tiene la foto, o el ícono de su categoría si no tiene, y dice categoría, quién lo atiende y a cuántos metros está». «Los chips de arriba son un `LazyRow` y filtran». «El estado tiene forma, color y texto: nunca solo color». |
+| 1:10–1:30 | Señalar la campana y la tarjeta Transparencia | «Una sola entrada para cada cosa: la campana para los avisos y esta tarjeta para Transparencia». |
+| 1:30–2:40 | «Reportar» → **Paso 1, Foto y categoría**: foto con la cámara; aparece el chip; tocarlo | «La cámara es CameraX, dentro de la app». «Este chip lo propone ML Kit en el celular, sin internet, solo si está seguro al 60 % o más». «No se elige solo: lo acepto con un toque o elijo otra de las 7 categorías». «Y abajo: ¿robo o peligro? Llama al 105». |
+| 2:40–3:10 | **Paso 2, Lugar y descripción**: mover el mapa, escribir | «El pin sale del GPS y se ajusta arrastrando el mapa. Si cae fuera de la zona piloto, no deja continuar». |
+| 3:10–3:50 | **Paso 3, Revisar y enviar**: «Lo atenderá: UNMSM» → «Enviar reporte» → se abre el detalle con «Enviado · CVK-… · Lo atenderá UNMSM»; luego el permiso de notificaciones | «Antes de enviar ya sé a quién le llega». «No hay pantalla de confirmación: voy directo al detalle, con el código». «El permiso de avisos se pide después, para no tapar el mensaje». |
+| 3:50–4:20 | **Detalle**: fotos, «Seguimiento» (Reportado → Derivado a UNMSM, «Quedan N días») | «La línea de tiempo dice en qué paso va y cuántos días le quedan del plazo de su categoría». |
+| 4:20–4:50 | Segundo celular, `vecino1.demo`: reportar lo mismo en el mismo lugar → paso 3: «¿Ya está reportado?» → «Apoyar ese» | «Si ya hay un problema igual cerca, la app me ofrece apoyarlo. Así la entidad recibe un caso con muchos apoyos». |
+| 4:50–5:40 | Navegador: **panel** con `unmsm.demo`. Lista con filtro de categorías → abrir el CVK → historial → «Empezar atención» | «La entidad trabaja en este panel. Ve sus incidentes, su historial y sus apoyos». «Sus acciones son Empezar atención, Marcar como resuelto y Enviar a revisión. Las valida el servidor». |
+| 5:40–6:10 | Panel: «Mapa» e «Indicadores» | «El mapa del panel también es Google Maps con agrupación. Indicadores muestra recibidos, resueltos y el plazo». |
+| 6:10–6:40 | scrcpy: llega el **push** «Estado de reportes»; tocarlo: el detalle ya dice «En atención» | «Me llega el aviso al celular y la línea de tiempo avanza. Si el push fallara, el aviso queda en la campana». |
+| 6:40–7:00 | **Mapa** de la app: alejar para ver los grupos; acercar; tocar un marcador | «Google Maps con agrupación: de lejos los marcadores se juntan con un número; al acercarte se separan». |
+| 7:00–7:30 | **Modo avión**: Inicio dice «Sin conexión». Crear un reporte: «Guardado: se enviará al volver la señal». Quitar el modo avión | «Sin señal, la app muestra la última lista guardada. El reporte se guarda con Room y WorkManager lo envía solo». |
+| 7:30–7:50 | Un caso resuelto: «Resuelto en N días» y «¿Sigue arreglado?» | «Cuando se resuelve, quienes lo siguen confirman que sigue arreglado». |
+| 7:50–8:00 | Pantalla de inicio: el **widget**; tocar «Reportar» | «Y el widget, hecho con Glance: el estado de mi último reporte y un botón que abre la cámara». |
 
 ---
 
 ## Video 3. Librerías: configuración, funcionamiento y dificultades
 
 - **Duración objetivo:** 7 a 8 minutos.
-- **Narra:** ver la tabla de arriba.
 - **Abre antes de grabar** (en el IDE, con letra grande):
   - [`gradle/libs.versions.toml`](../../gradle/libs.versions.toml): el catálogo con todas las versiones fijas.
   - [`shared/build.gradle.kts`](../../shared/build.gradle.kts) y [`androidApp/build.gradle.kts`](../../androidApp/build.gradle.kts).
@@ -136,52 +149,57 @@ scrcpy --record video.mp4 --max-size 1080 --show-touches --stay-awake
 - **Regla del proyecto que conviene contar:** antes de añadir o subir una librería se revisa su documentación vigente
   con context7 y la versión se fija en el catálogo (ver `CLAUDE.md`). Dependabot propone las subidas de versión.
 
-| Tiempo | Qué se muestra en pantalla | Qué se dice |
+| Tiempo | Pantalla | Qué se dice |
 |---|---|---|
-| 0:00–0:30 | Diagrama de arquitectura ([`docs/img/v2/arquitectura.svg`](../img/v2/arquitectura.svg)) | «En este video contamos qué librerías usamos, cómo se configuran y qué problemas tuvimos». |
-| 0:30–1:40 | `libs.versions.toml`, sección `[versions]` | «Todas las versiones viven en un solo archivo, el catálogo de versiones de Gradle». «Kotlin 2.4.21, AGP 9.5.3, Compose Multiplatform 1.12.2, Koin 4.2.2, supabase-kt 3.8.0 sobre Ktor 3.5.1». «Para Android: Room, WorkManager, CameraX, Maps Compose, ML Kit y Glance». «Koin y Supabase usan un BOM: una sola versión para toda la familia». |
-| 1:40–2:40 | `shared/build.gradle.kts`: el bloque `kotlin { android { … } jvm() }` | «El módulo `shared` es Kotlin Multiplatform: tiene el dominio y el acceso a datos sin nada de Android». «**Dificultad 1: AGP 9.** El plugin de Android 9 cambió la forma de configurar KMP: ya no se usa `androidTarget()`, sino el plugin Android-KMP (`com.android.kotlin.multiplatform.library`). Y en la app ya no hace falta el plugin `kotlin-android`, porque AGP 9 trae Kotlin integrado». «Lo resolvimos revisando la documentación vigente antes de tocar Gradle; las subidas de AGP llegaron por Dependabot (commits `595e93a` y `0ef8111`)». |
-| 2:40–3:40 | `arquitectura.md`: ADR-9 y ADR-17; luego `webPanel/package.json` | «**Dificultad 2: el panel web.** Al principio lo hicimos en Compose para web sobre Wasm (ADR-9)». «Pero estaba en Beta y dibuja todo en un `<canvas>`: sin HTML real no hay lectores de pantalla, ni búsqueda, ni pruebas por selectores, y el `.wasm` pesaba varios MB». «Lo pasamos a React + Vite + TypeScript con supabase-js (ADR-17, commit `dc7c75d`)». «Las reglas no se duplican: las hace cumplir el servidor». «Después cambiamos npm por pnpm (`6e1df08`) y hubo que corregir el lockfile en Vercel (`98a2c99`)». |
-| 3:40–4:50 | ADR-3 y ADR-22; `androidApp/build.gradle.kts`, línea de la clave de Maps | «**Dificultad 3: el mapa.** Empezamos con MapLibre y teselas gratis de OpenFreeMap (ADR-3)». «MapLibre trae un motor nativo pesado: para achicar el APK filtramos arquitecturas (`16b8653`)». «Luego pasamos a Google Maps con Maps Compose y agrupación (ADR-22, commit `ad6e95a`)». «Lo difícil fue la clave: necesita facturación, así que la restringimos por paquete y huella SHA-1 en Android, y por dominio con tope de 300 cargas al día en el panel». «La clave nunca está en el repo: se lee de un archivo local o de una variable del CI, y sin clave la app no se cae, solo avisa». |
-| 4:50–5:50 | ADR-7 y ADR-20; [`supabase/functions/notificar/index.ts`](../../supabase/functions/notificar/index.ts) arriba | «**Dificultad 4: las notificaciones push.** FCM usa ahora la API HTTP v1, que pide firmar un token de Google con la cuenta de servicio». «Primero la Edge Function guardaba la notificación; si FCM fallaba, el usuario se quedaba sin aviso (ADR-7)». «Lo cambiamos: la base de datos escribe la bandeja con un trigger y llama a la función con `pg_net`; la URL y el secreto se guardan en Vault (ADR-20)». «Además corregimos casos reales con el token del celular: `eb02142` y `e2a59c2`». |
-| 5:50–6:50 | ADR-15 y, en `libs.versions.toml`, el comentario sobre `androidx-test-espresso` | «**Dificultad 5: las pruebas de interfaz.** Primero usábamos un emulador en GitHub Actions, pero era lento y fallaba de forma intermitente». «Las pasamos a Robolectric: corren en la JVM, sin emulador, en segundos (ADR-15, commits `d5c865e` y `84d3657`)». «Un detalle: Compose UI Test traía espresso 3.5, que no sabe tocar la pantalla en las versiones nuevas de Robolectric; lo fijamos en 3.7.0». «Y en los tests de ViewModel había que instalar el hilo principal de prueba antes de crearlos (`8698f87`)». |
-| 6:50–7:30 | ADR-24 y ADR-14 | «**Dificultad 6: Room y Supabase.** Cada cambio de las tablas de Room sube la versión con su migración, nunca borrando la base, porque se perdería la cola de reportes (`a542d0e` y `8269295`)». «Y el plan gratis de Supabase pausa el proyecto tras 7 días sin uso: una GitHub Action semanal lo mantiene activo (ADR-14)». |
-| 7:30–8:00 | Terminal con `git log --oneline` | «En resumen: cada problema quedó escrito como una decisión (ADR) y resuelto en un commit. Así cualquiera del equipo entiende por qué el proyecto es como es». |
+| 0:00–0:30 | Diagrama de arquitectura ([`docs/img/v2/arquitectura.svg`](../img/v2/arquitectura.svg)) | «Contamos qué librerías usamos, cómo se configuran y qué problemas tuvimos». |
+| 0:30–1:30 | `libs.versions.toml`, sección `[versions]` | «Todas las versiones viven en un solo archivo». «Kotlin 2.4.21, AGP 9.5.3, Compose Multiplatform 1.12.2, Koin 4.2.2, supabase-kt 3.8.0 sobre Ktor 3.5.1». «Para Android: Room, WorkManager, CameraX, Maps Compose, ML Kit, Glance y Coil 3 para las fotos». «Koin y Supabase usan un BOM: una sola versión para toda la familia». |
+| 1:30–2:20 | `shared/build.gradle.kts`: el bloque `kotlin { android { … } jvm() }` | «**Dificultad 1: AGP 9.** Cambió la forma de configurar KMP: ya no es `androidTarget()`, sino el plugin Android-KMP. Y la app ya no necesita `kotlin-android`». «Lo resolvimos leyendo la documentación vigente antes de tocar Gradle (commits `595e93a` y `0ef8111`)». |
+| 2:20–3:00 | ADR-9 y ADR-17; `webPanel/package.json` | «**Dificultad 2: el panel.** Empezó en Compose para web, pero dibuja en un `<canvas>`: sin HTML real no hay accesibilidad». «Lo pasamos a React con TypeScript y supabase-js (ADR-17, `dc7c75d`)». |
+| 3:00–3:40 | ADR-22; `androidApp/build.gradle.kts`, la línea de la clave de Maps | «**Dificultad 3: el mapa.** De MapLibre pasamos a Google Maps con agrupación (ADR-22, `ad6e95a`)». «La clave está restringida por paquete y huella SHA-1, y en el panel por dominio, con tope diario». «Nunca está en el repo, y sin clave la app no se cae: avisa». |
+| 3:40–4:20 | ADR-20; `supabase/functions/notificar/index.ts` | «**Dificultad 4: el push.** Si FCM fallaba, el usuario se quedaba sin aviso». «Ahora la base escribe la bandeja con un trigger y llama a la función con `pg_net` (ADR-20)». |
+| 4:20–4:50 | ADR-15; en `libs.versions.toml`, el comentario de `androidx-test-espresso` | «**Dificultad 5: pruebas de interfaz.** El emulador en GitHub Actions era lento e inestable. Pasamos a Robolectric (ADR-15)». «Y fijamos espresso en 3.7.0, porque la 3.5 no sabía tocar la pantalla». |
+| 4:50–5:40 | `supabase/migrations/20261213120000_bucket_fotos.sql`; en la terminal, `git show --stat b66b7e8` | «**Dificultad 6: el bucket que no existía.** En local, `config.toml` crea el bucket `fotos` al arrancar Supabase. Pero `db push` no aplica eso en la nube: en producción no se podía subir ninguna foto». «Lo resolvimos con una migración que crea el bucket con los mismos límites, y una prueba pgTAP que lo comprueba (commit `b66b7e8`)». |
+| 5:40–6:30 | `androidApp/src/test/kotlin/pe/civika/app/e2e/MiniaturasE2ETest.kt`; `git show --stat 1261f71` | «**Dificultad 7: gráficos nativos en el CI.** La prueba de la miniatura decodificaba una foto con los gráficos nativos de Robolectric, y en el CI de Linux eso abortaba la JVM». «La solución: un interceptor de Coil que entrega una imagen ya hecha, sin red ni decodificar (commit `1261f71`)». |
+| 6:30–7:10 | `androidApp/src/main/kotlin/pe/civika/app/navigation/CivikaNavegacion.kt`, el bloque del permiso; `git show --stat df17158` | «**Dificultad 8: el aviso tapado.** Al enviar, el diálogo de permiso de notificaciones tapaba el aviso con el código». «Ahora el permiso espera a que no haya aviso a la vista, a seguir en el detalle y a que la app esté en primer plano (commit `df17158`)». |
+| 7:10–7:30 | ADR-24 y ADR-14 | «Además: cada cambio de Room sube la versión con su migración, nunca borrando la base, porque se perdería la cola. Y una Action semanal evita que el plan gratis de Supabase se pause». |
+| 7:30–8:00 | Terminal con `git log --oneline -12` | «Cada problema quedó escrito como una decisión (ADR) y resuelto en un commit. Así cualquiera entiende por qué el proyecto es como es». |
 
 ---
 
 ## Video 4. El código, explicado simple
 
 - **Duración objetivo:** 7 a 8 minutos.
-- **Narra:** ver la tabla de arriba.
-- **Idea guía:** seguir un dato desde la pantalla hasta la base de datos y de vuelta al celular. Pantalla →
+- **Idea guía:** seguir un reporte desde la pantalla hasta la base de datos y de vuelta al celular. Pantalla →
   ViewModel → repositorio → RPC en SQL → trigger → Edge Function → push.
-- **Archivos a abrir, en este orden** (todos existen en `main`; los números de línea son aproximados):
+- **Archivos a abrir, en este orden** (todos existen en `main`; las líneas son aproximadas, contadas en `b66b7e8`):
 
 | # | Archivo | Qué mostrar |
 |---|---|---|
-| 1 | [`androidApp/src/main/kotlin/pe/civika/app/feature/home/HomeScreen.kt`](../../androidApp/src/main/kotlin/pe/civika/app/feature/home/HomeScreen.kt) | `koinViewModel()` (línea ~81), `collectAsStateWithLifecycle()` (~83), `LazyColumn` (~120) e `item {}`, `LazyRow` con `items(…, key = { it.id })` (~156) |
-| 2 | [`androidApp/src/main/kotlin/pe/civika/app/feature/home/HomeViewModel.kt`](../../androidApp/src/main/kotlin/pe/civika/app/feature/home/HomeViewModel.kt) | `sealed interface HomeUiState` (Cargando, Error, Listo), el constructor (~70) que recibe **interfaces**, el `MutableStateFlow`, `elegirCategoria` (~116), `refrescar` (~121) y `alVolverLaRed()` (~102) |
-| 3 | [`shared/src/commonMain/kotlin/pe/civika/shared/data/Repositorios.kt`](../../shared/src/commonMain/kotlin/pe/civika/shared/data/Repositorios.kt), [`SupabaseIncidenteRepository.kt`](../../shared/src/commonMain/kotlin/pe/civika/shared/data/SupabaseIncidenteRepository.kt) y [`Fakes.kt`](../../shared/src/commonMain/kotlin/pe/civika/shared/data/Fakes.kt) | `interface IncidenteRepository` (~49), la implementación real `listar()` (~39) y `FakeIncidenteRepository` (~198) |
-| 4 | [`shared/src/commonMain/kotlin/pe/civika/shared/di/SharedModule.kt`](../../shared/src/commonMain/kotlin/pe/civika/shared/di/SharedModule.kt) y [`androidApp/src/main/kotlin/pe/civika/app/di/AppModule.kt`](../../androidApp/src/main/kotlin/pe/civika/app/di/AppModule.kt) | Koin elige Supabase o los `Fake…` (~54 y ~66); `viewModelOf(::HomeViewModel)` (~66 de AppModule) |
-| 5 | [`shared/src/commonMain/kotlin/pe/civika/shared/domain/TransicionesEstado.kt`](../../shared/src/commonMain/kotlin/pe/civika/shared/domain/TransicionesEstado.kt) y [`shared/src/commonTest/kotlin/pe/civika/shared/domain/TransicionesEstadoTest.kt`](../../shared/src/commonTest/kotlin/pe/civika/shared/domain/TransicionesEstadoTest.kt) | El mapa `permitidas`, `permitida()` y `siguientes()`; dos tests con `assertTrue`/`assertFalse` |
-| 6 | [`supabase/migrations/20261130090100_sugerencia_en_crear_reporte.sql`](../../supabase/migrations/20261130090100_sugerencia_en_crear_reporte.sql) | La firma de `crear_reporte` (~12), `security definer` y `set search_path = ''` (~31), el bloqueo por `cliente_id` (~66), `ST_Covers` (~127), `reglas_ruteo` (~135) y el `revoke … from public, anon` (~198) |
-| 7 | [`supabase/migrations/20261113090400_push_notificaciones.sql`](../../supabase/migrations/20261113090400_push_notificaciones.sql) y [`supabase/functions/notificar/index.ts`](../../supabase/functions/notificar/index.ts) | El trigger que lee Vault y llama con `net.http_post` (~20–62); en la función: `manejar` (~125), `obtenerTokenGoogle` (~84) y el `fetch` a FCM v1 (~171) |
-| 8 | [`androidApp/src/main/AndroidManifest.xml`](../../androidApp/src/main/AndroidManifest.xml) y [`androidApp/src/main/res/xml/widget_civika_info.xml`](../../androidApp/src/main/res/xml/widget_civika_info.xml) | El XML: el `receiver` del widget (~52), la clave de Maps como `meta-data` (~64) y `updatePeriodMillis="1800000"` (30 min) |
+| 1 | [`androidApp/src/main/kotlin/pe/civika/app/feature/home/HomeScreen.kt`](../../androidApp/src/main/kotlin/pe/civika/app/feature/home/HomeScreen.kt) | `koinViewModel()` (~74), `collectAsStateWithLifecycle()` (~76), `LazyColumn` (~112), `LazyRow` (~142) y `TarjetaIncidente` (~174) |
+| 2 | [`androidApp/src/main/kotlin/pe/civika/app/ui/components/MiniaturaIncidente.kt`](../../androidApp/src/main/kotlin/pe/civika/app/ui/components/MiniaturaIncidente.kt) | `MiniaturaIncidente` (~48): `AsyncImage` de Coil con `memoryCacheKey`/`diskCacheKey` por ruta; el ícono de la categoría si no hay foto o falla |
+| 3 | [`shared/src/commonMain/kotlin/pe/civika/shared/data/UrlsFirmadas.kt`](../../shared/src/commonMain/kotlin/pe/civika/shared/data/UrlsFirmadas.kt) | `UrlsFirmadas` (~18), `urls()` (~34) con el `Mutex` y `firmarPorPartes()` (~58) |
+| 4 | [`androidApp/src/main/kotlin/pe/civika/app/feature/home/HomeViewModel.kt`](../../androidApp/src/main/kotlin/pe/civika/app/feature/home/HomeViewModel.kt) | `sealed interface HomeUiState` (~37), el constructor con **interfaces** (~73), `elegirCategoria` (~122), `refrescar` (~127) y las `portadas` (~142) |
+| 5 | [`shared/src/commonMain/kotlin/pe/civika/shared/data/Repositorios.kt`](../../shared/src/commonMain/kotlin/pe/civika/shared/data/Repositorios.kt), [`SupabaseIncidenteRepository.kt`](../../shared/src/commonMain/kotlin/pe/civika/shared/data/SupabaseIncidenteRepository.kt) y [`Fakes.kt`](../../shared/src/commonMain/kotlin/pe/civika/shared/data/Fakes.kt) | `interface IncidenteRepository` (~50) con `entidadQueAtiende` (~88); en la real, `createSignedUrls` (~88) y la llamada a `entidad_que_atiende` (~156); `FakeIncidenteRepository` (~244) |
+| 6 | [`shared/src/commonMain/kotlin/pe/civika/shared/di/SharedModule.kt`](../../shared/src/commonMain/kotlin/pe/civika/shared/di/SharedModule.kt) y [`androidApp/src/main/kotlin/pe/civika/app/di/AppModule.kt`](../../androidApp/src/main/kotlin/pe/civika/app/di/AppModule.kt) | Koin elige Supabase o los `Fake…`; `viewModelOf(::HomeViewModel)` (~66 de AppModule) |
+| 7 | [`supabase/migrations/20261212090000_categorias_y_entidad_que_atiende.sql`](../../supabase/migrations/20261212090000_categorias_y_entidad_que_atiende.sql) | `private.ruteo` (~87) con `ST_Covers` (~97) y su `revoke` (~106); `entidad_que_atiende` (~115) con `security definer`, `set search_path = ''` y `revoke … from public, anon` (~136); `crear_reporte` (~143), el bloqueo por `cliente_id` (~200) y el uso de `private.ruteo` (~257) |
+| 8 | [`androidApp/src/main/kotlin/pe/civika/app/feature/incidente/LineaDeTiempo.kt`](../../androidApp/src/main/kotlin/pe/civika/app/feature/incidente/LineaDeTiempo.kt) y [`LineaDeTiempoTest.kt`](../../androidApp/src/test/kotlin/pe/civika/app/feature/incidente/LineaDeTiempoTest.kt) | `sealed interface Plazo` (~14), `lineaDeTiempo()` (~36) y `plazoDe()` (~95); un test, por ejemplo `resueltoDiceEnCuantosDiasSeResolvio` (~70) |
+| 9 | [`supabase/migrations/20261113090400_push_notificaciones.sql`](../../supabase/migrations/20261113090400_push_notificaciones.sql) y [`supabase/functions/notificar/index.ts`](../../supabase/functions/notificar/index.ts) | El trigger que lee Vault (~31) y llama con `net.http_post`; en la función: `obtenerTokenGoogle` (~84), `manejar` (~125) y el `fetch` a FCM v1 (~171) |
+| 10 | [`androidApp/src/main/AndroidManifest.xml`](../../androidApp/src/main/AndroidManifest.xml) y [`androidApp/src/main/res/xml/widget_civika_info.xml`](../../androidApp/src/main/res/xml/widget_civika_info.xml) | El `receiver` del widget (~51), la clave de Maps como `meta-data` (~64) y `updatePeriodMillis="1800000"` (30 min) |
 
-| Tiempo | Qué se muestra en pantalla | Qué se dice |
+| Tiempo | Pantalla | Qué se dice |
 |---|---|---|
-| 0:00–0:30 | Árbol del proyecto en el IDE: `shared/`, `androidApp/`, `webPanel/`, `supabase/` | «El proyecto tiene cuatro partes: `shared` con las reglas, `androidApp` con las pantallas, `webPanel` con el panel y `supabase` con la base de datos». «Vamos a seguir un dato de la pantalla a la base y de vuelta». |
-| 0:30–1:40 | Archivo 1, `HomeScreen.kt` | «Esta es la pantalla Inicio, escrita en Jetpack Compose: en vez de XML, la interfaz son funciones de Kotlin». «`koinViewModel()` nos da el ViewModel y `collectAsStateWithLifecycle()` redibuja la pantalla cuando cambia el estado». «Aquí está el `LazyColumn`: es nuestro RecyclerView. Cada `item {}` es una fila y solo se dibuja lo visible». «Adentro, un `LazyRow` con los chips; la `key` evita redibujar filas que no cambiaron». |
-| 1:40–2:50 | Archivo 2, `HomeViewModel.kt` | «El ViewModel guarda el estado de la pantalla y sobrevive a la rotación». «El estado es una `sealed interface` con tres casos: Cargando, Error y Listo. La pantalla dibuja uno de los tres, nunca un estado a medias». «Fíjense en el constructor: recibe **interfaces**, no clases concretas. Por eso podemos probarlo sin internet». «`refrescar()` vuelve a cargar, y `alVolverLaRed()` recarga solo cuando regresa la señal». |
-| 2:50–3:50 | Archivo 3: la interfaz, la implementación real y el Fake | «`IncidenteRepository` dice *qué* se puede hacer: listar, ver el detalle, apoyar». «`SupabaseIncidenteRepository` dice *cómo*: llama a Supabase con supabase-kt». «Y `FakeIncidenteRepository` hace lo mismo con datos de ejemplo en memoria. Lo usamos en las pruebas y en el modo demostración». |
-| 3:50–4:20 | Archivo 4, los módulos de Koin | «Koin es la inyección de dependencias: decide qué implementación recibe cada ViewModel. Si no hay URL de Supabase, la app arranca con los Fake». |
-| 4:20–5:10 | Archivo 5, `TransicionesEstado.kt` y su test; en la terminal, `./gradlew :shared:jvmTest` | «Las reglas de negocio viven en `shared`, sin nada de Android. Esta tabla dice qué cambios de estado se permiten y quién puede hacerlos: por ejemplo, solo la entidad pasa de Derivado a En atención». «Y este es su test: comprueba que un moderador sí puede rechazar y una entidad no». «Escribimos primero el test y luego el código». |
-| 5:10–6:20 | Archivo 6, la migración con `crear_reporte` | «Este es el corazón del backend: una función de PostgreSQL que se llama desde la app». «Es `security definer` con `search_path` vacío, y se le quita el permiso a los anónimos: solo un usuario con sesión la ejecuta». «Si el celular reintenta el mismo envío, busca el `cliente_id` y devuelve el mismo incidente: nunca se duplica». «Con `ST_Covers` de PostGIS ve en qué zona cae el punto, y con `reglas_ruteo` elige la entidad. Con regla, el incidente nace Derivado; sin regla, va a revisión». |
-| 6:20–7:20 | Archivo 7: el trigger y la Edge Function | «Cuando se guarda una notificación, este trigger lee la URL y el secreto desde Vault y llama a la Edge Function con `pg_net`». «La función, en TypeScript con Deno, verifica el secreto, busca los tokens del usuario, pide un token a Google y envía el push por FCM v1». «Si algo falla, el cambio de estado ya quedó guardado: el push nunca lo bloquea». |
-| 7:20–7:50 | Archivo 8, los XML | «Y sí hay XML: el manifiesto declara el widget y la clave de Maps, y este XML define el tamaño del widget y que se actualice cada 30 minutos, el mínimo del sistema». |
-| 7:50–8:00 | Terminal con los tests en verde | «Todo esto lo prueban más de 300 pruebas automáticas que corren en cada cambio. Gracias». |
+| 0:00–0:30 | Árbol del proyecto: `shared/`, `androidApp/`, `webPanel/`, `supabase/` | «Cuatro partes: `shared` con las reglas, `androidApp` con las pantallas, `webPanel` con el panel y `supabase` con la base». «Vamos a seguir un reporte de la pantalla a la base y de vuelta». |
+| 0:30–1:10 | Archivo 1, `HomeScreen.kt` | «La pantalla Inicio, en Jetpack Compose: la interfaz son funciones de Kotlin». «`koinViewModel()` da el ViewModel y `collectAsStateWithLifecycle()` redibuja cuando cambia el estado». «El `LazyColumn` es nuestro RecyclerView: solo dibuja lo visible». |
+| 1:10–1:50 | Archivo 2, `MiniaturaIncidente.kt` | «La miniatura de cada tarjeta. Coil descarga la foto con `AsyncImage`». «La clave de la caché es la ruta, no la URL: la URL firmada cambia cada vez, y con ella la foto parpadearía». «Si no hay foto o falla, se ve el ícono de la categoría». |
+| 1:50–2:30 | Archivo 3, `UrlsFirmadas.kt` | «Las fotos son privadas: se leen con una URL firmada que vence». «Esta clase guarda las URL en memoria hasta poco antes de vencer y pide las que faltan en un solo lote». «Si una ruta está rota, parte el lote en mitades hasta aislarla: las demás fotos se ven igual». |
+| 2:30–3:10 | Archivo 4, `HomeViewModel.kt` | «El ViewModel guarda el estado y sobrevive a la rotación». «El estado es una `sealed interface`: Cargando, Error o Listo». «El constructor recibe **interfaces**: por eso se prueba sin internet». |
+| 3:10–3:50 | Archivos 5 y 6: la interfaz, la real, el Fake y Koin | «`IncidenteRepository` dice *qué* se puede hacer; `SupabaseIncidenteRepository`, *cómo*, con supabase-kt». «El Fake hace lo mismo en memoria, para las pruebas». «Koin decide cuál recibe cada ViewModel». |
+| 3:50–5:00 | Archivo 7, la migración con `private.ruteo` y `entidad_que_atiende` | «Esta es la regla de ruteo: con `ST_Covers` de PostGIS ve en qué zona cae el punto y busca la entidad de esa categoría». «`entidad_que_atiende` la usa para mostrar «Lo atenderá» antes de enviar, y `crear_reporte` la usa para derivar. Una sola función: lo anunciado y lo derivado nunca se contradicen». «Son `security definer` con `search_path` vacío y sin permiso para anónimos». «Y si el celular reintenta, `cliente_id` devuelve el mismo reporte: nunca se duplica». |
+| 5:00–5:50 | Archivo 8, `LineaDeTiempo.kt` y su test; en la terminal, `./gradlew :androidApp:testDebugUnitTest --tests "*LineaDeTiempoTest"` | «La línea de tiempo del detalle es una función pura: recibe el caso y su historial y devuelve los pasos». «`Plazo` dice si quedan días, si está vencido o en cuántos días se resolvió». «El test lo comprueba sin abrir ninguna pantalla». |
+| 5:50–6:50 | Archivo 9: el trigger y la Edge Function | «Cuando la entidad cambia el estado, un trigger guarda la notificación y llama a la Edge Function con `pg_net`; la URL y el secreto están en Vault». «La función, en TypeScript con Deno, pide un token a Google y envía el push por FCM v1». «Si falla, el cambio ya quedó guardado y el aviso está en la campana». |
+| 6:50–7:30 | Archivo 10, los XML | «Y sí hay XML: el manifiesto declara el widget y la clave de Maps, y este archivo define el widget y que se actualice cada 30 minutos, el mínimo del sistema». |
+| 7:30–8:00 | Terminal con los tests en verde | «Todo esto lo prueban cientos de pruebas automáticas que corren en cada cambio. Gracias». |
 
-> **Números para citar sin inventar** (contados en `main` el 2026-12-12): 146 pruebas `@Test` en `shared`, 173 en
-> `androidApp` (incluidos 8 flujos E2E con Robolectric), 10 suites pgTAP, 86 casos Vitest en el panel, 5 pruebas Deno
-> de `notificar`, 15 migraciones SQL, 25 ADR y 36 PR fusionados.
+> **Números para citar sin inventar** (contados en `main`, commit `b66b7e8`, el 2026-12-13): 170 pruebas `@Test` en
+> `shared`, 214 en `androidApp` (con 9 archivos de flujos E2E en Robolectric), 13 archivos pgTAP, 86 casos Vitest en
+> el panel, 5 pruebas Deno de `notificar`, 18 migraciones SQL, 26 ADR y 40 PR fusionados.

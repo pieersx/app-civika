@@ -5,120 +5,170 @@ Duración objetivo: **14 minutos**, más las preguntas. Diapositivas: [Cívika �
 (13 láminas, con notas del expositor en cada una).
 
 - **Expone:** Pieers (tech lead). Lleva las láminas, el celular y el panel.
-- **Si hay un ayudante:** solo cambia de ventana en la laptop y vigila el cronómetro. No habla.
-- **Cuentas de demo** (las contraseñas están en el archivo fuera del repo, #50; nunca se escriben aquí ni se dictan):
-  - **Ciudadano demo:** con reportes y apoyos del piloto. Es la sesión abierta en el celular.
-  - **Entidad demo:** personal de la entidad que recibe las categorías del punto de la demo, con TOTP en la app
-    autenticadora del tech lead.
-  - **Moderador demo:** con TOTP. Solo se usa si preguntan por la moderación (RF-16).
-  - El duplicado del paso 3 no necesita otra cuenta: los incidentes `DEMO-…` de `supabase/demo.sql` los reportaron
-    ciudadanos ficticios.
+- **Si hay un ayudante:** solo cambia de ventana en la laptop, lleva el segundo celular y vigila el cronómetro. No
+  habla.
+- **Qué se muestra:** la app **v1.2.0** (APK de GitHub Releases, con miniaturas), el panel publicado
+  (https://civika-panel.vercel.app) y producción con los 24 casos de demostración `DEMO-001` a `DEMO-024`.
+- **Si una lámina quedó con «5 pasos» o «3 categorías»:** no la corrijas en vivo. Úsala de puente: «así era antes de
+  la revisión del 30-nov; ahora verán cómo quedó».
+
+## Cuentas de la demo
+
+Las contraseñas están en `.env.e2e` (fuera de git). **Nunca** se escriben aquí, en las láminas ni se dictan: se
+escriben fuera de cámara o con el gestor de contraseñas.
+
+| Cuenta | Rol | Dónde | Para qué |
+|---|---|---|---|
+| `ciudadano.demo@civika.test` | Ciudadana («Ana») | Celular principal, en scrcpy | Reporta con foto real; recibe el push |
+| `vecino1.demo@civika.test` | Ciudadano | Segundo celular (o emulador en la laptop) | Apoya el reporte recién creado |
+| `vecino2.demo@civika.test` | Ciudadano | Reserva | Solo si `vecino1` falla |
+| `unmsm.demo@civika.test` | Entidad (UNMSM) | Panel, ventana 1 | Cambia el caso a «En atención» |
+| `moderacion.demo@civika.test` | Moderación | Panel, ventana 2 (perfil o ventana privada aparte) | Revisa la cola y las denuncias |
+
+- `unmsm.demo` y `moderacion.demo` tienen MFA obligatorio (TOTP en la app autenticadora del tech lead). Las dos
+  sesiones se abren **antes** de empezar, cada una en su propio perfil del navegador: en la misma ventana, una sesión
+  cierra la otra.
+- El reporte en vivo se hace **dentro del campus**: ahí la regla de ruteo lo deriva a UNMSM, que es la entidad de
+  `unmsm.demo`. En los alrededores lo atendería otra entidad simulada y el panel de UNMSM no lo vería.
 
 ## Minuto a minuto
 
-| Tiempo | Habla | Qué se muestra | Qué se dice (idea, no texto leído) |
-|---|---|---|---|
-| 0:00–0:40 | Pieers | Lámina 1, portada | Quién soy, qué es Cívika, qué viene en 14 minutos. |
-| 0:40–1:30 | Pieers | Láminas 2 y 3, problema y solución | Las tres preguntas sin respuesta y la solución en una frase. |
-| 1:30–2:10 | Pieers | Lámina 4, actores | Ciudadano en la app; entidad y moderación en el panel. Reporte ≠ incidente. |
-| 2:10–3:10 | Pieers | Lámina 5, arquitectura | KMP `shared` + Compose; panel React; Supabase; las reglas en RPC de SQL; push por FCM. |
-| 3:10–3:50 | Pieers | Lámina 6, lo nativo | Cámara, ML Kit en el celular (≥ 0,6), mapa, sin conexión, push y widget. «Ahora lo verán». |
-| 3:50–4:30 | Pieers | Lámina 7, duplicados | 30 → 1. Radio por categoría (50, 30 y 25 m) y ventana de 30 días. |
-| 4:30–5:00 | Pieers | Lámina 8, transparencia | Sin cuenta, mismas cifras que el panel, umbral de 5. |
-| 5:00–5:40 | Pieers | Lámina 9, calidad | 146 + 8 + 10, CI en cada PR, accesibilidad. |
-| 5:40–6:20 | Pieers | Lámina 10, decisiones | ADR-2, ADR-6, ADR-9 y ADR-13, una frase cada una. |
-| 6:20–6:30 | Pieers | Lámina 11, demo | «Vamos al celular». Cambiar a la ventana de scrcpy. |
-| 6:30–7:10 | Pieers | **Paso 1. Ingreso** | Ver abajo. |
-| 7:10–8:20 | Pieers | **Paso 2. Reporte con foto y sugerencia** | |
-| 8:20–9:10 | Pieers | **Paso 3. Duplicado** | |
-| 9:10–10:20 | Pieers | **Paso 4. Modo avión** | |
-| 10:20–11:10 | Pieers | **Paso 5. Panel: la entidad cambia el estado** | |
-| 11:10–11:40 | Pieers | **Paso 6. Push en el celular** | |
-| 11:40–12:10 | Pieers | **Paso 7. Transparencia** | |
-| 12:10–12:40 | Pieers | **Paso 8. Widget** | |
-| 12:40–13:30 | Pieers | Lámina 12, trabajo futuro | Movimiento, acceso y seguridad. |
-| 13:30–14:00 | Pieers | Lámina 13, cierre | Gracias, repositorio, preguntas. |
+| Tiempo | Pantalla | Qué se dice (idea, no texto leído) |
+|---|---|---|
+| 0:00–0:40 | Lámina 1, portada | Quién soy, qué es Cívika y qué viene en 14 minutos. |
+| 0:40–1:20 | Láminas 2 y 3, problema y solución | ¿A quién le aviso? ¿Ya lo reportaron? ¿Lo arreglaron? La solución en una frase. |
+| 1:20–1:50 | Lámina 4, actores | El ciudadano usa la app. La entidad y moderación, el panel. En la app se dice «problema»; en el panel, «incidente». |
+| 1:50–2:40 | Lámina 5, arquitectura | KMP `shared` + Compose; panel en React; Supabase; las reglas en RPC de SQL; push por FCM. |
+| 2:40–3:10 | Lámina 6, lo nativo | Cámara, ML Kit en el celular, Google Maps, sin conexión, push y widget. «Ahora lo verán». |
+| 3:10–3:40 | Lámina 7, duplicados | 30 vecinos, 1 caso con 30 apoyos. El radio depende de la categoría (de 25 a 50 m), en 30 días. |
+| 3:40–4:00 | Lámina 8, transparencia | Sin cuenta, las mismas cifras que el panel, con un mínimo de 5 casos por zona. |
+| 4:00–4:30 | Lámina 9, calidad | Pruebas en cada PR (ver «Números» al final), accesibilidad AA y 48 dp. |
+| 4:30–5:10 | Lámina 10, decisiones | ADR-2 (reglas en SQL), ADR-6 (cola sin duplicados), ADR-13 (ML Kit) y ADR-26 (lo que cambió tras la revisión). |
+| 5:10–5:20 | Lámina 11, demo | «Vamos al celular». Cambiar a la ventana de scrcpy. |
+| 5:20–5:50 | **Paso 1. Inicio** | Ver abajo. |
+| 5:50–7:20 | **Paso 2. Reporte en 3 pasos con foto real** | |
+| 7:20–7:50 | **Paso 3. Detalle y seguimiento** | |
+| 7:50–8:40 | **Paso 4. Un vecino apoya (duplicado)** | |
+| 8:40–9:30 | **Paso 5. Panel: la entidad empieza la atención** | |
+| 9:30–10:00 | **Paso 6. Push y línea de tiempo** | |
+| 10:00–10:40 | **Paso 7. Un caso resuelto** | |
+| 10:40–11:20 | **Paso 8. Panel: moderación** | |
+| 11:20–11:50 | **Paso 9. Transparencia sin cuenta** | |
+| 11:50–12:10 | **Paso 10. Widget** (opcional) | |
+| 12:10–13:20 | Lámina 12, trabajo futuro | Probar con usuarios reales, entidades de verdad y otro distrito. |
+| 13:20–14:00 | Lámina 13, cierre | Gracias, repositorio y preguntas. |
 
-Si a los 6:30 ya vas tarde, salta las notas de las láminas 9 y 10 y di solo el título. Si a los 11:10 vas tarde,
-recorta en este orden: paso 8 (widget), paso 7 (transparencia).
+Si a los 5:20 vas tarde, di solo el título de las láminas 9 y 10. Si a los 10:00 vas tarde, recorta en este orden:
+paso 10 (widget), paso 7 (resuelto), paso 9 (Transparencia; queda la lámina 8).
 
 ## Los pasos de la demo
 
-### Paso 1. Ingreso (40 s)
+### Paso 1. Inicio (30 s) — `ciudadano.demo`, celular principal
 
-- **Se muestra:** la app abierta en Home, sin sesión. «Ingresar» con la cuenta **Ciudadano demo** (el correo ya está
-  escrito o autocompletado; la contraseña se escribe fuera de cámara o con el gestor).
-- **Se dice:** «El registro manda un correo de confirmación; para no depender del correo en vivo, entro con una cuenta
-  de demo». Mostrar que Home ya tiene incidentes del piloto en el mapa, con las señales de forma.
-- **Plan B:** si Auth no responde, la sesión ya está abierta en el segundo celular o en el video de respaldo
-  (minuto 0:00 del video). Si el docente quiere ver un registro en vivo, se hace al final, en las preguntas.
+- **Se muestra:** Inicio con la sesión ya abierta. Bajar despacio por «Problemas cerca»: cada tarjeta tiene la foto
+  (o el ícono de su categoría), «Categoría · Entidad · a N m» y los apoyos con su ícono. Señalar la campana (la única
+  entrada a Notificaciones) y la tarjeta Transparencia (la única entrada a Transparencia).
+- **Se dice:** «En cada tarjeta se ve a quién le toca: UNMSM, la Municipalidad, Limpieza pública o Sedapal. Son
+  entidades simuladas. Las fotos son reales, con licencia libre, y los casos están marcados DEMO».
+- **Plan B:** si Inicio muestra «Sin conexión», tocar reintentar; si sigue, pasar al video (tramo «Inicio»).
 
-### Paso 2. Reporte con foto y sugerencia de ML Kit (70 s)
+### Paso 2. Reporte en 3 pasos con foto real (90 s) — `ciudadano.demo`
 
-- **Se muestra:** «Reportar problema» → «Tomar foto». Fotografiar la **foto impresa de una vereda rota** que llevas
-  (o una escalera o basura real del aula). En el paso de categoría aparece el chip de sugerencia con su porcentaje.
-  Tocar el chip, escribir una descripción corta y «Enviar reporte». Mostrar el código `CVK-…`.
-- **Se dice:** «La sugerencia la hace ML Kit dentro del celular: la foto no sale a nadie y funciona sin señal. Solo
-  aparece si la confianza llega a 0,6, y yo siempre decido».
-- **Plan B:** si no sale el chip (confianza baja), decirlo como virtud: «no adivina cuando no está seguro», y elegir
-  la categoría a mano. Si la cámara falla, «Elegir de galería» con la foto de respaldo ya guardada en el celular.
+- **Se muestra:** «Reportar».
+  1. **Foto y categoría.** «Tomar foto» a la **foto impresa** (bolsas de basura, una vereda rota o una escalera sin
+     baranda). Aparece el chip «Sugerencia: … · N %». Tocarlo. Señalar la grilla de 7 categorías con íconos y la línea
+     «¿Robo o peligro? Llama al 105.».
+  2. **Lugar y descripción.** El pin sale de «Usar mi ubicación»; se puede arrastrar el mapa. Escribir una
+     descripción corta («Bolsas junto al paradero»).
+  3. **Revisar y enviar.** Señalar «Lo atenderá: UNMSM» **antes** de enviar. «Enviar reporte».
+- **Se dice:** «Antes eran 5 pantallas; ahora son 3». «La sugerencia la calcula ML Kit en el celular, sin internet.
+  Nunca se elige sola: yo la acepto con un toque». «Y antes de enviar ya sé quién lo va a atender».
+- **Plan B:**
+  - Si no sale el chip: «no adivina cuando no está seguro» (pide 60 % o más) y elegir la categoría a mano. El
+    modelo solo sugiere 4 de las 7 categorías: pistas y veredas, residuos, accesibilidad y parques.
+  - Si la cámara falla: «Elegir de la galería» con la foto de respaldo ya guardada.
+  - Si el pin cae fuera de la zona piloto, la app no deja continuar: arrastrar el mapa hacia el campus.
 
-### Paso 3. Detección de duplicado (50 s)
+### Paso 3. Detalle y seguimiento (30 s) — `ciudadano.demo`
 
-- **Se muestra:** un segundo reporte, de la misma categoría que un incidente `DEMO-…` abierto (por ejemplo DEMO-004,
-  bache en la pista junto al comedor). En el paso de ubicación, el punto se mueve hasta ese incidente. Antes de enviar, la app muestra el incidente cercano y pregunta si es el mismo.
-  «Sí, es el mismo» → apoyo registrado.
-- **Se dice:** «Si 30 vecinos ven el mismo bache, la entidad recibe 1 incidente con 30 apoyos, no 30 quejas. El radio
-  depende de la categoría y se mide en metros con PostGIS».
-- **Plan B:** si no aparece el duplicado (GPS impreciso dentro del aula), acercarse a la ventana o mostrar el tramo
-  del video. Contarlo con la lámina 7.
+- **Se muestra:** no hay pantalla «Enviado»: se abre el detalle con el aviso «Enviado · CVK-… · Lo atenderá UNMSM».
+  Si es el primer envío en ese celular, cuando el aviso se va aparece el permiso de notificaciones: **Permitir**.
+  Bajar hasta «Seguimiento»: Reportado → Derivado a UNMSM, con «Quedan N días» junto al paso actual.
+- **Se dice:** «El código sirve para seguir el caso. El permiso se pide después del aviso, para no taparlo».
+- **Anota el código** `CVK-…` en un papel: se usa en el paso 5.
+- **Plan B:** si el envío queda «pendiente» (mala señal), decirlo como virtud: «queda en la cola y WorkManager lo
+  envía solo». Seguir con un caso `DEMO-…` derivado a UNMSM del campus (por ejemplo `DEMO-005`, residuos frente a
+  Medicina).
 
-### Paso 4. Modo avión: cola y sincronización (70 s)
+### Paso 4. Un vecino apoya: detección de duplicado (50 s) — `vecino1.demo`, segundo celular
 
-- **Se muestra:** activar el modo avión desde la cortina. Home muestra «Sin conexión · datos de hace X min» con la
-  última lista. Crear un reporte: queda en «Mis reportes» como pendiente de envío. Desactivar el modo avión: en
-  segundos pasa a enviado y recibe su código.
-- **Se dice:** «Primero se guarda en Room y WorkManager lo reintenta. Cada reporte lleva un identificador generado en
-  el celular, así que reintentar nunca crea duplicados».
-- **Ojo:** scrcpy va **por cable USB**: el modo avión corta el Wi-Fi y mataría una conexión inalámbrica.
-- **Plan B:** si la sincronización tarda más de 20 s, seguir con el paso 5 y volver a «Mis reportes» al final; o
-  mostrar el tramo del video.
+- **Se muestra:** en el segundo celular, «Reportar» en el mismo lugar y con la misma categoría (foto a la misma foto
+  impresa). En el paso 3 aparece «¿Ya está reportado?» con el caso de Ana, a pocos metros. «Apoyar ese».
+- **Se dice:** «Si 30 vecinos ven lo mismo, la entidad recibe 1 caso con 30 apoyos, no 30 quejas. La distancia la
+  mide PostGIS en metros». «En el detalle hay un solo botón Apoyar, con foto opcional».
+- **Plan B:** si no aparece el parecido (GPS impreciso), abrir el caso desde «Problemas cerca» y tocar «Apoyar» en el
+  detalle (la hoja permite añadir foto). Si no hay segundo celular: contarlo con la lámina 7 y seguir.
 
-### Paso 5. Panel web: la entidad cambia el estado (50 s)
+### Paso 5. Panel: la entidad empieza la atención (50 s) — `unmsm.demo`, panel ventana 1
 
-- **Se muestra:** el navegador con el panel publicado, ya dentro con **Entidad demo** (el segundo factor se ingresó
-  antes de empezar). Abrir el incidente del paso 2 por su código, cambiarlo a «En atención» con un comentario público.
-- **Se dice:** «La entidad trabaja en el panel web. Las transiciones permitidas las valida el servidor, no el botón».
+- **Se muestra:** el panel ya dentro (MFA ingresado antes). Lista de incidentes con el filtro de 7 categorías;
+  abrir el incidente con el código del paso 3. Mostrar el historial y los apoyos. «Empezar atención», con una nota
+  corta.
+- **Se dice:** «La entidad trabaja en el panel web. Solo ve lo suyo, y las transiciones permitidas las valida el
+  servidor, no el botón». «Sus otras acciones son Marcar como resuelto y Enviar a revisión».
 - **Plan B:** si el panel publicado no carga, el panel local (`pnpm dev`) contra el mismo Supabase, ya abierto en otra
   pestaña. Si no hay red, el tramo del video.
 
-### Paso 6. Push en el celular (30 s)
+### Paso 6. Push y línea de tiempo (30 s) — `ciudadano.demo`
 
-- **Se muestra:** volver a scrcpy. Llega el aviso del canal «Estado de reportes». Tocarlo abre el detalle con el
-  rombo «En atención».
-- **Se dice:** «Un trigger escribe la notificación y llama a la Edge Function, que envía el push por FCM. Le llega a
-  todos los seguidores del incidente, no a quien hizo el cambio».
-- **Plan B:** si el push no llega en 15 s, abrir la bandeja de Notificaciones de la app: la notificación está ahí
-  aunque FCM falle (ADR-20).
+- **Se muestra:** volver a scrcpy. Llega el aviso del canal «Estado de reportes». Tocarlo abre el detalle: en
+  «Seguimiento» el paso actual es «En atención».
+- **Se dice:** «Un trigger guarda la notificación y llama a una Edge Function que envía el push por FCM. Les llega a
+  quienes siguen el caso, no a quien hizo el cambio».
+- **Plan B:** si el push no llega en 15 s, abrir la campana: la notificación está ahí aunque FCM falle (ADR-20).
 
-### Paso 7. Transparencia (30 s)
+### Paso 7. Un caso resuelto (40 s) — `ciudadano.demo`
 
-- **Se muestra:** Home → «Transparencia». Indicadores de la zona: recibidos, resueltos, días de atención y % dentro
-  del plazo. Si alguna zona tiene menos de 5 incidentes, señalar «Aún no hay datos suficientes».
-- **Se dice:** «Sin cuenta y con exactamente el mismo cálculo que ve la entidad».
+- **Se muestra:** un caso resuelto con fotos (por ejemplo `DEMO-007`, pista con grietas en el campus). En
+  «Seguimiento», «Resuelto en N días». Si Ana lo sigue, aparece «¿Sigue arreglado?».
+- **Se dice:** «Cuando la entidad marca resuelto, quienes siguen el caso confirman. Si tres dicen que sigue igual, se
+  reabre. Así se evitan cierres falsos».
+- **Plan B:** si «¿Sigue arreglado?» no aparece (Ana no sigue ese caso), mostrarlo en el segundo celular con
+  `vecino1.demo`, o solo contarlo.
+
+### Paso 8. Panel: moderación (40 s) — `moderacion.demo`, panel ventana 2
+
+- **Se muestra:** cambiar a la ventana de moderación. «Moderación»: pestaña «En revisión» (por ejemplo `DEMO-002` y
+  `DEMO-021`) y pestaña «Denuncias pendientes». Luego «Mapa» (agrupación de Google Maps) e «Indicadores».
+- **Se dice:** «La moderación es por excepción: lo que ninguna entidad reconoce o lo que los vecinos denuncian. Con 3
+  denuncias un caso pasa solo a revisión».
+- **Plan B:** si no hay denuncias pendientes, decir que la pestaña se llena con la primera denuncia y seguir.
+
+### Paso 9. Transparencia sin cuenta (30 s) — segundo celular, sin sesión
+
+- **Se muestra:** en el segundo celular, Perfil → cerrar la sesión de `vecino1.demo`. Inicio muestra un solo bloque
+  «Iniciar sesión». Tocar la tarjeta Transparencia: por zona, problemas recibidos y resueltos, días promedio de
+  atención y % resueltos dentro del plazo.
+- **Se dice:** «Esto lo ve cualquiera, sin cuenta, con el mismo cálculo que ve la entidad en su panel».
 - **Plan B:** lámina 8.
 
-### Paso 8. Widget (30 s)
+### Paso 10. Widget (20 s, opcional) — `ciudadano.demo`
 
-- **Se muestra:** ir a la pantalla de inicio. El widget muestra el estado del último reporte («En atención», con su
-  forma). Tocar «Reportar»: abre la cámara directo.
-- **Se dice:** «Reportar en menos pasos y ver cómo va sin abrir la app».
-- **Plan B:** si el widget no se actualizó, se dice que se actualiza con el push y se muestra en el video.
+- **Se muestra:** la pantalla de inicio del celular principal. El widget muestra el estado del último reporte («Estado:
+  En atención»). Tocar «Reportar»: abre directo la foto.
+- **Se dice:** «Reportar con menos toques y ver cómo va sin abrir la app».
+- **Plan B:** si no se actualizó, decir que se pone al día al abrir la app o cada 30 minutos.
+
+## Si sobra tiempo o lo piden: modo avión
+
+Activar el modo avión en el celular principal. Inicio muestra «Sin conexión» con la última lista. Hacer un reporte:
+queda «Guardado: se enviará al volver la señal». Quitar el modo avión: en segundos tiene su código. «Primero se guarda
+en Room y WorkManager lo reintenta. Cada reporte lleva un identificador del celular: reintentar nunca duplica».
+**Ojo:** scrcpy va por **cable USB**; el modo avión corta el Wi-Fi y mataría una conexión inalámbrica.
 
 ## Proyectar y grabar con scrcpy
 
-Usa scrcpy 3.x por **cable USB** (ver el paso 4). Comprueba la versión con `scrcpy --version` y el celular con
-`adb devices`.
+Usa scrcpy 3.x por **cable USB**. Comprueba la versión con `scrcpy --version` y el celular con `adb devices`.
 
 ```bash
 # Proyectar durante la demo: toques visibles, pantalla siempre encendida, sin audio
@@ -126,47 +176,66 @@ scrcpy --show-touches --stay-awake --no-audio --max-size=1600 --window-title="C�
 
 # Grabar el video de respaldo viendo la ventana a la vez
 scrcpy --record=demo.mp4 --show-touches --stay-awake --max-size=1600 --video-bit-rate=8M
-
-# Grabar sin ventana (se detiene con Ctrl+C)
-scrcpy --no-playback --no-window --record=demo.mp4
 ```
 
-- El **video de respaldo** se graba en el ensayo con el guion completo (pasos 1 a 8), de corrido, sin cortes. Se anota
-  el minuto en que empieza cada paso para saltar directo. Se guarda en la laptop y en una USB.
-- No uses `--turn-screen-off`: el público no lo necesita, pero el celular tiene que mostrar la cámara.
+- El **video de respaldo** se graba en el ensayo con los pasos 1 a 10, de corrido. Se anota el minuto en que empieza
+  cada paso para saltar directo. Se guarda en la laptop y en una USB.
+- No uses `--turn-screen-off`: el celular tiene que mostrar la cámara.
 
 ## Checklist de 10 minutos antes
 
-1. Celular cargado al 100 %, conectado por USB, «No molestar» activado **con excepción** de Cívika (o con las
-   notificaciones de Cívika permitidas).
-2. `adb devices` ve el celular; la ventana de scrcpy abierta con el comando de proyección.
-3. App instalada en la versión final; sesión de **Ciudadano demo** abierta; ubicación activada y con precisión alta.
-4. Modo avión **desactivado**; red de la sala probada abriendo el panel publicado.
-5. Panel publicado abierto en el navegador con **Entidad demo**, el segundo factor ya ingresado; una segunda pestaña
-   con el panel local por si acaso.
-6. El incidente `DEMO-…` del paso 3 sigue abierto en el mapa.
-7. La foto impresa de la vereda rota a la mano; la foto de respaldo guardada en la galería.
-8. Widget de Cívika colocado en la pantalla de inicio.
-9. Video de respaldo abierto en el reproductor, pausado en 0:00, en otra ventana.
-10. Diapositivas en modo presentación en la lámina 1; cronómetro listo.
+1. **Batería:** los dos celulares al 100 % y la laptop enchufada.
+2. **Datos:** red de la sala probada abriendo el panel publicado; datos móviles activos en los celulares como
+   respaldo. Modo avión **desactivado**.
+3. **Celular principal:** APK v1.2.0 instalado, sesión de `ciudadano.demo` abierta, ubicación con precisión alta.
+   En «Mis reportes» están sus casos y la campana tiene avisos (si no, decirlo así en la demo, sin improvisar).
+4. **Segundo celular:** sesión de `vecino1.demo` abierta (o el emulador listo en la laptop).
+5. **Panel con MFA:** ventana 1 con `unmsm.demo` y ventana 2 (otro perfil o ventana privada) con
+   `moderacion.demo`, las dos ya pasadas por el segundo factor. Una pestaña más con el panel local, por si acaso.
+6. **scrcpy:** `adb devices` ve el celular por USB; la ventana de proyección abierta.
+7. **No molestar** en los celulares y en la laptop, **con excepción de Cívika** (el push del paso 6 debe llegar).
+   Cerrar WhatsApp, el correo y las pestañas personales.
+8. **Material:** la foto impresa a la mano y la foto de respaldo en la galería del celular principal.
+9. **Widget** de Cívika en la pantalla de inicio del celular principal.
+10. **Respaldo:** video pausado en 0:00 en otra ventana, carpeta de capturas abierta y las láminas en la lámina 1 con
+    el cronómetro listo.
 
-> El mapa del panel tiene un tope de 300 cargas al día (ADR-22) y cada vista con mapa cuenta. No recargues el panel
-> de más en el ensayo del mismo día.
+> **No recargues `supabase/demo.sql` el día de la demo:** cada carga borra los apoyos, comentarios y denuncias que las
+> cuentas reales dejaron en los casos `DEMO-…`. El mapa del panel tiene un tope de 300 cargas al día (ADR-22): no
+> recargues el panel de más en el ensayo.
+
+## Plan B general
+
+| Falla | Qué hacer |
+|---|---|
+| No hay internet en la sala | Video de respaldo completo; contar sobre él con la misma tabla. |
+| Falla solo el celular o scrcpy | Video desde el tramo del paso que tocaba. |
+| Falla solo el panel | Panel local (`pnpm dev`); si tampoco, capturas del panel (lista, detalle, Moderación, Indicadores). |
+| No llega el push | La campana (paso 6). |
+| Se acaba el tiempo | Cortar pasos 10, 7 y 9, en ese orden. |
+
+Las **capturas** de respaldo (una por paso) están en la misma carpeta que el video.
 
 ## Preguntas probables
 
 | Pregunta | Respuesta corta |
 |---|---|
+| ¿Por qué no hay categoría de robos? | Porque ningún actor del sistema puede resolverlo: ni UNMSM ni la Municipalidad atienden un delito, y Cívika no es un canal de emergencias. Por eso la app dice «¿Robo o peligro? Llama al 105.» (ADR-26). |
+| ¿Los datos son reales? | Son de demostración: 24 casos marcados `DEMO-001` a `DEMO-024`, en todas las categorías y estados, en las 2 zonas. Las fotos sí son reales, con licencia libre de Wikimedia Commons (créditos en `supabase/demo/fotos/ATRIBUCIONES.md`), pero no son del campus. Las entidades son simuladas (ADR-12). |
+| ¿Qué pasa sin señal? | Inicio y el mapa muestran la última lista guardada con «Sin conexión». El reporte se guarda en Room y WorkManager lo envía solo cuando vuelve la red (ADR-6 y ADR-24). |
+| ¿Cómo se evita el duplicado? | Dos capas. Antes de enviar, la app muestra los parecidos cercanos de la misma categoría para «Apoyar ese»; el radio va de 25 a 50 m según la categoría, en 30 días, medido con PostGIS. Y cada envío lleva un `cliente_id` del celular: tres reintentos son un solo reporte. |
+| ¿Qué hace ML Kit y por qué no decide solo? | Mira la primera foto en el celular, sin internet, y propone una categoría si está seguro al 60 % o más. Puede equivocarse, y la categoría decide a quién le llega: por eso es un chip que el ciudadano acepta con un toque. Guardamos lo que sugirió para medir cuánto acierta (ADR-13). |
+| ¿Qué cambió tras la revisión del 30-nov? | De 5 a 3 pasos; de 3 a 7 categorías; el responsable visible en las tarjetas, antes de enviar y en el seguimiento; una acción por intención (un solo «Apoyar», una campana, una entrada a Transparencia, un «Iniciar sesión»); y menos texto (ADR-26). |
 | ¿Por qué Supabase y no un backend propio? | Por tiempo: da PostgreSQL, Auth, Storage y Edge Functions. Todo es PostgreSQL estándar, así que se puede migrar (ADR-1). |
-| ¿Por qué la lógica en SQL? | Duplicados, ruteo y estados necesitan PostGIS y ser atómicos: una transacción, menos viajes y pruebas con pgTAP (ADR-2). |
-| ¿ML Kit manda la foto a internet? | No. El modelo va empaquetado en la app, funciona sin señal y es gratis. Guardamos la sugerencia y su confianza para medir el acierto y apagarla si baja del 60 % (ADR-13). |
-| ¿Qué pasa si el reporte se reintenta varias veces? | Lleva un `cliente_id` generado en el celular, único por usuario; la RPC usa `ON CONFLICT DO NOTHING`. Tres reintentos, un reporte (ADR-6). |
-| ¿Por qué Kotlin Multiplatform si solo hay app Android? | El dominio vive en `shared` sin Android y se prueba en la JVM; la app es 100 % Kotlin. |
-| ¿Por qué el panel no es Kotlin? | Compose Web sigue en Beta y dibuja en un `<canvas>`: sin accesibilidad ni HTML real. El panel es una herramienta de apoyo en React; las reglas las hace cumplir el servidor (ADR-17). |
-| ¿Cómo evitan reportes falsos? | Límite anti-spam, denuncias y moderación: con 3 denuncias el incidente pasa a revisión (ADR-21). |
-| ¿Y la privacidad? | Se borra el EXIF, las fotos se leen con URL firmada (ADR-19) y los indicadores no muestran zonas con menos de 5 incidentes. Ley 29733. |
-| ¿Cómo llega el push? | Un trigger escribe la notificación y llama con `pg_net` a la Edge Function `notificar`, que envía por FCM HTTP v1. La bandeja funciona aunque FCM falle (ADR-20). |
-| ¿Sirve fuera de la UNMSM? | Sí: las zonas son polígonos y las reglas de ruteo (categoría + zona → entidad) se configuran por datos. El piloto es Ciudad Universitaria (ADR-12). |
-| ¿Por qué Google Maps? | Decisión del proyecto (ADR-22): claves restringidas por paquete y SHA-1 en Android y por dominio en el panel, con tope diario. |
-| ¿Cómo saben que funciona? | 146 pruebas en `shared`, 8 flujos E2E con Robolectric, 10 suites pgTAP, Vitest en el panel y el test de Deno de `notificar`, todo en el CI de cada PR. |
-| ¿Qué tan rápido se reporta? | La meta (RNF-01) es menos de 1 minuto y 5 pasos como máximo; el widget abre la cámara directo. |
+| ¿Por qué la lógica en SQL? | Duplicados, ruteo y estados necesitan PostGIS y ser atómicos: una transacción y pruebas con pgTAP (ADR-2). «Lo atenderá» y la derivación usan la misma función, así que nunca se contradicen. |
+| ¿Por qué Kotlin Multiplatform si solo hay app Android? | El dominio vive en `shared` sin Android y se prueba en la JVM. |
+| ¿Por qué el panel no es Kotlin? | Compose para web dibuja en un `<canvas>`: sin HTML real no hay accesibilidad. El panel es React; las reglas las hace cumplir el servidor (ADR-17). |
+| ¿Cómo evitan reportes falsos? | Límite anti-spam, denuncias y moderación: con 3 denuncias el caso pasa a revisión (ADR-21). |
+| ¿Y la privacidad? | Se borran los metadatos de la foto, las fotos se leen con URL firmada (ADR-19) y Transparencia no muestra zonas con menos de 5 casos. Ley 29733. |
+| ¿Sirve fuera de la UNMSM? | Sí: las zonas son polígonos y el ruteo (categoría + zona → entidad) son datos. Agregar un distrito es insertar su zona y sus reglas (ADR-12). |
+| ¿Cómo saben que funciona? | Pruebas automáticas en cada PR: dominio, app con flujos de punta a punta en Robolectric, base de datos con pgTAP, panel con Vitest y la función de push con Deno. Los números, abajo. |
+
+> **Números para citar sin inventar** (contados en `main`, commit `b66b7e8`, el 2026-12-13): 170 pruebas `@Test` en
+> `shared`, 214 en `androidApp` (con 9 archivos de flujos E2E en Robolectric), 13 archivos pgTAP, 86 casos Vitest en
+> el panel, 5 pruebas Deno de `notificar`, 18 migraciones SQL, 26 ADR y 40 PR fusionados. Datos de la demo: 24 casos,
+> 26 fotos, 7 categorías, 4 entidades simuladas y 2 zonas.
