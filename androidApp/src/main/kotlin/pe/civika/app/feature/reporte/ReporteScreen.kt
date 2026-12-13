@@ -74,6 +74,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -560,6 +561,7 @@ private fun PasoLugar(estado: ReporteUiState, viewModel: ReporteViewModel) {
                 .fillMaxWidth()
                 .height(240.dp)
                 .clip(MaterialTheme.shapes.medium)
+                .testTag(TAG_MAPA_LUGAR)
                 .avisarMientrasSeToca(tocandoMapa),
         ) {
             MapaBase(
@@ -775,3 +777,6 @@ private fun TarjetaDuplicado(duplicado: PosibleDuplicado, categoria: String?, ha
         }
     }
 }
+
+/** La caja del mapa del paso «¿Dónde está?», con o sin clave de Google Maps (el mapa real no expone su descripción en las pruebas). */
+const val TAG_MAPA_LUGAR = "mapa-lugar"

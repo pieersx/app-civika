@@ -3,14 +3,16 @@ package pe.civika.app.e2e
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import org.junit.Test
 import org.robolectric.annotation.Config
 import pe.civika.app.R
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
+import pe.civika.app.feature.reporte.TAG_MAPA_LUGAR
 
 /**
  * Paso 2 del reporte: el mapa con el pin fijo va dentro de un paso desplazable. Arrastrar sobre el mapa tiene que
@@ -34,7 +36,7 @@ class PinDelMapaE2ETest : PruebaE2E() {
         val inicio = arribaDelTitulo()
         // Como un dedo de verdad: el toque llega en un cuadro y el arrastre en los siguientes (la prueba manda juntos
         // los eventos de un mismo bloque, sin cuadros entre ellos).
-        val mapa = compose.onNode(hasContentDescription(texto(R.string.ubicacion_mapa_cd)))
+        val mapa = compose.onNode(hasTestTag(TAG_MAPA_LUGAR))
         mapa.performTouchInput { down(center) }
         compose.waitForIdle()
         mapa.performTouchInput {
