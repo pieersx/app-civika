@@ -19,7 +19,11 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.BrightnessAuto
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -28,7 +32,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -38,6 +41,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
@@ -173,16 +177,25 @@ private fun Tema(actual: ModoTema, onCambiar: (ModoTema) -> Unit) {
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).encabezado(),
             )
             ModoTema.entries.forEach { modo ->
+                val elegido = actual == modo
                 Row(
                     Modifier
                         .fillMaxWidth()
                         .heightIn(min = 48.dp)
-                        .selectable(selected = actual == modo, role = Role.RadioButton, onClick = { onCambiar(modo) })
+                        .selectable(selected = elegido, role = Role.RadioButton, onClick = { onCambiar(modo) })
                         .padding(horizontal = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    RadioButton(selected = actual == modo, onClick = null)
+                    Icon(
+                        when (modo) {
+                            ModoTema.SISTEMA -> Icons.Rounded.BrightnessAuto
+                            ModoTema.CLARO -> Icons.Rounded.LightMode
+                            ModoTema.OSCURO -> Icons.Rounded.DarkMode
+                        },
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                     Text(
                         stringResource(
                             when (modo) {
@@ -192,12 +205,25 @@ private fun Tema(actual: ModoTema, onCambiar: (ModoTema) -> Unit) {
                             },
                         ),
                         style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.weight(1f),
                     )
+                    // La marca acompaña al estado `selected` de TalkBack: la elección no se comunica solo con color.
+                    if (elegido) {
+                        Icon(
+                            Icons.Rounded.Check,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.secondary,
+                            modifier = Modifier.testTag(MARCA_TEMA),
+                        )
+                    }
                 }
             }
         }
     }
 }
+
+/** `testTag` de la marca de la opción de tema elegida. */
+internal const val MARCA_TEMA = "perfil_tema_marca"
 
 /**
  * Sección «Privacidad» del tablero `Perfil`: qué es público y los enlaces a la política y a los permisos. Notificaciones

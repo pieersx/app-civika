@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react'
-import { ConmutadorTema } from '../componentes/ConmutadorTema'
 import { Marca } from '../componentes/Marca'
 
 /** Marco de las pantallas previas al panel: inicio de sesión, segundo factor y avisos. */
@@ -13,10 +12,7 @@ export function MarcoAcceso({ titulo, descripcion, children }: { titulo: string;
           {descripcion && <p className="mt-2 text-base text-tinta-suave">{descripcion}</p>}
           <div className="mt-6">{children}</div>
         </div>
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-          <p className="max-w-[32ch] text-sm text-tinta-suave">No es un canal de emergencias.</p>
-          <ConmutadorTema className="w-full sm:w-auto" />
-        </div>
+        <p className="mt-6 text-sm text-tinta-suave">No es un canal de emergencias.</p>
       </main>
     </div>
   )

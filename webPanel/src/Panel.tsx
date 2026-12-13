@@ -83,11 +83,13 @@ export default function Panel() {
         <Marca />
         <Navegacion secciones={secciones} movil={false} />
         <div className="mt-auto flex flex-col gap-3">
-          <ConmutadorTema />
-          <div className="rounded-campo border border-borde p-3">
-            <p className="truncate text-sm font-bold text-tinta">{usuario.nombre}</p>
-            <p className="truncate text-sm text-tinta-suave">{rolTexto}</p>
-            <p className="truncate text-xs text-tinta-suave">{usuario.correo}</p>
+          <div className="flex items-start gap-1 rounded-campo border border-borde py-1 pl-3 pr-1">
+            <div className="min-w-0 flex-1 py-2">
+              <p className="truncate text-sm font-bold text-tinta">{usuario.nombre}</p>
+              <p className="truncate text-sm text-tinta-suave">{rolTexto}</p>
+              <p className="truncate text-xs text-tinta-suave">{usuario.correo}</p>
+            </div>
+            <ConmutadorTema abrirHacia="arriba" alinear="fin" />
           </div>
           <button
             type="button"
@@ -105,6 +107,7 @@ export default function Panel() {
           <Marca compacta />
           <div className="flex items-center">
             <span className="mr-1 max-w-[9rem] truncate text-sm text-tinta-suave">{usuario.nombre}</span>
+            <ConmutadorTema abrirHacia="abajo" alinear="fin" />
             <BotonIcono icono={LogOut} etiqueta="Cerrar sesión" onClick={() => void salir()} />
           </div>
         </header>

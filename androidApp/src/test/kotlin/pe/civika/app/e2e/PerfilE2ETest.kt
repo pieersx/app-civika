@@ -1,7 +1,12 @@
 package pe.civika.app.e2e
 
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import org.junit.Test
+import pe.civika.app.feature.perfil.MARCA_TEMA
 import pe.civika.app.R
 import kotlin.test.assertTrue
 
@@ -38,5 +43,24 @@ class PerfilE2ETest : PruebaE2E() {
         assertTrue(compose.onAllNodes(hasText(texto(R.string.crear_cuenta))).fetchSemanticsNodes().isEmpty())
         assertTrue(compose.onAllNodes(hasText(texto(R.string.transparencia_titulo))).fetchSemanticsNodes().isEmpty())
         assertTrue(compose.onAllNodes(hasText(texto(R.string.notificaciones_titulo))).fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test
+    fun elTemaSeEligeConIconoYNombreYLaOpcionVigenteLlevaMarca() {
+        arrancarApp()
+        tocar(texto(R.string.explorar_sin_cuenta))
+        tocar(texto(R.string.nav_perfil))
+
+        val sistema = compose.onNode(hasText(texto(R.string.tema_sistema)) and isSelectable())
+        val oscuro = compose.onNode(hasText(texto(R.string.tema_oscuro)) and isSelectable())
+        sistema.assertIsSelected()
+        oscuro.assertIsNotSelected()
+        assertTrue(compose.onAllNodes(hasTestTag(MARCA_TEMA), useUnmergedTree = true).fetchSemanticsNodes().size == 1)
+
+        tocar(texto(R.string.tema_oscuro))
+        compose.waitForIdle()
+        oscuro.assertIsSelected()
+        sistema.assertIsNotSelected()
+        assertTrue(compose.onAllNodes(hasTestTag(MARCA_TEMA), useUnmergedTree = true).fetchSemanticsNodes().size == 1)
     }
 }
