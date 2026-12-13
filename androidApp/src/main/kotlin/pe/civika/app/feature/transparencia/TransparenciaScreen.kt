@@ -51,7 +51,6 @@ import pe.civika.app.ui.components.ChipFiltro
 import pe.civika.app.ui.components.EstadoError
 import pe.civika.app.ui.components.EstadoVacio
 import pe.civika.app.ui.components.LOCALE_PERU
-import pe.civika.app.ui.components.encabezado
 import pe.civika.app.ui.components.mensaje
 import pe.civika.app.ui.theme.CivikaTheme
 import pe.civika.shared.domain.CifrasZona
@@ -97,14 +96,6 @@ private fun Contenido(estado: TransparenciaUiState.Listo, onElegir: (String) -> 
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(stringResource(R.string.transparencia_encabezado), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.encabezado())
-            Text(
-                stringResource(R.string.transparencia_subtitulo),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {

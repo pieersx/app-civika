@@ -13,7 +13,7 @@ class TransparenciaE2ETest : PruebaE2E() {
         tocar(texto(R.string.explorar_sin_cuenta))
         tocar(texto(R.string.transparencia_abrir))
 
-        // Datos de ejemplo: 5 incidentes en los alrededores (la primera Zona) y 4 en el campus, bajo el umbral.
+        // Datos de ejemplo: 5 problemas en los alrededores (la primera Zona) y 4 en el campus, bajo el umbral.
         esperar(hasContentDescription(recibidosAlrededores))
         tocar("Ciudad Universitaria UNMSM")
         esperarTexto(texto(R.string.transparencia_insuficiente_titulo))
@@ -36,5 +36,5 @@ class TransparenciaE2ETest : PruebaE2E() {
     }
 
     private val recibidosAlrededores
-        get() = texto(R.string.transparencia_cd_indicador, texto(R.string.transparencia_recibidos), "5 incidentes")
+        get() = texto(R.string.transparencia_cd_indicador, texto(R.string.transparencia_recibidos), "5 problemas")
 }

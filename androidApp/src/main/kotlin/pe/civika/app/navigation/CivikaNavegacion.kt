@@ -206,12 +206,11 @@ fun CivikaNavegacion(
                     onIniciarSesion = { nav.navigate(RutaLogin()) },
                     onReportar = ::reportar,
                     onTransparencia = { nav.navigate(RutaTransparencia) },
-                    onVerMapa = { irAPestana(RutaMapa) },
                 )
             }
             composable<RutaTransparencia> { TransparenciaScreen(onVolver = { nav.popBackStack() }) }
             composable<RutaPermisos> {
-                // Dos toques seguidos en «Entendido» no deben cerrar también Perfil.
+                // Dos toques seguidos en la flecha de volver no deben cerrar también Perfil.
                 PermisosScreen(onVolver = dropUnlessResumed { nav.popBackStack() })
             }
             composable<RutaMapa> { MapaScreen(onAbrirIncidente = { nav.navigate(RutaDetalle(it)) }) }
@@ -225,11 +224,8 @@ fun CivikaNavegacion(
             composable<RutaPerfil> {
                 PerfilScreen(
                     onIniciarSesion = { nav.navigate(RutaLogin()) },
-                    onCrearCuenta = { nav.navigate(RutaRegistro) },
                     onPolitica = { nav.navigate(RutaPolitica) },
-                    onNotificaciones = { nav.navigate(RutaNotificaciones) },
                     onPermisos = { nav.navigate(RutaPermisos) },
-                    onTransparencia = { nav.navigate(RutaTransparencia) },
                 )
             }
 

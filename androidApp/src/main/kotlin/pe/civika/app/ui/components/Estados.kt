@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CloudOff
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -74,12 +75,12 @@ private fun Bloque(modifier: Modifier) {
     Box(modifier.background(MaterialTheme.colorScheme.background.copy(alpha = 0.7f), RoundedCornerShape(6.dp)))
 }
 
-/** Pantalla vacía: invita a actuar en vez de solo decir «no hay nada». */
+/** Pantalla vacía: un título y, como mucho, una frase corta o una acción (regla «Menos texto en pantalla»). */
 @Composable
 fun EstadoVacio(
     icono: ImageVector,
     titulo: String,
-    texto: String,
+    texto: String? = null,
     modifier: Modifier = Modifier,
     accion: String? = null,
     onAccion: (() -> Unit)? = null,
@@ -91,10 +92,29 @@ fun EstadoVacio(
     ) {
         Icon(icono, contentDescription = null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(48.dp))
         Text(titulo, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center, modifier = Modifier.encabezado())
-        Text(texto, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (texto != null) {
+            Text(texto, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         if (accion != null && onAccion != null) {
             BotonPrincipal(accion, onAccion, modifier = Modifier.padding(top = 8.dp))
         }
+    }
+}
+
+/**
+ * Lo que se ve sin sesión en Mis reportes, Notificaciones y Perfil: una línea que dice qué hay aquí y un único botón
+ * «Iniciar sesión». El mismo componente en las tres pantallas, para que la salida sea siempre igual.
+ */
+@Composable
+fun SinSesion(texto: String, onIniciarSesion: () -> Unit, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier.fillMaxWidth().padding(32.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(Icons.Rounded.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(48.dp))
+        Text(texto, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, modifier = Modifier.encabezado())
+        BotonPrincipal(stringResource(R.string.iniciar_sesion), onIniciarSesion)
     }
 }
 

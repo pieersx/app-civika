@@ -53,6 +53,7 @@ import pe.civika.app.ui.components.CampoTexto
 import pe.civika.app.ui.components.CampoUi
 import pe.civika.app.ui.components.CivikaTextButton
 import pe.civika.app.ui.components.FilaEnlace
+import pe.civika.app.ui.components.SinSesion
 import pe.civika.app.ui.components.encabezado
 import pe.civika.app.ui.components.mensaje
 import pe.civika.app.ui.components.mensajeDeCampo
@@ -63,11 +64,8 @@ import pe.civika.shared.domain.Validaciones
 @Composable
 fun PerfilScreen(
     onIniciarSesion: () -> Unit,
-    onCrearCuenta: () -> Unit,
     onPolitica: () -> Unit,
-    onNotificaciones: () -> Unit,
     onPermisos: () -> Unit,
-    onTransparencia: () -> Unit,
     viewModel: PerfilViewModel = koinViewModel(),
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
@@ -83,21 +81,14 @@ fun PerfilScreen(
 
         val usuario = estado.usuario
         if (usuario == null) {
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = MaterialTheme.shapes.medium, border = BorderStroke(1.dp, CivikaTheme.colores.borde)) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(stringResource(R.string.perfil_sin_sesion_titulo), style = MaterialTheme.typography.titleLarge, modifier = Modifier.encabezado())
-                    Text(stringResource(R.string.perfil_sin_sesion_texto), style = MaterialTheme.typography.bodyLarge)
-                    BotonPrincipal(stringResource(R.string.iniciar_sesion), onIniciarSesion)
-                    BotonSecundario(stringResource(R.string.crear_cuenta), onCrearCuenta)
-                }
-            }
+            SinSesion(stringResource(R.string.perfil_sin_sesion), onIniciarSesion)
         } else {
             Cuenta(estado, viewModel)
         }
 
         Tema(estado.tema, viewModel::cambiarTema)
 
-        Privacidad(onPolitica, onNotificaciones, onPermisos, onTransparencia)
+        Privacidad(onPolitica, onPermisos)
 
         if (usuario != null) {
             BotonSecundario(stringResource(R.string.perfil_cerrar_sesion), { confirmarCerrar = true }, habilitado = !estado.trabajando)
@@ -208,9 +199,12 @@ private fun Tema(actual: ModoTema, onCambiar: (ModoTema) -> Unit) {
     }
 }
 
-/** Sección «Privacidad» del tablero `Perfil`: qué es público y los enlaces a política, avisos, permisos e indicadores. */
+/**
+ * Sección «Privacidad» del tablero `Perfil`: qué es público y los enlaces a la política y a los permisos. Notificaciones
+ * y Transparencia tienen una sola entrada, en Inicio (la campana y la tarjeta).
+ */
 @Composable
-private fun Privacidad(onPolitica: () -> Unit, onNotificaciones: () -> Unit, onPermisos: () -> Unit, onTransparencia: () -> Unit) {
+private fun Privacidad(onPolitica: () -> Unit, onPermisos: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             stringResource(R.string.perfil_privacidad),
@@ -230,9 +224,7 @@ private fun Privacidad(onPolitica: () -> Unit, onNotificaciones: () -> Unit, onP
             )
             listOf(
                 R.string.perfil_politica to onPolitica,
-                R.string.perfil_notificaciones to onNotificaciones,
                 R.string.permisos_enlace to onPermisos,
-                R.string.perfil_indicadores to onTransparencia,
             ).forEach { (texto, onClick) ->
                 HorizontalDivider(color = CivikaTheme.colores.borde)
                 FilaEnlace(stringResource(texto), Modifier.clickable(role = Role.Button, onClick = onClick))

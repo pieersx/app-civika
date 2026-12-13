@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="perfil_sin_sesion_titulo">Aún no iniciaste sesión</string>
-    <string name="perfil_sin_sesion_texto">Para reportar o apoyar necesitas una cuenta.</string>
+    <string name="perfil_sin_sesion">Para reportar o apoyar necesitas una cuenta.</string>
     <string name="perfil_editar_nombre">Editar nombre</string>
     <string name="perfil_tema">Tema</string>
     <string name="tema_sistema">Igual que el teléfono</string>
@@ -10,15 +9,13 @@
     <string name="perfil_politica">Política de privacidad</string>
     <string name="perfil_privacidad">Privacidad</string>
     <string name="perfil_privacidad_texto">Tu nombre nunca aparece en el mapa público.</string>
-    <string name="perfil_notificaciones">Notificaciones</string>
-    <string name="perfil_indicadores">Indicadores públicos</string>
     <string name="perfil_cerrar_sesion">Cerrar sesión</string>
     <string name="perfil_cerrar_titulo">¿Cerrar sesión?</string>
-    <string name="perfil_cerrar_texto">Dejarás de recibir avisos en este teléfono.</string>
+    <string name="perfil_cerrar_texto">Dejarás de recibir notificaciones en este teléfono.</string>
     <string name="perfil_eliminar">Eliminar mi cuenta</string>
     <string name="perfil_version">Cívika, versión %1$s</string>
     <string name="eliminar_titulo">¿Eliminar tu cuenta?</string>
-    <string name="eliminar_texto">Esto no se puede deshacer. Borramos tu nombre y tu correo, y te sacamos de la app. Tus reportes y apoyos se conservan sin tu identidad porque forman parte de problemas públicos. Los reportes pendientes de este teléfono se descartan.</string>
+    <string name="eliminar_texto">No se puede deshacer. Borramos tu nombre y tu correo; tus reportes y apoyos quedan sin tu identidad. Se descartan los reportes pendientes de este teléfono.</string>
     <string name="eliminar_palabra">ELIMINAR</string>
     <string name="eliminar_campo">Escribe %1$s para confirmar</string>
     <string name="eliminar_confirmar">Eliminar mi cuenta</string>

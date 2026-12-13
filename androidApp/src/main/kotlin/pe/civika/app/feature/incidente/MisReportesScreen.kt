@@ -17,7 +17,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Inbox
-import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material3.Card
@@ -49,6 +48,7 @@ import pe.civika.app.ui.components.ChipFiltro
 import pe.civika.app.ui.components.CivikaTextButton
 import pe.civika.app.ui.components.EstadoError
 import pe.civika.app.ui.components.EstadoVacio
+import pe.civika.app.ui.components.SinSesion
 import pe.civika.app.ui.components.TarjetaIncidente
 import pe.civika.app.ui.components.encabezado
 import pe.civika.app.ui.components.icono
@@ -82,12 +82,10 @@ fun MisReportesScreen(
         )
         when (val e = estado) {
             MisReportesUiState.Cargando -> CargandoEsqueleto()
-            MisReportesUiState.SinSesion -> EstadoVacio(
-                icono = Icons.Rounded.Lock,
-                titulo = stringResource(R.string.mis_reportes_sin_sesion_titulo),
-                texto = stringResource(R.string.mis_reportes_sin_sesion_texto),
-                accion = stringResource(R.string.iniciar_sesion),
-                onAccion = onIniciarSesion,
+            MisReportesUiState.SinSesion -> SinSesion(
+                texto = stringResource(R.string.mis_reportes_sin_sesion),
+                onIniciarSesion = onIniciarSesion,
+                modifier = Modifier.fillMaxSize(),
             )
             is MisReportesUiState.Error -> EstadoError(e.error.mensaje(), viewModel::refrescar)
             is MisReportesUiState.Listo -> {
@@ -103,8 +101,7 @@ fun MisReportesScreen(
                     EstadoVacio(
                         icono = Icons.Rounded.Inbox,
                         titulo = stringResource(R.string.mis_reportes_vacio_titulo),
-                        texto = stringResource(R.string.mis_reportes_vacio_texto),
-                        accion = stringResource(R.string.reportar_problema),
+                        accion = stringResource(R.string.nav_reportar),
                         onAccion = onReportar,
                     )
                 } else {
@@ -114,7 +111,6 @@ fun MisReportesScreen(
                             EstadoVacio(
                                 icono = Icons.Rounded.SearchOff,
                                 titulo = stringResource(R.string.mis_reportes_filtro_vacio_titulo),
-                                texto = stringResource(R.string.mis_reportes_filtro_vacio_texto),
                                 accion = stringResource(R.string.mis_reportes_ver_todos),
                                 onAccion = { viewModel.cambiarFiltro(FiltroMisReportes.TODOS) },
                             )

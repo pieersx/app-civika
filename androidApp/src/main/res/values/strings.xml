@@ -15,7 +15,7 @@
     <string name="ocultar_contrasena">Ocultar contraseña</string>
     <string name="cd_estado">Estado: %1$s</string>
     <string name="modo_demostracion">Modo demostración: datos de ejemplo</string>
-    <string name="modo_demostracion_detalle">Esta versión no está conectada a Supabase. Los datos son de ejemplo y se pierden al cerrar la app.</string>
+    <string name="modo_demostracion_detalle">Datos de ejemplo: se pierden al cerrar la app.</string>
     <string name="sin_emergencias">Cívika no es un canal de emergencias. Si hay peligro inmediato, llama al 105 o al 116.</string>
 
     <!-- Tarjeta de incidente -->
@@ -62,5 +62,5 @@
 
     <!-- Notificaciones -->
     <string name="canal_estado_nombre">Estado de reportes</string>
-    <string name="canal_estado_descripcion">Avisos cuando cambia el estado de un problema que reportaste o apoyaste.</string>
+    <string name="canal_estado_descripcion">Notificaciones cuando cambia el estado de un problema que reportaste o apoyaste.</string>
 </resources>

@@ -77,7 +77,6 @@ fun HomeScreen(
     onIniciarSesion: () -> Unit,
     onReportar: () -> Unit,
     onTransparencia: () -> Unit,
-    onVerMapa: () -> Unit,
     viewModel: HomeViewModel = koinViewModel(),
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
@@ -99,7 +98,7 @@ fun HomeScreen(
                 onRefresh = viewModel::refrescar,
                 modifier = Modifier.fillMaxSize(),
             ) {
-                Contenido(e, onAbrirIncidente, onNotificaciones, onIniciarSesion, onReportar, onTransparencia, onVerMapa, viewModel)
+                Contenido(e, onAbrirIncidente, onNotificaciones, onIniciarSesion, onReportar, onTransparencia, viewModel)
             }
         }
     }
@@ -113,7 +112,6 @@ private fun Contenido(
     onIniciarSesion: () -> Unit,
     onReportar: () -> Unit,
     onTransparencia: () -> Unit,
-    onVerMapa: () -> Unit,
     viewModel: HomeViewModel,
 ) {
     val cercanos = e.cercanos
@@ -139,18 +137,12 @@ private fun Contenido(
             item { TarjetaEnCurso(mio, onClick = { onAbrirIncidente(mio.id) }, Modifier.padding(horizontal = 16.dp)) }
         }
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    stringResource(R.string.inicio_cerca),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.secondary,
-                    modifier = Modifier.weight(1f).encabezado(),
-                )
-                CivikaTextButton(stringResource(R.string.inicio_ver_mapa), onVerMapa)
-            }
+            Text(
+                stringResource(R.string.inicio_cerca),
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.secondary,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp).encabezado(),
+            )
         }
         item {
             LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -178,8 +170,7 @@ private fun Contenido(
                 EstadoVacio(
                     icono = Icons.Rounded.CheckCircle,
                     titulo = stringResource(R.string.inicio_vacio_titulo),
-                    texto = stringResource(R.string.inicio_vacio_texto),
-                    accion = stringResource(R.string.reportar_problema),
+                    accion = stringResource(R.string.nav_reportar),
                     onAccion = onReportar,
                     modifier = Modifier.padding(vertical = 16.dp),
                 )

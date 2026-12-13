@@ -40,7 +40,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -163,7 +162,7 @@ fun LoginScreen(
         estado.error?.let { ErrorEnFormulario(it.mensaje()) }
         BotonPrincipal(stringResource(R.string.iniciar_sesion), viewModel::iniciarSesion, cargando = estado.enviando)
         CivikaTextButton(stringResource(R.string.olvide_contrasena), onRecuperar, Modifier.align(Alignment.CenterHorizontally))
-        CivikaTextButton(stringResource(R.string.no_tengo_cuenta), onRegistrarse, Modifier.align(Alignment.CenterHorizontally))
+        CivikaTextButton(stringResource(R.string.crear_cuenta), onRegistrarse, Modifier.align(Alignment.CenterHorizontally))
     }
 }
 
@@ -240,11 +239,14 @@ fun RegistroScreen(
         CivikaTextButton(stringResource(R.string.leer_politica), onLeerPolitica)
         estado.error?.let { ErrorEnFormulario(it.mensaje()) }
         BotonPrincipal(stringResource(R.string.crear_cuenta), viewModel::registrar, cargando = estado.enviando)
-        CivikaTextButton(stringResource(R.string.ya_tengo_cuenta), onIniciarSesion, Modifier.align(Alignment.CenterHorizontally))
+        CivikaTextButton(stringResource(R.string.iniciar_sesion), onIniciarSesion, Modifier.align(Alignment.CenterHorizontally))
     }
 }
 
-/** Tablero `RevisaCorreo`: qué hacer con el enlace, reenviarlo (con un minuto de espera) o cambiar de correo. */
+/**
+ * Tablero `RevisaCorreo`: dos textos (qué hacer y qué pasó) y las salidas: iniciar sesión, reenviar el enlace (con un
+ * minuto de espera) o cambiar de correo.
+ */
 @Composable
 private fun RevisaTuCorreo(
     correo: String,
@@ -281,28 +283,9 @@ private fun RevisaTuCorreo(
                 textAlign = TextAlign.Center,
             )
         }
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            listOf(R.string.revisa_correo_paso1, R.string.revisa_correo_paso2, R.string.revisa_correo_paso3).forEachIndexed { indice, paso ->
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
-                    Box(
-                        Modifier.size(28.dp).background(MaterialTheme.colorScheme.secondary, CircleShape).clearAndSetSemantics {},
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text((indice + 1).toString(), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSecondary)
-                    }
-                    Text(stringResource(paso), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                }
-            }
-        }
-        Text(
-            stringResource(R.string.revisa_correo_spam),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
         error?.let { ErrorEnFormulario(it) }
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            BotonPrincipal(stringResource(R.string.ya_confirme_iniciar_sesion), onIniciarSesion)
+            BotonPrincipal(stringResource(R.string.iniciar_sesion), onIniciarSesion)
             BotonSecundario(
                 stringResource(if (puedeReenviar) R.string.revisa_correo_reenviar else R.string.revisa_correo_esperar),
                 onReenviar,
@@ -320,7 +303,7 @@ fun RecuperarScreen(onVolver: () -> Unit, viewModel: AuthViewModel = koinViewMod
     MarcoAuth(stringResource(R.string.recuperar_titulo), onVolver) {
         if (estado.recuperacionEnviada) {
             Text(stringResource(R.string.recuperar_enviado, estado.correo.trim()), style = MaterialTheme.typography.bodyLarge)
-            BotonPrincipal(stringResource(R.string.volver_a_iniciar_sesion), onVolver)
+            BotonPrincipal(stringResource(R.string.iniciar_sesion), onVolver)
             return@MarcoAuth
         }
         Text(stringResource(R.string.recuperar_texto), style = MaterialTheme.typography.bodyLarge)

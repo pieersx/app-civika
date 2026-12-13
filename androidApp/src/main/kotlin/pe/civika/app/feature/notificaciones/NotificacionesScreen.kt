@@ -14,7 +14,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ChatBubbleOutline
-import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.NotificationsNone
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.SwapHoriz
@@ -43,6 +42,7 @@ import pe.civika.app.ui.components.CargandoEsqueleto
 import pe.civika.app.ui.components.CivikaTextButton
 import pe.civika.app.ui.components.EstadoError
 import pe.civika.app.ui.components.EstadoVacio
+import pe.civika.app.ui.components.SinSesion
 import pe.civika.app.ui.components.mensaje
 import pe.civika.app.ui.components.rememberFecha
 import pe.civika.app.ui.theme.CivikaTheme
@@ -77,12 +77,10 @@ fun NotificacionesScreen(
         Box(Modifier.fillMaxSize().padding(relleno)) {
             when (val e = estado) {
                 NotificacionesUiState.Cargando -> CargandoEsqueleto()
-                NotificacionesUiState.SinSesion -> EstadoVacio(
-                    icono = Icons.Rounded.Lock,
-                    titulo = stringResource(R.string.notificaciones_sin_sesion_titulo),
-                    texto = stringResource(R.string.notificaciones_sin_sesion_texto),
-                    accion = stringResource(R.string.iniciar_sesion),
-                    onAccion = onIniciarSesion,
+                NotificacionesUiState.SinSesion -> SinSesion(
+                    texto = stringResource(R.string.notificaciones_sin_sesion),
+                    onIniciarSesion = onIniciarSesion,
+                    modifier = Modifier.fillMaxSize(),
                 )
                 is NotificacionesUiState.Error -> EstadoError(e.error.mensaje(), viewModel::cargar)
                 is NotificacionesUiState.Listo -> PullToRefreshBox(isRefreshing = e.refrescando, onRefresh = viewModel::refrescar, modifier = Modifier.fillMaxSize()) {
@@ -90,7 +88,6 @@ fun NotificacionesScreen(
                         EstadoVacio(
                             icono = Icons.Rounded.NotificationsNone,
                             titulo = stringResource(R.string.notificaciones_vacio_titulo),
-                            texto = stringResource(R.string.notificaciones_vacio_texto),
                         )
                     } else {
                         LazyColumn(

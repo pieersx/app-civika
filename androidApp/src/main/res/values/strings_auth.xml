@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="bienvenida_titulo">Reporta lo que ves en tu barrio</string>
+    <string name="bienvenida_titulo">Reporta lo que ves</string>
     <string name="bienvenida_texto">Baches, basura o barreras: repórtalo y la entidad responsable lo atiende.</string>
     <string name="iniciar_sesion">Iniciar sesión</string>
     <string name="crear_cuenta">Crear cuenta</string>
@@ -11,26 +11,18 @@
     <string name="contrasena_ayuda">Al menos %1$d caracteres.</string>
     <string name="nombre">Nombre</string>
     <string name="olvide_contrasena">Olvidé mi contraseña</string>
-    <string name="no_tengo_cuenta">No tengo cuenta. Crear una</string>
-    <string name="ya_tengo_cuenta">Ya tengo cuenta. Iniciar sesión</string>
     <string name="consentimiento_texto">Acepto la política de privacidad (versión %1$s). Incluye que la ubicación de tus reportes se envía a Nominatim (OpenStreetMap) para obtener la dirección aproximada.</string>
     <string name="consentimiento_obligatorio">Para crear tu cuenta tienes que aceptar la política de privacidad.</string>
     <string name="leer_politica">Leer la política de privacidad</string>
     <string name="revisa_correo_titulo">Revisa tu correo</string>
-    <string name="revisa_correo_texto">Te enviamos un enlace a %1$s. Ábrelo para activar tu cuenta.</string>
-    <string name="revisa_correo_paso1">Abre el correo de Cívika y toca el enlace de confirmación.</string>
-    <string name="revisa_correo_paso2">Se abrirá una página web. Ahí termina la activación.</string>
-    <string name="revisa_correo_paso3">Vuelve a la app e inicia sesión con tu correo y contraseña.</string>
-    <string name="revisa_correo_spam">¿No llega? Revisa la carpeta de spam. Puede tardar unos minutos.</string>
-    <string name="ya_confirme_iniciar_sesion">Ya lo confirmé, ingresar</string>
+    <string name="revisa_correo_texto">Te enviamos un enlace a %1$s. Ábrelo (mira también en spam) y luego inicia sesión.</string>
     <string name="revisa_correo_reenviar">Reenviar el enlace</string>
     <string name="revisa_correo_esperar">Podrás reenviarlo en 1 minuto</string>
     <string name="revisa_correo_otro">Usar otro correo</string>
     <string name="recuperar_titulo">Recuperar contraseña</string>
-    <string name="recuperar_texto">Escribe el correo de tu cuenta y te enviaremos un enlace para elegir una contraseña nueva.</string>
+    <string name="recuperar_texto">Te enviaremos un enlace para cambiarla.</string>
     <string name="recuperar_enviado">Si %1$s tiene una cuenta, te enviamos un enlace para cambiar la contraseña. Revisa tu correo.</string>
     <string name="enviar_enlace">Enviar enlace</string>
-    <string name="volver_a_iniciar_sesion">Volver a iniciar sesión</string>
 
     <string name="politica_titulo">Política de privacidad</string>
     <string name="politica_version">Versión %1$s</string>
@@ -43,7 +35,7 @@
     <string name="politica_p4_titulo">Servicios externos</string>
     <string name="politica_p4">Para obtener la dirección aproximada, la ubicación de cada reporte confirmado se envía a Nominatim (OpenStreetMap). El mapa lo dibuja Google Maps, que recibe la zona que estás viendo y datos técnicos de tu teléfono según su propia política de privacidad.</string>
     <string name="politica_p5_titulo">Tus derechos</string>
-    <string name="politica_p5">Puedes cambiar tu nombre y eliminar tu cuenta cuando quieras desde Perfil, según la Ley 29733. Al eliminarla, tus datos personales se borran; los reportes y apoyos se conservan sin tu identidad porque forman parte de incidentes públicos.</string>
+    <string name="politica_p5">Puedes cambiar tu nombre y eliminar tu cuenta cuando quieras desde Perfil, según la Ley 29733. Al eliminarla, tus datos personales se borran; los reportes y apoyos se conservan sin tu identidad porque forman parte de problemas públicos.</string>
     <string name="politica_p6_titulo">Cívika no es un canal de emergencias</string>
     <string name="politica_p6">Si hay peligro, llama al 105 (Policía) o al 116 (Bomberos). Los reportes de Cívika no se atienden de inmediato.</string>
 </resources>

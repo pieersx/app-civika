@@ -265,7 +265,6 @@ private fun ListaDelMapa(incidentes: List<Incidente>, onAbrir: (String) -> Unit,
         EstadoVacio(
             icono = Icons.Rounded.FilterAltOff,
             titulo = stringResource(R.string.mapa_sin_resultados_titulo),
-            texto = stringResource(R.string.mapa_sin_resultados_texto),
             accion = stringResource(R.string.mapa_quitar_filtros),
             onAccion = onQuitarFiltros,
         )
