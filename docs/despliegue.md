@@ -51,9 +51,24 @@ Convertir un archivo a base64 para un secreto de GitHub:
   proyecto que ya tenía el seed, `supabase db push` basta: la migración `categorias_y_entidad_que_atiende` suma las
   categorías nuevas, Sedapal, los nombres cortos y sus reglas de ruteo (el seed se puede volver a pegar sin duplicar).
   **No** cargues `supabase/demo.sql` en producción: son incidentes de ejemplo.
-- [ ] Solo en el proyecto de la demo: cargar los incidentes de ejemplo con `supabase db query --linked -f supabase/demo.sql`
-  y crear las 3 cuentas fijas con `node scripts/cuentas-demo.mjs`. El script genera contraseñas aleatorias y las
-  guarda solo en `.env.e2e`, que git ignora (las variables están en `.env.e2e.example`). Después, asignar los roles:
+- [ ] Solo en el proyecto de la demo, en este orden (desde la raíz del repo, con el proyecto enlazado):
+  1. `supabase db push` (el esquema al día).
+  2. Cargar los 24 incidentes de ejemplo (DEMO-001..024, con su historial y las filas de sus fotos):
+     `supabase db query --linked -f supabase/demo.sql`. Cada carga borra los DEMO-… y los vuelve a crear con fechas
+     contadas desde hoy (también borra los apoyos o comentarios que una cuenta real les haya dejado). Se niega a
+     cargarse si la base tiene incidentes que no son de demostración.
+  3. `node scripts/demo-fotos.mjs --remoto`: sube las 26 fotos de `supabase/demo/fotos/` al bucket `fotos`, en las
+     rutas de `supabase/demo/fotos/asignacion.json` (las mismas de `demo.sql`; el script lo comprueba), y verifica
+     que existen. Muestra el destino y pide escribir «si» antes de subir. Sin `--remoto` sube al Supabase local.
+     Las fotos tienen licencia libre: los créditos están en `supabase/demo/fotos/ATRIBUCIONES.md` y hay que
+     conservarlos si se muestran fuera de la app.
+  4. `node scripts/cuentas-demo.mjs`: crea las 5 cuentas fijas (ciudadano, entidad, moderación y los vecinos
+     `vecino1.demo@civika.test` y `vecino2.demo@civika.test`). Genera contraseñas aleatorias y las guarda solo en
+     `.env.e2e`, que git ignora (las variables están en `.env.e2e.example`). Para probar en local:
+     `node scripts/cuentas-demo.mjs --local --salida <ruta>`, que escribe en otro archivo y nunca en `.env.e2e`.
+
+  En local, el mismo orden es `supabase db reset`, `docker exec -i supabase_db_app-civika psql -U postgres -d postgres
+  -v ON_ERROR_STOP=1 < supabase/demo.sql` y `node scripts/demo-fotos.mjs`. Después, asignar los roles:
 
   ```sql
   update public.usuarios u set rol = 'entidad',
@@ -197,7 +212,7 @@ Convertir un archivo a base64 para un secreto de GitHub:
 ## 7. Plan de demo
 
 - [ ] Restaurar el proyecto de Supabase el día anterior si estuviera pausado.
-- [ ] Cargar los datos de demostración (unos 30 incidentes del campus con fotos propias).
+- [ ] Cargar los datos de demostración (24 incidentes con foto, en el campus y sus alrededores; pasos en §1).
 - [ ] Ensayo completo en el celular real y en el panel publicado, con la red de la universidad.
 - [ ] Notificación push probada en el mismo celular de la demo.
 - [ ] Respaldo: video del flujo completo y capturas, por si falla la conexión.

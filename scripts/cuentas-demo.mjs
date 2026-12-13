@@ -1,30 +1,55 @@
-// Crea (o pone al día) las 3 cuentas fijas de la demo en el proyecto Supabase enlazado: ciudadano, entidad y
-// moderación (#50). Las contraseñas se generan aquí con `crypto`, se guardan solo en `.env.e2e` (ignorado por git)
-// y nunca se imprimen. Es idempotente: si `.env.e2e` ya tiene una contraseña, la reutiliza y la vuelve a fijar.
+// Crea (o pone al día) las cuentas fijas de la demo en el proyecto Supabase enlazado: ciudadano, entidad y
+// moderación (#50), y dos vecinos más para apoyar o comentar en la demo. Las contraseñas se generan aquí con
+// `crypto`, se guardan solo en `.env.e2e` (ignorado por git) y nunca se imprimen. Es idempotente: si el archivo de
+// salida ya tiene una contraseña, la reutiliza y la vuelve a fijar.
 //
 // Uso (desde la raíz del repo, con la CLI de Supabase con sesión iniciada y el proyecto enlazado):
 //   node scripts/cuentas-demo.mjs
+//   node scripts/cuentas-demo.mjs --local --salida <ruta>
+// Con `--local` usa el Supabase local (URL y clave de `supabase status`) y exige `--salida`, un archivo distinto de
+// `.env.e2e`, para no pisar las contraseñas del proyecto remoto. `--salida` solo vale con `--local`: en remoto las
+// contraseñas siempre se leen y se guardan en `.env.e2e`, para no fijar en las cuentas unas que nadie conserva.
 //
 // La clave service_role se pide a la CLI en tiempo de ejecución y solo vive en memoria: no se escribe en ningún
-// archivo. Los roles (entidad y moderador) se asignan después con SQL; ver docs/despliegue.md §2.
+// archivo. Los roles (entidad y moderador) se asignan después con SQL; ver docs/despliegue.md §1.
 
 import { spawnSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 
-const ARCHIVO = '.env.e2e'
+const ARCHIVO_REMOTO = '.env.e2e'
 const VERSION_POLITICA = '2026-10' // Validaciones.VERSION_POLITICA
 
 const CUENTAS = [
   { clave: 'CIUDADANO', correo: 'ciudadano.demo@civika.test', nombre: 'Ana (demo)' },
   { clave: 'ENTIDAD', correo: 'unmsm.demo@civika.test', nombre: 'Personal UNMSM (demo)' },
   { clave: 'MODERADOR', correo: 'moderacion.demo@civika.test', nombre: 'Moderación (demo)' },
+  { clave: 'VECINO1', correo: 'vecino1.demo@civika.test', nombre: 'Vecino demo 1' },
+  { clave: 'VECINO2', correo: 'vecino2.demo@civika.test', nombre: 'Vecino demo 2' },
 ]
 
-function leerEnv() {
-  if (!existsSync(ARCHIVO)) return {}
+function leerArgumentos(argumentos) {
+  const uso = 'Uso: node scripts/cuentas-demo.mjs [--local --salida <ruta>]'
+  let local = false
+  let salida = null
+  for (let i = 0; i < argumentos.length; i++) {
+    const siguiente = argumentos[i + 1]
+    if (argumentos[i] === '--local') local = true
+    else if (argumentos[i] === '--salida' && siguiente && !siguiente.startsWith('--')) salida = argumentos[++i]
+    else throw new Error(uso)
+  }
+  if (!local && salida) throw new Error(`--salida solo vale con --local.\n${uso}`)
+  if (local && (!salida || resolve(salida) === resolve(ARCHIVO_REMOTO))) {
+    throw new Error(`Con --local hace falta --salida <ruta>, distinta de ${ARCHIVO_REMOTO}.\n${uso}`)
+  }
+  return { local, archivo: salida ?? ARCHIVO_REMOTO }
+}
+
+function leerEnv(archivo) {
+  if (!existsSync(archivo)) return {}
   const valores = {}
-  for (const linea of readFileSync(ARCHIVO, 'utf8').split(/\r?\n/)) {
+  for (const linea of readFileSync(archivo, 'utf8').split(/\r?\n/)) {
     const m = linea.match(/^([A-Z0-9_]+)=(.*)$/)
     if (m) valores[m[1]] = m[2]
   }
@@ -42,6 +67,19 @@ function claveServicio(ref) {
   return servicio.api_key
 }
 
+function destinoLocal() {
+  const r = spawnSync('supabase status -o json', { encoding: 'utf8', shell: true })
+  if (r.status !== 0) throw new Error('No pude leer `supabase status`. ¿Está corriendo `supabase start`?')
+  const estado = JSON.parse(r.stdout)
+  if (!estado.API_URL || !estado.SERVICE_ROLE_KEY) throw new Error('`supabase status` no devolvió la URL o la clave.')
+  return { url: estado.API_URL, clave: estado.SERVICE_ROLE_KEY }
+}
+
+function destinoRemoto() {
+  const ref = readFileSync('supabase/.temp/project-ref', 'utf8').trim()
+  return { url: `https://${ref}.supabase.co`, clave: claveServicio(ref) }
+}
+
 async function admin(url, clave, ruta, opciones = {}) {
   const respuesta = await fetch(`${url}/auth/v1/admin${ruta}`, {
     ...opciones,
@@ -51,10 +89,9 @@ async function admin(url, clave, ruta, opciones = {}) {
   return respuesta.json()
 }
 
-const ref = readFileSync('supabase/.temp/project-ref', 'utf8').trim()
-const url = `https://${ref}.supabase.co`
-const clave = claveServicio(ref)
-const env = leerEnv()
+const { local, archivo: ARCHIVO } = leerArgumentos(process.argv.slice(2))
+const { url, clave } = local ? destinoLocal() : destinoRemoto()
+const env = leerEnv(ARCHIVO)
 const { users: existentes } = await admin(url, clave, '/users?per_page=1000')
 
 const salida = [
@@ -81,4 +118,4 @@ for (const cuenta of CUENTAS) {
   console.log(`${previo ? 'Actualizada' : 'Creada'}: ${cuenta.correo} (contraseña en ${ARCHIVO})`)
 }
 writeFileSync(ARCHIVO, salida.join('\n') + '\n', { mode: 0o600 })
-console.log(`Listo. Las contraseñas están en ${ARCHIVO}, que git ignora.`)
+console.log(`Listo. Las contraseñas están en ${ARCHIVO}${local ? '' : ', que git ignora'}.`)
