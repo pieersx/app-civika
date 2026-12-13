@@ -53,30 +53,38 @@ Convertir un archivo a base64 para un secreto de GitHub:
   **No** cargues `supabase/demo.sql` en producción: son incidentes de ejemplo.
 - [ ] Solo en el proyecto de la demo, en este orden (desde la raíz del repo, con el proyecto enlazado):
   1. `supabase db push` (el esquema al día).
-  2. Cargar los 24 incidentes de ejemplo (DEMO-001..024, con su historial y las filas de sus fotos):
-     `supabase db query --linked -f supabase/demo.sql`. Cada carga borra los DEMO-… y los vuelve a crear con fechas
-     contadas desde hoy (también borra los apoyos o comentarios que una cuenta real les haya dejado). Se niega a
-     cargarse si la base tiene incidentes que no son de demostración.
-  3. `node scripts/demo-fotos.mjs --remoto`: sube las 26 fotos de `supabase/demo/fotos/` al bucket `fotos`, en las
+  2. `node scripts/cuentas-demo.mjs`: crea las 5 cuentas fijas (ciudadano, entidad, moderación y los vecinos
+     `vecino1.demo@civika.test` y `vecino2.demo@civika.test`). Genera contraseñas aleatorias y las guarda solo en
+     `.env.e2e`, que git ignora (las variables están en `.env.e2e.example`). Para probar en local:
+     `node scripts/cuentas-demo.mjs --local --salida <ruta>`, que escribe en otro archivo y nunca en `.env.e2e`.
+     Después, asignar los roles (el script no lo hace):
+
+     ```sql
+     update public.usuarios u set rol = 'entidad',
+       entidad_id = (select id from public.entidades where nombre = 'Universidad Nacional Mayor de San Marcos')
+     from auth.users a where a.id = u.id and a.email = 'unmsm.demo@civika.test';
+     update public.usuarios u set rol = 'moderador'
+     from auth.users a where a.id = u.id and a.email = 'moderacion.demo@civika.test';
+     ```
+  3. Cargar los 24 incidentes de ejemplo (DEMO-001..024, con su historial y las filas de sus fotos):
+     `supabase db query --linked -f supabase/demo.sql`. Va después de las cuentas porque las busca por correo y, si
+     existen, las vincula: ciudadano.demo es autora de 4 incidentes, apoya otros 3 y tiene avisos en su bandeja; los
+     vecinos apoyan, verifican y dejan 2 denuncias pendientes para moderación; unmsm.demo deja 3 comentarios (el
+     detalle está en la cabecera de `demo.sql`). Sin las cuentas se carga igual, sin vincular nada. Cada carga borra
+     los DEMO-… y los vuelve a crear con fechas contadas desde hoy (también borra los apoyos, comentarios,
+     verificaciones, denuncias y avisos que una cuenta les haya dejado, y los vuelve a crear los del guion). No
+     dispara push: desactiva los triggers de avisos mientras carga. Se niega a cargarse si la base tiene incidentes
+     que no son de demostración.
+  4. `node scripts/demo-fotos.mjs --remoto`: sube las 26 fotos de `supabase/demo/fotos/` al bucket `fotos`, en las
      rutas de `supabase/demo/fotos/asignacion.json` (las mismas de `demo.sql`; el script lo comprueba), y verifica
      que existen. Muestra el destino y pide escribir «si» antes de subir. Sin `--remoto` sube al Supabase local.
      Las fotos tienen licencia libre: los créditos están en `supabase/demo/fotos/ATRIBUCIONES.md` y hay que
      conservarlos si se muestran fuera de la app.
-  4. `node scripts/cuentas-demo.mjs`: crea las 5 cuentas fijas (ciudadano, entidad, moderación y los vecinos
-     `vecino1.demo@civika.test` y `vecino2.demo@civika.test`). Genera contraseñas aleatorias y las guarda solo en
-     `.env.e2e`, que git ignora (las variables están en `.env.e2e.example`). Para probar en local:
-     `node scripts/cuentas-demo.mjs --local --salida <ruta>`, que escribe en otro archivo y nunca en `.env.e2e`.
 
-  En local, el mismo orden es `supabase db reset`, `docker exec -i supabase_db_app-civika psql -U postgres -d postgres
-  -v ON_ERROR_STOP=1 < supabase/demo.sql` y `node scripts/demo-fotos.mjs`. Después, asignar los roles:
-
-  ```sql
-  update public.usuarios u set rol = 'entidad',
-    entidad_id = (select id from public.entidades where nombre = 'Universidad Nacional Mayor de San Marcos')
-  from auth.users a where a.id = u.id and a.email = 'unmsm.demo@civika.test';
-  update public.usuarios u set rol = 'moderador'
-  from auth.users a where a.id = u.id and a.email = 'moderacion.demo@civika.test';
-  ```
+  En local, el mismo orden es `supabase db reset`, `node scripts/cuentas-demo.mjs --local --salida <ruta>`, el SQL
+  de roles (`docker exec supabase_db_app-civika psql -U postgres -d postgres -c "…"`), `docker exec -i
+  supabase_db_app-civika psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/demo.sql` y
+  `node scripts/demo-fotos.mjs`.
 
   La entidad y la moderación activan el segundo factor (TOTP) la primera vez que entran al panel.
 - [ ] Comprobar en *Database → Extensions* que están activas `postgis`, `pg_cron` y `pg_net`. Las migraciones las
