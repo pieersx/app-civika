@@ -1,5 +1,7 @@
 # Diagramas de Cívika (v2)
 
+> **Histórico.** La versión vigente, al cierre del MVP, está en [../diagramas-v3](../diagramas-v3/README.md).
+
 El archivo **[civika-diagramas.drawio](civika-diagramas.drawio)** es la fuente editable: un libro de draw.io con
 **6 páginas**. Cada página también está exportada como imagen `.drawio.svg`, que GitHub muestra tal cual y lleva dentro
 el diagrama editable. Los diagramas originales siguen en [../diagramas](../diagramas) sin cambios.
