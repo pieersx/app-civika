@@ -1,0 +1,281 @@
+[
+  {
+    "archivo": "vial-01-bache-profundo.jpg",
+    "categoria": "vial",
+    "descripcion_es": "Hay un bache profundo en la pista que obliga a los autos a frenar de golpe y es peligroso de noche.",
+    "contenido": [
+      "bache",
+      "pista",
+      "asfalto",
+      "noche"
+    ]
+  },
+  {
+    "archivo": "vial-02-vereda-rota-con-hueco.jpg",
+    "categoria": "vial",
+    "descripcion_es": "La vereda está rota y tiene un hueco abierto entre las losas; alguien puede tropezar o meter el pie.",
+    "contenido": [
+      "vereda",
+      "hueco",
+      "losas rotas",
+      "peatones"
+    ]
+  },
+  {
+    "archivo": "vial-03-vereda-desprendida.jpg",
+    "categoria": "vial",
+    "descripcion_es": "Las losas de la vereda se están desprendiendo junto a la pared y hay pedazos de concreto sueltos.",
+    "contenido": [
+      "vereda",
+      "concreto suelto",
+      "losas"
+    ]
+  },
+  {
+    "archivo": "vial-04-grieta-en-cruce.jpg",
+    "categoria": "vial",
+    "descripcion_es": "La pista y el borde de la vereda tienen grietas y desniveles en el cruce; el asfalto se está levantando.",
+    "contenido": [
+      "grieta",
+      "pista",
+      "cruce",
+      "desnivel"
+    ]
+  },
+  {
+    "archivo": "vial-05-pista-con-baches.jpg",
+    "categoria": "vial",
+    "descripcion_es": "La pista está muy agrietada y tiene un tramo hundido con baches y piedras sueltas.",
+    "contenido": [
+      "baches",
+      "pista hundida",
+      "grietas",
+      "parche"
+    ]
+  },
+  {
+    "archivo": "residuos-01-bolsas-en-berma.jpg",
+    "categoria": "residuos",
+    "descripcion_es": "Se acumulan bolsas de basura en la berma central y nadie las recoge; ya invaden la pista.",
+    "contenido": [
+      "basura acumulada",
+      "bolsas",
+      "berma",
+      "pista"
+    ]
+  },
+  {
+    "archivo": "residuos-02-basural-y-contenedor.jpg",
+    "categoria": "residuos",
+    "descripcion_es": "El contenedor está lleno y alrededor se formó un basural con desmonte y desperdicios regados.",
+    "contenido": [
+      "contenedor desbordado",
+      "basural",
+      "desmonte",
+      "perro"
+    ]
+  },
+  {
+    "archivo": "residuos-03-desmonte-en-calle.jpg",
+    "categoria": "residuos",
+    "descripcion_es": "Dejaron desmonte, piedras y plásticos en plena calle frente a una vivienda; ocupa parte del paso.",
+    "contenido": [
+      "desmonte",
+      "piedras",
+      "escombros",
+      "calle"
+    ]
+  },
+  {
+    "archivo": "residuos-04-basura-quemada.jpg",
+    "categoria": "residuos",
+    "descripcion_es": "Están quemando basura al borde de la pista; quedan restos carbonizados y bolsas regadas.",
+    "contenido": [
+      "basura quemada",
+      "humo",
+      "bolsas",
+      "pista"
+    ]
+  },
+  {
+    "archivo": "residuos-05-bolsas-y-muebles.jpg",
+    "categoria": "residuos",
+    "descripcion_es": "Botaron bolsas de basura, cajas y restos de muebles en una esquina de la vereda.",
+    "contenido": [
+      "basura",
+      "bolsas",
+      "muebles",
+      "vereda"
+    ]
+  },
+  {
+    "archivo": "accesibilidad-01-rampa-mal-hecha.jpg",
+    "categoria": "accesibilidad",
+    "descripcion_es": "La rampa de la vereda está mal hecha: tiene un borde alto y no sirve para sillas de ruedas ni coches.",
+    "contenido": [
+      "rampa",
+      "vereda",
+      "silla de ruedas",
+      "desnivel"
+    ]
+  },
+  {
+    "archivo": "accesibilidad-02-escalera-destruida.jpg",
+    "categoria": "accesibilidad",
+    "descripcion_es": "La escalera está destruida, llena de piedras sueltas y no tiene baranda; es muy difícil subir o bajar.",
+    "contenido": [
+      "escalera",
+      "sin baranda",
+      "piedras sueltas",
+      "pendiente"
+    ]
+  },
+  {
+    "archivo": "accesibilidad-03-escalera-sin-baranda.jpg",
+    "categoria": "accesibilidad",
+    "descripcion_es": "La escalera es empinada y estrecha y no tiene baranda donde sujetarse.",
+    "contenido": [
+      "escalera",
+      "sin baranda",
+      "pendiente",
+      "cables"
+    ]
+  },
+  {
+    "archivo": "accesibilidad-04-poste-en-vereda.jpg",
+    "categoria": "accesibilidad",
+    "descripcion_es": "Un poste de señal está en medio de la vereda angosta y obliga a bajar a la pista para pasar.",
+    "contenido": [
+      "poste",
+      "vereda angosta",
+      "obstáculo",
+      "peatones"
+    ]
+  },
+  {
+    "archivo": "alumbrado-01-postes-apagados.jpg",
+    "categoria": "alumbrado",
+    "descripcion_es": "Ya anocheció y los postes de alumbrado de la esquina siguen apagados; la zona queda a oscuras.",
+    "contenido": [
+      "poste apagado",
+      "alumbrado",
+      "oscuridad",
+      "esquina"
+    ]
+  },
+  {
+    "archivo": "alumbrado-02-base-de-poste-rota.jpg",
+    "categoria": "alumbrado",
+    "descripcion_es": "La base del poste está rajada y desmoronándose; se ven los fierros oxidados.",
+    "contenido": [
+      "poste",
+      "base rota",
+      "fierros expuestos",
+      "riesgo de caída"
+    ]
+  },
+  {
+    "archivo": "alumbrado-03-poste-inclinado.jpg",
+    "categoria": "alumbrado",
+    "descripcion_es": "Un poste de alumbrado está inclinado junto a una casa y podría caerse.",
+    "contenido": [
+      "poste inclinado",
+      "cables",
+      "riesgo de caída"
+    ]
+  },
+  {
+    "archivo": "parques-01-arbol-caido.jpg",
+    "categoria": "parques",
+    "descripcion_es": "Se cayó un árbol y derribó un quiosco; el tronco cortado y las ramas ocupan la vereda.",
+    "contenido": [
+      "árbol caído",
+      "ramas",
+      "tronco",
+      "vereda"
+    ]
+  },
+  {
+    "archivo": "parques-02-columpio-oxidado.jpg",
+    "categoria": "parques",
+    "descripcion_es": "El columpio del parque está oxidado y con los asientos rotos; es peligroso para los niños.",
+    "contenido": [
+      "juego infantil",
+      "columpio",
+      "óxido",
+      "parque"
+    ]
+  },
+  {
+    "archivo": "parques-03-juegos-sin-mantenimiento.jpg",
+    "categoria": "parques",
+    "descripcion_es": "Los juegos infantiles del parque están despintados y sin mantenimiento; las paredes tienen la pintura descascarada.",
+    "contenido": [
+      "juegos infantiles",
+      "parque",
+      "sin mantenimiento"
+    ]
+  },
+  {
+    "archivo": "agua-01-aniego-por-buzon.jpg",
+    "categoria": "agua",
+    "descripcion_es": "El buzón de desagüe se desbordó y el agua sale a borbotones, inundando la pista.",
+    "contenido": [
+      "aniego",
+      "buzón",
+      "desagüe",
+      "inundación"
+    ]
+  },
+  {
+    "archivo": "agua-02-tapa-de-buzon-rota.jpg",
+    "categoria": "agua",
+    "descripcion_es": "La tapa del buzón está rota en medio de la pista y tiene bordes levantados.",
+    "contenido": [
+      "buzón",
+      "tapa rota",
+      "pista"
+    ]
+  },
+  {
+    "archivo": "agua-03-pozo-sin-tapa.jpg",
+    "categoria": "agua",
+    "descripcion_es": "Un pozo de registro no tiene tapa y solo una reja suelta lo cubre; alguien podría caer dentro.",
+    "contenido": [
+      "pozo sin tapa",
+      "buzón",
+      "rejilla",
+      "berma"
+    ]
+  },
+  {
+    "archivo": "senalizacion-01-senal-peatonal-inclinada.jpg",
+    "categoria": "senalizacion",
+    "descripcion_es": "La señal de cruce peatonal está inclinada y a punto de caerse sobre la vereda.",
+    "contenido": [
+      "señal inclinada",
+      "cruce peatonal",
+      "señal de tránsito"
+    ]
+  },
+  {
+    "archivo": "senalizacion-02-senal-de-velocidad-invertida.jpg",
+    "categoria": "senalizacion",
+    "descripcion_es": "La señal de velocidad máxima está colocada de cabeza y los conductores no pueden leerla bien.",
+    "contenido": [
+      "señal dañada",
+      "velocidad máxima",
+      "señal de tránsito"
+    ]
+  },
+  {
+    "archivo": "senalizacion-03-senal-escolar-por-caer.jpg",
+    "categoria": "senalizacion",
+    "descripcion_es": "La señal de zona escolar está muy inclinada y a punto de caerse.",
+    "contenido": [
+      "señal caída",
+      "zona escolar",
+      "señal de tránsito"
+    ]
+  }
+]
