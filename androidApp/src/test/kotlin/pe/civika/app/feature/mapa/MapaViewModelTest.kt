@@ -27,7 +27,7 @@ class MapaViewModelTest : PruebaViewModel() {
 
         assertEquals(false, estado.cargando)
         assertTrue(estado.todos.isNotEmpty())
-        assertEquals(3, estado.categorias.size)
+        assertEquals(CategoriasPiloto.todas.size, estado.categorias.size)
         assertTrue(estado.visibles.size == estado.todos.size)
     }
 
@@ -89,7 +89,7 @@ class MapaViewModelTest : PruebaViewModel() {
 
         val estado = MapaViewModel(repo, mundo.conectividad).estado.value
 
-        assertEquals(3, estado.categorias.size)
+        assertEquals(CategoriasPiloto.todas.size, estado.categorias.size)
         assertEquals(1, pedidas)
     }
 
@@ -111,7 +111,7 @@ class MapaViewModelTest : PruebaViewModel() {
         assertNull(estado.error)
         assertEquals(GUARDADA_EN, estado.guardadaEn)
         assertEquals(guardada, estado.todos)
-        assertEquals(3, estado.categorias.size)
+        assertEquals(CategoriasPiloto.todas.size, estado.categorias.size)
     }
 
     @Test

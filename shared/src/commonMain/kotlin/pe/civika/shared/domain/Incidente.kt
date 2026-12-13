@@ -15,6 +15,11 @@ data class Incidente(
     val latitud: Double? = null,
     val longitud: Double? = null,
     val creadoEn: Instant? = null,
+    /**
+     * Nombre corto de la entidad que lo atiende («UNMSM», «Sedapal»); `null` si todavía no tiene (en revisión,
+     * reportado o rechazado). Es la entidad actual: si se reasigna, cambia aquí y en todo el historial.
+     */
+    val entidadCorta: String? = null,
 ) {
     /** La app ordena con esta fórmula e ignora el campo `prioridad` del servidor (docs/arquitectura.md §6). */
     val prioridad: Int
@@ -47,6 +52,10 @@ data class ListaPublica(
 /** Los incidentes que alguien todavía tiene que atender. */
 val FAMILIAS_POR_ATENDER = setOf(Familia.ABIERTO, Familia.EN_ATENCION)
 
+/**
+ * Un paso de la línea de tiempo del detalle (`historial_publico`): solo el estado nuevo y su fecha, nunca quién lo
+ * cambió. La entidad de «Derivado a X» es [Incidente.entidadCorta] del detalle.
+ */
 data class EventoHistorial(val estado: Estado, val fecha: Instant)
 
 data class ComentarioPublico(val texto: String, val fecha: Instant)

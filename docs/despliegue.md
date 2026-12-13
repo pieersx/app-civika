@@ -47,7 +47,9 @@ Convertir un archivo a base64 para un secreto de GitHub:
 - [ ] Crear el proyecto en la región más cercana (São Paulo) y guardar la contraseña de la base de datos en un gestor
   de contraseñas, no en el chat del grupo.
 - [ ] Aplicar el esquema: `supabase login`, `supabase link --project-ref <ref>` y `supabase db push`. Después, cargar
-  el seed (categorías, entidades, zonas y reglas de ruteo) pegando `supabase/seed.sql` en el SQL Editor.
+  el seed (categorías, entidades, zonas y reglas de ruteo) pegando `supabase/seed.sql` en el SQL Editor. En un
+  proyecto que ya tenía el seed, `supabase db push` basta: la migración `categorias_y_entidad_que_atiende` suma las
+  categorías nuevas, Sedapal, los nombres cortos y sus reglas de ruteo (el seed se puede volver a pegar sin duplicar).
   **No** cargues `supabase/demo.sql` en producción: son incidentes de ejemplo.
 - [ ] Solo en el proyecto de la demo: cargar los incidentes de ejemplo con `supabase db query --linked -f supabase/demo.sql`
   y crear las 3 cuentas fijas con `node scripts/cuentas-demo.mjs`. El script genera contraseñas aleatorias y las

@@ -93,13 +93,14 @@ interface ReporteDao {
 /**
  * Cada versión nueva lleva su migración y su esquema en `schemas/`: nunca `fallbackToDestructiveMigration`, porque se
  * perdería la cola (ADR-6). v2 agrega la copia sin conexión de la lista pública (ADR-24); v3, la Sugerencia de
- * categoría en la cola (dos columnas nulables, ADR-13).
+ * categoría en la cola (dos columnas nulables, ADR-13); v4, el nombre corto de la entidad en la copia sin conexión
+ * (una columna nulable, ADR-26).
  */
 @Database(
     entities = [ReporteEntity::class, IncidenteGuardadoEntity::class, CategoriaGuardadaEntity::class],
-    version = 3,
+    version = 4,
     exportSchema = true,
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4)],
 )
 abstract class CivikaDatabase : RoomDatabase() {
     abstract fun reportes(): ReporteDao

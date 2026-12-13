@@ -989,6 +989,32 @@ reemplace; no se borra la anterior.
   Para actualizarlo al instante haría falta un push de solo datos, que la app mostraría con `Notificador`.
   Glance no se prueba de forma unitaria: se cubren la función pura y, con Robolectric, la acción «Reportar».
 
+### ADR-26. Reporte en 3 pasos, 7 categorías y responsable siempre visible
+- **Contexto:** en la revisión del 30-nov el profesor señaló que la app tenía mucho texto, muchas pantallas, pocas
+  categorías, dos botones para lo mismo y poca consistencia, y pidió que se viera a quién llegan los reportes, porque
+  la finalidad es que se resuelvan. El reporte tenía 5 pasos (foto, ubicación, categoría, duplicados, enviado) y la
+  entidad responsable solo aparecía después de enviar y en el detalle.
+- **Decisión:**
+  - El reporte tiene **3 pasos**: foto y categoría (con la Sugerencia de categoría como chip que se acepta con un
+    toque; sigue sin seleccionarse sola, ADR-13), lugar y descripción, y revisar y enviar. El tercero muestra **«Lo
+    atenderá: X»** antes de enviar y, si hay un incidente parecido cerca, lo ofrece ahí para apoyarlo. No hay pantalla
+    de confirmación: al enviar se abre el detalle con un aviso del código y del responsable.
+  - **Siete categorías**: pistas y veredas, residuos, accesibilidad, alumbrado público, parques y áreas verdes, agua y
+    desagüe y señalización, cada una con regla de ruteo en las dos Zonas. «Sedapal (simulada)» se suma a las
+    entidades simuladas (ADR-12). Las nuevas entran por migración idempotente para llegar a producción.
+  - **Robos y otros delitos no son una categoría.** Ninguna entidad del sistema puede resolverlos y Cívika no es un
+    canal de emergencias: el aviso de emergencias los deriva al 105.
+  - La entidad responsable se ve **en las tarjetas** (nombre corto, por ejemplo «UNMSM»), antes de enviar y en una
+    **línea de tiempo** del detalle (reportado, derivado a X, en atención, resuelto) con el plazo junto al paso actual.
+  - **Una acción por intención y un nombre por cosa:** un solo «Apoyar» (con foto opcional), un solo «Iniciar sesión»,
+    «Notificaciones» con una entrada (la campana) y «Transparencia» con una entrada (la tarjeta de Inicio). En la app,
+    «problema» es lo que está en la calle y «reporte» es lo que envía el ciudadano; «incidente» queda para el panel y
+    el código.
+- **Consecuencias:** nueva RPC para saber qué entidad atiende un punto y una categoría antes de enviar, que reutiliza
+  la lógica de ruteo de `crear_reporte` para no divergir. La lista pública devuelve el nombre corto de la entidad
+  (columna `nombre_corto`). Los E2E y las pruebas pgTAP que asumían 5 pasos o 3 categorías se actualizan. El
+  clasificador solo sugiere las categorías nuevas que tienen etiquetas fiables en el modelo base de ML Kit.
+
 ## 13. Cambios respecto a los entregables
 
 Los entregables 1 y 2 son el registro de lo que se presentó. Durante el diseño se ajustó lo siguiente; esta tabla

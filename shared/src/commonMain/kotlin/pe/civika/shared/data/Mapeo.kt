@@ -9,6 +9,7 @@ import pe.civika.shared.domain.Categoria
 import pe.civika.shared.domain.CifrasZona
 import pe.civika.shared.domain.ComentarioPublico
 import pe.civika.shared.domain.DetalleIncidente
+import pe.civika.shared.domain.EntidadResumen
 import pe.civika.shared.domain.ErrorCivika
 import pe.civika.shared.domain.Estado
 import pe.civika.shared.domain.EventoHistorial
@@ -44,6 +45,18 @@ internal fun ReporteNuevo.aParametrosRpc(): JsonObject = buildJsonObject {
         put("p_confianza", it.confianza)
     }
 }
+
+/** Parámetros nombrados de `entidad_que_atiende`; la categoría va por su `service_code`. */
+internal fun parametrosEntidadQueAtiende(latitud: Double, longitud: Double, serviceCode: String): JsonObject =
+    buildJsonObject {
+        put("p_lat", latitud)
+        put("p_lon", longitud)
+        put("p_categoria", serviceCode)
+    }
+
+/** La primera fila de `entidad_que_atiende`; `null` si no hay entidad (fuera de zona o sin regla de ruteo). */
+internal fun List<EntidadQueAtiendeDto>.aEntidadResumen(): EntidadResumen? =
+    firstOrNull()?.let { EntidadResumen(it.nombre, it.nombreCorto) }
 
 /** Tope de filas de `listar_incidentes_publicos` y `mis_incidentes`. */
 internal const val TOPE_FILAS = 200
@@ -137,6 +150,7 @@ private fun IncidenteDto.aIncidente(
         latitud = lat,
         longitud = lon,
         creadoEn = creado,
+        entidadCorta = entidadCorta,
     )
 }
 
@@ -168,6 +182,7 @@ internal fun DetalleDto.aDominio(
             latitud = lat,
             longitud = lon,
             creadoEn = creado,
+            entidadCorta = entidadCorta,
         ),
         descripcion = descripcion?.takeIf { it.isNotBlank() },
         entidad = entidad,

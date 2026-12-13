@@ -5,7 +5,7 @@ import kotlinx.coroutines.test.runTest
 import pe.civika.app.Mundo
 import pe.civika.app.PruebaViewModel
 import pe.civika.shared.data.IncidenteRepository
-import pe.civika.shared.data.ENTIDAD_PILOTO
+import pe.civika.shared.data.RuteoDemo
 import pe.civika.shared.domain.DetalleIncidente
 import pe.civika.shared.domain.ErrorCivika
 import kotlin.test.Test
@@ -27,7 +27,9 @@ class DetalleViewModelTest : PruebaViewModel() {
         assertEquals("CVK-000109", detalle.incidente.codigo)
         assertTrue(detalle.historial.isNotEmpty())
         assertTrue(detalle.comentarios.isNotEmpty())
-        assertEquals(ENTIDAD_PILOTO, detalle.entidad)
+        // demo-109 son residuos en los alrededores: los atiende el servicio de limpieza pública (seed).
+        assertEquals(RuteoDemo.LIMPIEZA_PUBLICA.nombre, detalle.entidad)
+        assertEquals(RuteoDemo.LIMPIEZA_PUBLICA.nombreCorto, detalle.incidente.entidadCorta)
     }
 
     @Test

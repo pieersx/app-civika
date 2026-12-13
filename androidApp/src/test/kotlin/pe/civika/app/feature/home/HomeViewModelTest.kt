@@ -65,7 +65,7 @@ class HomeViewModelTest : PruebaViewModel() {
         assertEquals(CategoriasPiloto.RESIDUOS.id, listo.filtro)
         assertTrue(listo.cercanos.isNotEmpty())
         assertTrue(listo.cercanos.all { it.incidente.categoria.id == CategoriasPiloto.RESIDUOS.id })
-        assertEquals(listOf(CategoriasPiloto.VIAL, CategoriasPiloto.RESIDUOS, CategoriasPiloto.ACCESIBILIDAD), listo.categorias)
+        assertEquals(CategoriasPiloto.todas, listo.categorias)
 
         vm.elegirCategoria(null)
 

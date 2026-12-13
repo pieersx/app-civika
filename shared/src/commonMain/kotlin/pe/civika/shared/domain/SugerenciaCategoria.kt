@@ -34,6 +34,10 @@ const val CONFIANZA_MINIMA_SUGERENCIA = 0.6f
  * etiquetas que existen en ese modelo (su mapa de etiquetas, en inglés): no conoce «bache» ni «rampa», así que se
  * apoya en lo que sí reconoce. Se quedan fuera las demasiado genéricas (`Brick`, `Soil`, `Paper`…), que aparecen en
  * fotos sin ningún problema; la tabla se afina con las fotos del ensayo en el celular.
+ *
+ * Alumbrado público, agua y desagüe y señalización no tienen mapeo: el modelo base no tiene etiquetas fiables para
+ * ellas (no existen «Street light», «Pole», «Pipe», «Sign» ni «Traffic light»; «Lampshade» es de interiores y «Sink»
+ * de cocina). Esas categorías se eligen a mano.
  */
 val ETIQUETAS_POR_CATEGORIA: Map<String, String> = mapOf(
     // Pistas y veredas
@@ -46,6 +50,11 @@ val ETIQUETAS_POR_CATEGORIA: Map<String, String> = mapOf(
     // Accesibilidad
     "stairs" to "accesibilidad",
     "handrail" to "accesibilidad",
+    // Parques y áreas verdes
+    // Solo etiquetas propias de un parque: «Park», «Garden», «Bench» o «Branch» salen en casi cualquier foto al aire
+    // libre y le quitarían la sugerencia a «Road» o «Junk».
+    "playground" to "parques",
+    "swing" to "parques",
 )
 
 /**

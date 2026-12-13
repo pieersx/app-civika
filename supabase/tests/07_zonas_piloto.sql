@@ -75,10 +75,24 @@ select is(
 -- Catálogo del piloto: entidades simuladas y reglas de ruteo (ADR-12).
 select is(
     (select array_agg(nombre order by nombre) from public.entidades
-     where nombre in ('Municipalidad de Lima (simulada)', 'Servicio de limpieza pública (simulado)',
-                      'Universidad Nacional Mayor de San Marcos')),
-    array['Municipalidad de Lima (simulada)', 'Servicio de limpieza pública (simulado)', 'Universidad Nacional Mayor de San Marcos'],
-    'las tres entidades del piloto existen con sus nombres, marcadas como simuladas'
+     where nombre in ('Municipalidad de Lima (simulada)', 'Sedapal (simulada)',
+                      'Servicio de limpieza pública (simulado)', 'Universidad Nacional Mayor de San Marcos')),
+    array['Municipalidad de Lima (simulada)', 'Sedapal (simulada)', 'Servicio de limpieza pública (simulado)',
+          'Universidad Nacional Mayor de San Marcos'],
+    'las cuatro entidades del piloto existen con sus nombres, marcadas como simuladas'
+);
+select is(
+    (select array_agg(nombre_corto order by nombre) from public.entidades
+     where nombre in ('Municipalidad de Lima (simulada)', 'Sedapal (simulada)',
+                      'Servicio de limpieza pública (simulado)', 'Universidad Nacional Mayor de San Marcos')),
+    array['Municipalidad', 'Sedapal', 'Limpieza pública', 'UNMSM'],
+    'cada entidad del piloto tiene su nombre corto'
+);
+select is(
+    (select array_agg(service_code || ':' || plazo_objetivo_dias order by service_code) from public.categorias
+     where service_code in ('alumbrado', 'parques', 'agua', 'senalizacion') and activa),
+    array['agua:3', 'alumbrado:7', 'parques:15', 'senalizacion:10'],
+    'las cuatro categorías nuevas existen activas con su plazo objetivo'
 );
 select is(
     (select count(*) from public.entidades where nombre like '%distrito piloto%'),
@@ -87,11 +101,28 @@ select is(
 );
 select is(
     (select count(*) from public.reglas_ruteo r
-     join public.categorias c on c.id = r.categoria_id and c.service_code in ('vial', 'residuos', 'accesibilidad')
+     join public.categorias c on c.id = r.categoria_id
+      and c.service_code in ('vial', 'residuos', 'accesibilidad', 'alumbrado', 'parques', 'agua', 'senalizacion')
      join public.zonas z on z.id = r.zona_id
       and z.nombre in ('Ciudad Universitaria UNMSM', 'Alrededores de la Ciudad Universitaria')),
-    6::bigint,
-    'cada categoría del piloto tiene regla en el campus y en los alrededores (3 + 3)'
+    14::bigint,
+    'cada categoría del piloto tiene regla en el campus y en los alrededores (7 + 7)'
+);
+select is(
+    (select count(*) from public.reglas_ruteo r
+     join public.zonas z on z.id = r.zona_id and z.nombre = 'Ciudad Universitaria UNMSM'
+     join public.entidades e on e.id = r.entidad_id and e.nombre <> 'Universidad Nacional Mayor de San Marcos'),
+    0::bigint,
+    'todo lo del campus va a la universidad'
+);
+select is(
+    (select array_agg(c.service_code || ':' || e.nombre_corto order by c.service_code) from public.reglas_ruteo r
+     join public.categorias c on c.id = r.categoria_id
+     join public.zonas z on z.id = r.zona_id and z.nombre = 'Alrededores de la Ciudad Universitaria'
+     join public.entidades e on e.id = r.entidad_id),
+    array['accesibilidad:Municipalidad', 'agua:Sedapal', 'alumbrado:Municipalidad', 'parques:Municipalidad',
+          'residuos:Limpieza pública', 'senalizacion:Municipalidad', 'vial:Municipalidad'],
+    'en los alrededores: el agua va a Sedapal, los residuos a limpieza pública y el resto a la municipalidad'
 );
 select is(
     (select e.nombre from public.reglas_ruteo r

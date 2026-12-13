@@ -1,5 +1,6 @@
 package pe.civika.app.local
 
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Entity
 import androidx.room.Insert
@@ -42,6 +43,8 @@ data class IncidenteGuardadoEntity(
     val creadoEnMs: Long?,
     /** Cuándo se guardó la lista entera; es el mismo en todas las filas. */
     val guardadaEnMs: Long,
+    /** Nombre corto de la entidad («UNMSM»); nulo sin entidad o en copias guardadas antes de la v4. */
+    @ColumnInfo(defaultValue = "NULL") val entidadCorta: String? = null,
 )
 
 @Entity(tableName = "categorias_guardadas")
@@ -136,6 +139,7 @@ private fun Incidente.aEntidad(orden: Int, guardadaEnMs: Long) = IncidenteGuarda
     longitud = longitud,
     creadoEnMs = creadoEn?.toEpochMilliseconds(),
     guardadaEnMs = guardadaEnMs,
+    entidadCorta = entidadCorta,
 )
 
 private fun IncidenteGuardadoEntity.aDominio(): Incidente? = Incidente(
@@ -159,6 +163,7 @@ private fun IncidenteGuardadoEntity.aDominio(): Incidente? = Incidente(
     latitud = latitud,
     longitud = longitud,
     creadoEn = creadoEnMs?.let { Instant.fromEpochMilliseconds(it) },
+    entidadCorta = entidadCorta,
 )
 
 private fun Categoria.aEntidad(orden: Int) = CategoriaGuardadaEntity(

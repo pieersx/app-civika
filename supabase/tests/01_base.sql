@@ -138,10 +138,10 @@ reset role;
 -- ---------------------------------------------------------------------------
 -- Esquema, seed y bucket.
 -- ---------------------------------------------------------------------------
-select is((select count(*) from public.categorias), 3::bigint, 'seed: 3 categorías');
+select is((select count(*) from public.categorias), 7::bigint, 'seed: 7 categorías');
 select is((select count(*) from public.zonas), 2::bigint, 'seed: 2 zonas del piloto');
-select is((select count(*) from public.entidades), 3::bigint, 'seed: 3 entidades simuladas');
-select is((select count(*) from public.reglas_ruteo), 6::bigint, 'seed: 6 reglas de ruteo');
+select is((select count(*) from public.entidades), 4::bigint, 'seed: 4 entidades simuladas');
+select is((select count(*) from public.reglas_ruteo), 14::bigint, 'seed: 14 reglas de ruteo (7 categorías x 2 zonas)');
 select is((select count(*) from storage.buckets where id = 'fotos'), 1::bigint, 'bucket privado fotos');
 select is((select count(*) from public.usuarios where id in (
     '00000000-0000-0000-0000-000000000001',

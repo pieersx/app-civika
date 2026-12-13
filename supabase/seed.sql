@@ -12,7 +12,11 @@ insert into public.categorias (
 values
     ('vial', 'Pistas y veredas', 3, 50, 30, 15),
     ('residuos', 'Residuos', 2, 30, 30, 5),
-    ('accesibilidad', 'Accesibilidad', 3, 25, 30, 10)
+    ('accesibilidad', 'Accesibilidad', 3, 25, 30, 10),
+    ('alumbrado', 'Alumbrado público', 3, 40, 30, 7),
+    ('parques', 'Parques y áreas verdes', 1, 50, 30, 15),
+    ('agua', 'Agua y desagüe', 3, 30, 30, 3),
+    ('senalizacion', 'Señalización', 2, 30, 30, 10)
 on conflict (service_code) do update
 set nombre = excluded.nombre,
     peso_prioridad = excluded.peso_prioridad,
@@ -32,12 +36,13 @@ update public.entidades set nombre = 'Servicio de limpieza pública (simulado)'
 where nombre = 'Concesionaria de residuos del distrito piloto'
   and not exists (select 1 from public.entidades where nombre = 'Servicio de limpieza pública (simulado)');
 
-insert into public.entidades (nombre, tipo)
+insert into public.entidades (nombre, tipo, nombre_corto)
 values
-    ('Municipalidad de Lima (simulada)', 'municipalidad'),
-    ('Universidad Nacional Mayor de San Marcos', 'universidad'),
-    ('Servicio de limpieza pública (simulado)', 'operador')
-on conflict (nombre) do update set tipo = excluded.tipo;
+    ('Municipalidad de Lima (simulada)', 'municipalidad', 'Municipalidad'),
+    ('Universidad Nacional Mayor de San Marcos', 'universidad', 'UNMSM'),
+    ('Servicio de limpieza pública (simulado)', 'operador', 'Limpieza pública'),
+    ('Sedapal (simulada)', 'operador', 'Sedapal')
+on conflict (nombre) do update set tipo = excluded.tipo, nombre_corto = excluded.nombre_corto;
 
 with campus as (
     select extensions.ST_SetSRID(
@@ -236,8 +241,9 @@ set tipo = excluded.tipo,
     ubigeo = excluded.ubigeo,
     geom = excluded.geom;
 
--- Ruteo: el campus va a la universidad; el resto se reparte entre la
--- municipalidad y el servicio de limpieza pública (los dos simulados).
+-- Ruteo: el campus va a la universidad; en los alrededores, los residuos van al servicio de limpieza pública, el agua
+-- a Sedapal y el resto a la municipalidad (las tres simuladas). La migración categorias_y_entidad_que_atiende repite
+-- estas reglas para las bases que ya tenían Zonas.
 insert into public.reglas_ruteo (categoria_id, zona_id, entidad_id)
 select c.id, z.id, e.id
 from public.categorias c
@@ -252,7 +258,7 @@ from public.categorias c
 cross join public.zonas z
 join public.entidades e on e.nombre = 'Municipalidad de Lima (simulada)'
 where z.nombre = 'Alrededores de la Ciudad Universitaria'
-  and c.service_code in ('vial', 'accesibilidad')
+  and c.service_code in ('vial', 'accesibilidad', 'alumbrado', 'parques', 'senalizacion')
 on conflict (categoria_id, zona_id) do update set entidad_id = excluded.entidad_id;
 
 insert into public.reglas_ruteo (categoria_id, zona_id, entidad_id)
@@ -262,4 +268,13 @@ cross join public.zonas z
 join public.entidades e on e.nombre = 'Servicio de limpieza pública (simulado)'
 where z.nombre = 'Alrededores de la Ciudad Universitaria'
   and c.service_code = 'residuos'
+on conflict (categoria_id, zona_id) do update set entidad_id = excluded.entidad_id;
+
+insert into public.reglas_ruteo (categoria_id, zona_id, entidad_id)
+select c.id, z.id, e.id
+from public.categorias c
+cross join public.zonas z
+join public.entidades e on e.nombre = 'Sedapal (simulada)'
+where z.nombre = 'Alrededores de la Ciudad Universitaria'
+  and c.service_code = 'agua'
 on conflict (categoria_id, zona_id) do update set entidad_id = excluded.entidad_id;

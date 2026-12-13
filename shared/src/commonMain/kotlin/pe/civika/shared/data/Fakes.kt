@@ -12,6 +12,7 @@ import pe.civika.shared.domain.CifrasZona
 import pe.civika.shared.domain.CategoriasPiloto
 import pe.civika.shared.domain.ComentarioPublico
 import pe.civika.shared.domain.DetalleIncidente
+import pe.civika.shared.domain.EntidadResumen
 import pe.civika.shared.domain.ErrorCivika
 import pe.civika.shared.domain.Estado
 import pe.civika.shared.domain.EstadoEnvio
@@ -78,11 +79,12 @@ class DatosDemo(val ahora: () -> Instant = { Clock.System.now() }) {
         latitud = lat,
         longitud = lon,
         creadoEn = ahora() - dias.days,
+        entidadCorta = entidadDemo(zona, categoria, estado)?.nombreCorto,
     )
 
     private fun incidentesIniciales(): List<Incidente> {
-        val campus = "Ciudad Universitaria UNMSM"
-        val alrededores = "Alrededores de la Ciudad Universitaria"
+        val campus = RuteoDemo.CAMPUS
+        val alrededores = RuteoDemo.ALREDEDORES
         return listOf(
             incidente(124, "Bache profundo en la pista", CategoriasPiloto.VIAL, Estado.DERIVADO, 25, 3, alrededores, -12.0512, -77.0853),
             incidente(118, "Vereda sin rampa en el cruce", CategoriasPiloto.ACCESIBILIDAD, Estado.EN_REVISION, 11, 1, campus, -12.0561, -77.0843),
@@ -185,8 +187,51 @@ class FakeAuthRepository(
     }
 }
 
-/** Entidad que atiende los reportes de ejemplo; es la misma que el seed (supabase/seed.sql). */
+/** La entidad de lo vial en los alrededores; es la misma que el seed (supabase/seed.sql). */
 const val ENTIDAD_PILOTO = "Municipalidad de Lima (simulada)"
+
+/**
+ * Zonas, entidades y reglas de ruteo del modo demostración: las mismas de `supabase/seed.sql`. El campus se aproxima
+ * con el rectángulo que envuelve su contorno; en el servidor decide el polígono (`ST_Covers`).
+ */
+object RuteoDemo {
+    const val CAMPUS = "Ciudad Universitaria UNMSM"
+    const val ALREDEDORES = "Alrededores de la Ciudad Universitaria"
+
+    val UNMSM = EntidadResumen("Universidad Nacional Mayor de San Marcos", "UNMSM")
+    val MUNICIPALIDAD = EntidadResumen(ENTIDAD_PILOTO, "Municipalidad")
+    val LIMPIEZA_PUBLICA = EntidadResumen("Servicio de limpieza pública (simulado)", "Limpieza pública")
+    val SEDAPAL = EntidadResumen("Sedapal (simulada)", "Sedapal")
+
+    private val campusLat = -12.061418..-12.051478
+    private val campusLon = -77.088412..-77.079259
+
+    /** `null` fuera de la zona piloto. */
+    fun zona(latitud: Double, longitud: Double): String? = when {
+        !ZonaPiloto.contiene(latitud, longitud) -> null
+        latitud in campusLat && longitud in campusLon -> CAMPUS
+        else -> ALREDEDORES
+    }
+
+    /** `null` si la Zona o la categoría no existen o no están activas. */
+    fun entidad(zona: String?, serviceCode: String): EntidadResumen? {
+        if (CategoriasPiloto.todas.none { it.serviceCode == serviceCode && it.activa }) return null
+        return when (zona) {
+            CAMPUS -> UNMSM
+            ALREDEDORES -> when (serviceCode) {
+                "residuos" -> LIMPIEZA_PUBLICA
+                "agua" -> SEDAPAL
+                else -> MUNICIPALIDAD
+            }
+            else -> null
+        }
+    }
+}
+
+/** Como en el servidor: solo tiene entidad lo que ya se derivó (derivado, en atención o resuelto). */
+private fun entidadDemo(zona: String, categoria: Categoria, estado: Estado): EntidadResumen? =
+    RuteoDemo.entidad(zona, categoria.serviceCode)
+        .takeIf { estado in setOf(Estado.DERIVADO, Estado.EN_ATENCION, Estado.RESUELTO) }
 
 /** En el modo demostración un incidente resuelto tardó estos días: lo usan el historial y los indicadores. */
 private const val DIAS_RESOLUCION_DEMO = 4
@@ -250,8 +295,14 @@ class FakeIncidenteRepository(
         val esMio = conSesion && incidenteId in demo.propios.value
         if (incidente.estado == Estado.RECHAZADO && !esMio) return null
         val creado = incidente.creadoEn ?: demo.ahora()
+        val entidad = entidadDemo(incidente.zona, incidente.categoria, incidente.estado)
         val historial = buildList {
-            add(EventoHistorial(Estado.DERIVADO.takeIf { incidente.estado != Estado.EN_REVISION } ?: Estado.EN_REVISION, creado))
+            // Como crear_reporte: el primer paso es «derivado» o «en revisión» (el demo también tiene un «reportado»).
+            val primero = when (incidente.estado) {
+                Estado.EN_REVISION, Estado.REPORTADO -> incidente.estado
+                else -> Estado.DERIVADO
+            }
+            add(EventoHistorial(primero, creado))
             if (incidente.estado in setOf(Estado.EN_ATENCION, Estado.RESUELTO)) add(EventoHistorial(Estado.EN_ATENCION, creado + 1.days))
             if (incidente.estado == Estado.RESUELTO) add(EventoHistorial(Estado.RESUELTO, creado + DIAS_RESOLUCION_DEMO.days))
             if (incidente.estado == Estado.RECHAZADO) add(EventoHistorial(Estado.RECHAZADO, creado + 1.days))
@@ -259,7 +310,7 @@ class FakeIncidenteRepository(
         return DetalleIncidente(
             incidente = incidente,
             descripcion = incidente.titulo + ". Lleva varios días así y dificulta el paso de los vecinos.",
-            entidad = if (incidente.estado == Estado.EN_REVISION) null else ENTIDAD_PILOTO,
+            entidad = entidad?.nombre,
             yoApoyo = conSesion && incidenteId in demo.apoyados.value,
             esMio = esMio,
             miVerificacion = if (conSesion) demo.verificaciones.value[incidenteId] else null,
@@ -302,6 +353,12 @@ class FakeIncidenteRepository(
             .sortedBy { it.distanciaM }
     }
 
+    override suspend fun entidadQueAtiende(latitud: Double, longitud: Double, serviceCode: String): EntidadResumen? {
+        delay(demoraMs)
+        demo.exigirUsuario()
+        return RuteoDemo.entidad(RuteoDemo.zona(latitud, longitud), serviceCode)
+    }
+
     override suspend fun apoyar(clienteId: String, incidenteId: String, fotos: List<String>): ReporteCreado {
         delay(demoraMs)
         demo.exigirUsuario()
@@ -316,7 +373,12 @@ class FakeIncidenteRepository(
             cambiarApoyos(incidenteId, +1)
         }
         val actual = demo.incidentes.value.first { it.id == incidenteId }
-        return ReporteCreado(actual.id, actual.codigo, actual.estado, ENTIDAD_PILOTO)
+        return ReporteCreado(
+            actual.id,
+            actual.codigo,
+            actual.estado,
+            entidadDemo(actual.zona, actual.categoria, actual.estado)?.nombre,
+        )
     }
 
     override suspend fun retirarApoyo(incidenteId: String) {
@@ -372,12 +434,14 @@ class FakeReporteRepository(
         demo.exigirUsuario()
         // Idempotente por cliente_id, como la RPC.
         creados[reporte.clienteId]?.let { return it }
-        if (!ZonaPiloto.contiene(reporte.latitud, reporte.longitud)) throw ErrorCivika.FueraDeZona()
+        val zona = RuteoDemo.zona(reporte.latitud, reporte.longitud) ?: throw ErrorCivika.FueraDeZona()
         if (reporte.fotos.isEmpty()) throw ErrorCivika.DatosInvalidos("El reporte necesita al menos una foto")
         val categoria = CategoriasPiloto.todas.firstOrNull { it.id == reporte.categoriaId }
             ?: throw ErrorCivika.DatosInvalidos("Categoría inexistente o inactiva")
         val numero = demo.siguienteCodigo++
-        val estado = if (reporte.ubicacionSimulada) Estado.EN_REVISION else Estado.DERIVADO
+        // Como crear_reporte: sin regla de ruteo o con ubicación simulada va a moderación.
+        val entidad = RuteoDemo.entidad(zona, categoria.serviceCode).takeUnless { reporte.ubicacionSimulada }
+        val estado = if (entidad == null) Estado.EN_REVISION else Estado.DERIVADO
         val incidente = Incidente(
             id = "demo-$numero",
             codigo = "CVK-" + numero.toString().padStart(6, '0'),
@@ -386,15 +450,15 @@ class FakeReporteRepository(
             estado = estado,
             apoyos = 0,
             diasAbierto = 0,
-            zona = "Ciudad Universitaria UNMSM",
+            zona = zona,
             latitud = reporte.latitud,
             longitud = reporte.longitud,
             creadoEn = demo.ahora(),
+            entidadCorta = entidad?.nombreCorto,
         )
         demo.incidentes.update { listOf(incidente) + it }
         demo.propios.update { it + incidente.id }
-        val entidad = ENTIDAD_PILOTO.takeIf { estado == Estado.DERIVADO }
-        return ReporteCreado(incidente.id, incidente.codigo, estado, entidad).also { creados[reporte.clienteId] = it }
+        return ReporteCreado(incidente.id, incidente.codigo, estado, entidad?.nombre).also { creados[reporte.clienteId] = it }
     }
 }
 

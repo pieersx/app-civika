@@ -82,6 +82,9 @@ class IncidentesConRed(private val real: IncidenteRepository, private val red: R
     override suspend fun buscarDuplicados(latitud: Double, longitud: Double, categoriaId: Int) =
         red.exigir { real.buscarDuplicados(latitud, longitud, categoriaId) }
 
+    override suspend fun entidadQueAtiende(latitud: Double, longitud: Double, serviceCode: String) =
+        red.exigir { real.entidadQueAtiende(latitud, longitud, serviceCode) }
+
     override suspend fun apoyar(clienteId: String, incidenteId: String, fotos: List<String>) =
         red.exigir { real.apoyar(clienteId, incidenteId, fotos) }
 

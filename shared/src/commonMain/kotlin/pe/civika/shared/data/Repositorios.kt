@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import pe.civika.shared.domain.Categoria
 import pe.civika.shared.domain.DetalleIncidente
+import pe.civika.shared.domain.EntidadResumen
 import pe.civika.shared.domain.Estado
 import pe.civika.shared.domain.EstadoSesion
 import pe.civika.shared.domain.Incidente
@@ -70,6 +71,14 @@ interface IncidenteRepository {
     suspend fun misIncidentes(): List<MiIncidente>
 
     suspend fun buscarDuplicados(latitud: Double, longitud: Double, categoriaId: Int): List<PosibleDuplicado>
+
+    /**
+     * «Lo atenderá: X» antes de enviar (ADR-26): la entidad a la que `crear_reporte` derivaría un reporte de la
+     * categoría [serviceCode] en ese punto. `null` si el punto está fuera de la zona piloto, la categoría no existe o
+     * está inactiva, o no hay regla de ruteo (el reporte irá a moderación). Exige sesión. No sabe de la ubicación
+     * simulada: esos reportes van a moderación aunque haya entidad.
+     */
+    suspend fun entidadQueAtiende(latitud: Double, longitud: Double, serviceCode: String): EntidadResumen?
 
     /** Idempotente. Devuelve el incidente apoyado; `fotos` son rutas ya subidas al bucket. */
     suspend fun apoyar(clienteId: String, incidenteId: String, fotos: List<String> = emptyList()): ReporteCreado

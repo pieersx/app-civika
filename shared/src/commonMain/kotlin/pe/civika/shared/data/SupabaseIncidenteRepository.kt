@@ -15,6 +15,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import pe.civika.shared.domain.Categoria
 import pe.civika.shared.domain.DetalleIncidente
+import pe.civika.shared.domain.EntidadResumen
 import pe.civika.shared.domain.ErrorCivika
 import pe.civika.shared.domain.Estado
 import pe.civika.shared.domain.Incidente
@@ -112,6 +113,14 @@ class SupabaseIncidenteRepository(
                     put("p_categoria_id", categoriaId)
                 },
             ).decodeList<DuplicadoDto>().map { it.aDominio(ahora) }
+        }
+
+    override suspend fun entidadQueAtiende(latitud: Double, longitud: Double, serviceCode: String): EntidadResumen? =
+        traduciendoErrores {
+            cliente.exigirUsuario()
+            cliente.postgrest.rpc("entidad_que_atiende", parametrosEntidadQueAtiende(latitud, longitud, serviceCode))
+                .decodeList<EntidadQueAtiendeDto>()
+                .aEntidadResumen()
         }
 
     override suspend fun apoyar(clienteId: String, incidenteId: String, fotos: List<String>): ReporteCreado =

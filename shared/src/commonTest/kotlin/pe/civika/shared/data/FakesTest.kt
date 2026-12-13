@@ -11,11 +11,13 @@ import pe.civika.shared.di.crearSharedModule
 import pe.civika.shared.di.sharedModule
 import pe.civika.shared.domain.CategoriasPiloto
 import pe.civika.shared.domain.CifrasZona
+import pe.civika.shared.domain.EntidadResumen
 import pe.civika.shared.domain.ErrorCivika
 import pe.civika.shared.domain.Estado
 import pe.civika.shared.domain.EstadoEnvio
 import pe.civika.shared.domain.EstadoSesion
 import pe.civika.shared.domain.Relacion
+import pe.civika.shared.domain.ReporteNuevo
 import pe.civika.shared.domain.ReportePendiente
 import pe.civika.shared.domain.ResultadoRegistro
 import pe.civika.shared.domain.TipoEnvio
@@ -190,6 +192,66 @@ class FakesTest {
         const val CAMPUS = "Ciudad Universitaria UNMSM"
         const val ALREDEDORES = "Alrededores de la Ciudad Universitaria"
     }
+
+    @Test
+    fun elDemoAnunciaLaEntidadQueAtiendeComoLasReglasDelSeed() = runTest {
+        // Como la RPC, exige sesión: reportar la exige.
+        assertFailsWith<ErrorCivika.SesionRequerida> { incidentes.entidadQueAtiende(-12.0575, -77.0845, "vial") }
+        auth.iniciarSesion("ana@unmsm.edu.pe", "secreto123")
+        // Centro del campus, calle de enfrente y Plaza de Armas: los mismos puntos de supabase/tests/07 y 10.
+        assertEquals(
+            EntidadResumen("Universidad Nacional Mayor de San Marcos", "UNMSM"),
+            incidentes.entidadQueAtiende(-12.0575, -77.0845, "agua"),
+        )
+        assertEquals("Sedapal", incidentes.entidadQueAtiende(-12.0560, -77.0960, "agua")?.nombreCorto)
+        assertEquals("Limpieza pública", incidentes.entidadQueAtiende(-12.0560, -77.0960, "residuos")?.nombreCorto)
+        assertEquals("Municipalidad", incidentes.entidadQueAtiende(-12.0560, -77.0960, "alumbrado")?.nombreCorto)
+        assertNull(incidentes.entidadQueAtiende(-12.0464, -77.0428, "vial"))
+        assertNull(incidentes.entidadQueAtiende(-12.0575, -77.0845, "no_existe"))
+    }
+
+    @Test
+    fun enElDemoLosDerivadosTraenElNombreCortoYLosEnRevisionNo() = runTest {
+        val lista = incidentes.listar()
+
+        assertEquals("UNMSM", lista.first { it.id == "demo-127" }.entidadCorta) // campus
+        assertEquals("Limpieza pública", lista.first { it.id == "demo-109" }.entidadCorta) // alrededores, residuos
+        assertNull(lista.first { it.id == "demo-118" }.entidadCorta) // en revisión
+        assertEquals("Limpieza pública", incidentes.detalle("demo-109")?.incidente?.entidadCorta)
+        assertEquals("Servicio de limpieza pública (simulado)", incidentes.detalle("demo-109")?.entidad)
+    }
+
+    @Test
+    fun reportarEnElCampusDeEnElDemoLoDerivaALaUniversidad() = runTest {
+        auth.iniciarSesion("ana@unmsm.edu.pe", "secreto123")
+        val reportes = FakeReporteRepository(demo)
+
+        val creado = reportes.crear(
+            ReporteNuevo(
+                clienteId = "c-campus",
+                latitud = -12.0575,
+                longitud = -77.0845,
+                categoriaId = CategoriasPiloto.ALUMBRADO.id,
+                descripcion = "Poste sin luz frente a la biblioteca",
+                fotos = listOf("f.jpg"),
+            ),
+        )
+
+        assertEquals("Universidad Nacional Mayor de San Marcos", creado.entidad)
+        val incidente = incidentes.listar().first { it.id == creado.incidenteId }
+        assertEquals("Ciudad Universitaria UNMSM", incidente.zona)
+        assertEquals("UNMSM", incidente.entidadCorta)
+    }
+
+    @Test
+    fun lasSieteCategoriasDelPilotoCoincidenConElSeed() {
+        assertEquals(
+            listOf("vial", "residuos", "accesibilidad", "alumbrado", "parques", "agua", "senalizacion"),
+            CategoriasPiloto.todas.map { it.serviceCode },
+        )
+        assertEquals((1..7).toList(), CategoriasPiloto.todas.map { it.id })
+        assertEquals(listOf(15, 5, 10, 7, 15, 3, 10), CategoriasPiloto.todas.map { it.plazoObjetivoDias })
+    }
 }
 
 /** Koin elige los repositorios reales o los de ejemplo según haya configuración de Supabase. */
@@ -235,4 +297,5 @@ class SharedModuleTest {
         // Si cada Fake tuviera sus propios datos, «mis reportes» fallaría por falta de sesión.
         assertTrue(koin.get<IncidenteRepository>().misIncidentes().isNotEmpty())
     }
+
 }

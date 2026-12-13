@@ -20,5 +20,10 @@ object CategoriasPiloto {
     val RESIDUOS = Categoria(2, "residuos", "Residuos", pesoPrioridad = 2, radioDuplicadoM = 30, ventanaDias = 30, plazoObjetivoDias = 5)
     val ACCESIBILIDAD = Categoria(3, "accesibilidad", "Accesibilidad", pesoPrioridad = 3, radioDuplicadoM = 25, ventanaDias = 30, plazoObjetivoDias = 10)
 
-    val todas = listOf(VIAL, RESIDUOS, ACCESIBILIDAD)
+    val ALUMBRADO = Categoria(4, "alumbrado", "Alumbrado público", pesoPrioridad = 3, radioDuplicadoM = 40, ventanaDias = 30, plazoObjetivoDias = 7)
+    val PARQUES = Categoria(5, "parques", "Parques y áreas verdes", pesoPrioridad = 1, radioDuplicadoM = 50, ventanaDias = 30, plazoObjetivoDias = 15)
+    val AGUA = Categoria(6, "agua", "Agua y desagüe", pesoPrioridad = 3, radioDuplicadoM = 30, ventanaDias = 30, plazoObjetivoDias = 3)
+    val SENALIZACION = Categoria(7, "senalizacion", "Señalización", pesoPrioridad = 2, radioDuplicadoM = 30, ventanaDias = 30, plazoObjetivoDias = 10)
+
+    val todas = listOf(VIAL, RESIDUOS, ACCESIBILIDAD, ALUMBRADO, PARQUES, AGUA, SENALIZACION)
 }

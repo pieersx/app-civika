@@ -1,10 +1,12 @@
 package pe.civika.shared.data
 
 import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.double
 import kotlinx.serialization.json.float
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonPrimitive
 import pe.civika.shared.domain.CifrasZona
+import pe.civika.shared.domain.EntidadResumen
 import pe.civika.shared.domain.ErrorCivika
 import pe.civika.shared.domain.Estado
 import pe.civika.shared.domain.IndicadorPublico
@@ -189,6 +191,70 @@ class MapeoTest {
         assertEquals("Ya se reparó", detalle.comentarios.single().texto)
         assertTrue(detalle.puedeVerificar)
         assertNull(detalle.entidad)
+    }
+
+    @Test
+    fun laListaTraeElNombreCortoDeLaEntidadONulo() {
+        val texto = """
+            [
+              {"id":"a","codigo":"CVK-000001","titulo":"Bache","categoria_id":1,"estado":"derivado","apoyos_count":0,
+               "zona":"Campus","lat":-12.05,"lon":-77.08,"creado_en":"2026-11-13T03:00:00+00:00","entidad_corta":"UNMSM"},
+              {"id":"b","codigo":"CVK-000002","titulo":"Bache","categoria_id":1,"estado":"en_revision","apoyos_count":0,
+               "zona":"Campus","lat":-12.05,"lon":-77.08,"creado_en":"2026-11-13T03:00:00+00:00","entidad_corta":null}
+            ]
+        """.trimIndent()
+
+        val incidentes = construirIncidentes(filas(texto), categorias, ahora) {}
+
+        assertEquals(listOf("UNMSM", null), incidentes.map { it.entidadCorta })
+        // Un servidor sin la columna (antes de la migración) no rompe la lista.
+        assertNull(construirIncidentes(filas(), categorias, ahora) {}.first().entidadCorta)
+    }
+
+    @Test
+    fun misIncidentesTraeElNombreCortoDeLaEntidad() {
+        val mios = construirMisIncidentes(
+            listOf(fila().copy(relacion = "autor", entidadCorta = "Sedapal")),
+            categorias,
+            ahora,
+        ) {}
+
+        assertEquals("Sedapal", mios.single().incidente.entidadCorta)
+    }
+
+    @Test
+    fun elDetalleTraeElNombreCortoDeLaEntidad() {
+        val dto = JsonSupabase.decodeFromString(
+            DetalleDto.serializer(),
+            """{"id":"x","codigo":"CVK-000007","titulo":"Bache","categoria_id":1,"estado":"derivado","apoyos_count":0,
+               "zona":"Campus","entidad":"Universidad Nacional Mayor de San Marcos","entidad_corta":"UNMSM",
+               "creado_en":"2026-11-01T12:00:00+00:00"}""",
+        )
+
+        val detalle = assertNotNull(dto.aDominio(categorias, ahora, emptyList(), emptyList(), emptyList()))
+
+        assertEquals("Universidad Nacional Mayor de San Marcos", detalle.entidad)
+        assertEquals("UNMSM", detalle.incidente.entidadCorta)
+    }
+
+    @Test
+    fun entidadQueAtiendeSeMapeaYSinFilaEsNula() {
+        val filas = JsonSupabase.decodeFromString(
+            ListSerializer(EntidadQueAtiendeDto.serializer()),
+            """[{"nombre":"Sedapal (simulada)","nombre_corto":"Sedapal"}]""",
+        )
+
+        assertEquals(EntidadResumen("Sedapal (simulada)", "Sedapal"), filas.aEntidadResumen())
+        assertNull(emptyList<EntidadQueAtiendeDto>().aEntidadResumen())
+    }
+
+    @Test
+    fun entidadQueAtiendeMandaLosParametrosDeLaRpc() {
+        val parametros = parametrosEntidadQueAtiende(-12.0575, -77.0845, "agua")
+
+        assertEquals(-12.0575, parametros.getValue("p_lat").jsonPrimitive.double)
+        assertEquals(-77.0845, parametros.getValue("p_lon").jsonPrimitive.double)
+        assertEquals("agua", parametros.getValue("p_categoria").jsonPrimitive.content)
     }
 
     @Test

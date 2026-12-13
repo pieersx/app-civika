@@ -167,4 +167,9 @@ menos de 70 caracteres y sin resaltar una sola palabra con otro color.
   - Las ayudas de campo tienen una línea. Los contadores de caracteres solo aparecen cerca del límite.
   - Se conservan siempre: los errores, «No se puede deshacer» en las acciones destructivas, los avisos legales
     (Ley 29733) y las etiquetas para lectores de pantalla.
+- **Una acción por intención.** Cada pantalla tiene una sola acción principal. Si dos botones llevan al mismo
+  destino o hacen casi lo mismo, uno sobra (ADR-26).
+- **Un nombre por cosa.** Siempre «Reportar», «Iniciar sesión», «Notificaciones» y «Transparencia». En la app,
+  «problema» es lo que está en la calle y «reporte» es lo que envía el ciudadano; «incidente» solo en el panel.
+- **Títulos de 4 palabras como máximo.**
 - Cívika **no es un canal de emergencias**. Cuando un texto pueda prestarse a confusión, se recuerda llamar al 105 o al 116.
