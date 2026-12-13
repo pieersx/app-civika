@@ -14,7 +14,7 @@ export function MarcoAcceso({ titulo, descripcion, children }: { titulo: string;
           <div className="mt-6">{children}</div>
         </div>
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-          <p className="max-w-[32ch] text-sm text-tinta-suave">Panel para entidades y moderación. No es un canal de emergencias.</p>
+          <p className="max-w-[32ch] text-sm text-tinta-suave">No es un canal de emergencias.</p>
           <ConmutadorTema className="w-full sm:w-auto" />
         </div>
       </main>

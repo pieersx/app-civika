@@ -35,9 +35,9 @@ export function FaltaConfigurar({ configuracion }: { configuracion: Extract<Conf
 }
 
 const MOTIVOS: Record<MotivoSinAcceso, string> = {
-  ciudadano: 'El panel es solo para el personal de las entidades y el equipo de moderación. Para reportar un problema, usa la app de Cívika en tu celular.',
-  inactiva: 'Tu cuenta está desactivada. Si crees que es un error, escribe a quien administra Cívika en tu entidad.',
-  sin_perfil: 'No encontramos el perfil de esta cuenta. Escribe a quien administra Cívika para que lo revise.',
+  ciudadano: 'El panel es para el personal. Para reportar, usa la app de Cívika.',
+  inactiva: 'Tu cuenta está desactivada. Escribe a quien administra Cívika.',
+  sin_perfil: 'Esta cuenta no tiene perfil. Escribe a quien administra Cívika.',
 }
 
 export function SinAcceso({ motivo }: { motivo: MotivoSinAcceso }) {
@@ -46,7 +46,6 @@ export function SinAcceso({ motivo }: { motivo: MotivoSinAcceso }) {
     <MarcoAcceso titulo="Esta cuenta no tiene acceso al panel">
       <div className="flex flex-col gap-4">
         <p className="text-base text-tinta">{MOTIVOS[motivo]}</p>
-        <p className="text-sm text-tinta-suave">Cerramos la sesión de esta cuenta en este navegador.</p>
         <Boton variante="principal" grande ancho icono={LogIn} onClick={volverAlInicio}>
           Entrar con otra cuenta
         </Boton>

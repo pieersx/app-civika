@@ -60,7 +60,7 @@ const TRANSICIONES: Record<RolPanel, Partial<Record<Estado, Transicion[]>>> = {
       {
         hacia: 'en_atencion',
         etiqueta: 'Empezar atención',
-        ayuda: 'El incidente pasa a «En atención» y se avisa a quienes lo siguen.',
+        ayuda: 'Se avisa a quienes lo siguen.',
         hecho: 'Atención empezada',
         comentario: 'opcional',
         etiquetaComentario: 'Nota para el historial (opcional)',
@@ -70,7 +70,7 @@ const TRANSICIONES: Record<RolPanel, Partial<Record<Estado, Transicion[]>>> = {
       {
         hacia: 'en_revision',
         etiqueta: 'No me corresponde',
-        ayuda: 'El incidente vuelve a moderación para que lo asigne a otra entidad. Dejará de aparecer en tu lista.',
+        ayuda: 'Vuelve a moderación y sale de tu lista.',
         hecho: 'Incidente enviado a moderación',
         comentario: 'obligatorio',
         etiquetaComentario: 'Por qué no corresponde a tu entidad',
@@ -82,7 +82,7 @@ const TRANSICIONES: Record<RolPanel, Partial<Record<Estado, Transicion[]>>> = {
       {
         hacia: 'resuelto',
         etiqueta: 'Marcar como resuelto',
-        ayuda: 'Se preguntará a quienes siguen el incidente si de verdad quedó arreglado.',
+        ayuda: 'Se preguntará a los vecinos si quedó arreglado.',
         hecho: 'Incidente marcado como resuelto',
         comentario: 'opcional',
         etiquetaComentario: 'Qué se hizo (opcional)',
@@ -92,7 +92,7 @@ const TRANSICIONES: Record<RolPanel, Partial<Record<Estado, Transicion[]>>> = {
       {
         hacia: 'en_revision',
         etiqueta: 'Enviar a revisión',
-        ayuda: 'El incidente vuelve a moderación. Dejará de aparecer en tu lista.',
+        ayuda: 'Vuelve a moderación y sale de tu lista.',
         hecho: 'Incidente enviado a moderación',
         comentario: 'obligatorio',
         etiquetaComentario: 'Por qué necesita revisión',
@@ -106,7 +106,7 @@ const TRANSICIONES: Record<RolPanel, Partial<Record<Estado, Transicion[]>>> = {
       {
         hacia: 'derivado',
         etiqueta: 'Derivar a una entidad',
-        ayuda: 'El incidente pasa a «Derivado» y aparece en la lista de la entidad que elijas.',
+        ayuda: 'Aparecerá en la lista de esa entidad.',
         hecho: 'Incidente derivado',
         comentario: 'opcional',
         etiquetaComentario: 'Nota para el historial (opcional)',
@@ -116,7 +116,7 @@ const TRANSICIONES: Record<RolPanel, Partial<Record<Estado, Transicion[]>>> = {
       {
         hacia: 'rechazado',
         etiqueta: 'Rechazar',
-        ayuda: 'El incidente deja de verse en el mapa público y se avisa al autor con el motivo. No se puede deshacer.',
+        ayuda: 'Sale del mapa y se avisa al autor. No se puede deshacer.',
         hecho: 'Incidente rechazado',
         comentario: 'obligatorio',
         etiquetaComentario: 'Motivo del rechazo',

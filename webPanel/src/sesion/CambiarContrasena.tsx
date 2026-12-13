@@ -38,7 +38,7 @@ export function CambiarContrasena() {
   }
 
   return (
-    <MarcoAcceso titulo="Elige una contraseña nueva" descripcion="Escríbela dos veces. Usa al menos 8 caracteres.">
+    <MarcoAcceso titulo="Elige una contraseña nueva" descripcion="Mínimo 8 caracteres.">
       <form onSubmit={enviar} className="flex flex-col gap-4" noValidate>
         {error && <Aviso tono="error">{error}</Aviso>}
         <Campo etiqueta="Contraseña nueva" type="password" autoComplete="new-password" minLength={8} required value={nueva} onChange={(e) => setNueva(e.target.value)} />

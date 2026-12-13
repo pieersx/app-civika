@@ -76,13 +76,12 @@ describe('Indicadores', () => {
     mostrar()
     const resumen = await screen.findByRole('region', { name: 'Resumen' })
     expect(kpi(resumen, 'Recibidos')).toHaveTextContent('52')
-    expect(kpi(resumen, 'Recibidos')).toHaveTextContent('En el periodo')
     expect(kpi(resumen, 'Resueltos')).toHaveTextContent('38')
     expect(kpi(resumen, 'Resueltos')).toHaveTextContent('73.1 % de los recibidos')
     expect(kpi(resumen, 'Dentro del plazo')).toHaveTextContent('71.1 %')
-    expect(kpi(resumen, 'Dentro del plazo')).toHaveTextContent('De los resueltos')
     expect(kpi(resumen, 'Tiempo promedio de atención')).toHaveTextContent('4.2 días')
-    expect(kpi(resumen, 'Tiempo promedio de atención')).toHaveTextContent('Entre reportar y resolver')
+    // Las definiciones quedan detrás del ícono «i», no como texto suelto.
+    expect(screen.getByRole('button', { name: 'Qué es «Dentro del plazo»' })).toHaveAccessibleDescription(/dentro del plazo de su categoría/)
   })
 
   it('conserva la situación de la bandeja en una fila secundaria', async () => {
@@ -98,9 +97,10 @@ describe('Indicadores', () => {
     mostrar()
     const zona = await screen.findByRole('region', { name: 'Por zona' })
     expect(zona).toHaveTextContent('Ciudad Universitaria UNMSM')
-    expect(zona).toHaveTextContent('11 sin resolver · 38 resueltos · tiempo promedio: 4.2 días · dentro del plazo: 71.1 %')
-    expect(zona).toHaveTextContent('menos de 5 incidentes')
-    expect(zona).toHaveTextContent('todas las entidades')
+    expect(zona).toHaveTextContent('38 resueltos · 71.1 % en plazo')
+    const ayuda = within(zona).getByRole('button', { name: 'Sobre «Por zona»' })
+    expect(ayuda).toHaveAccessibleDescription(/menos de 5 incidentes/)
+    expect(ayuda).toHaveAccessibleDescription(/todas las entidades/)
   })
 
   it('una categoría sin resueltos muestra «–» en su porcentaje dentro del plazo', async () => {
@@ -111,7 +111,7 @@ describe('Indicadores', () => {
     mostrar()
     const plazo = await screen.findByRole('list', { name: 'Porcentaje de resueltos dentro del plazo, por categoría' })
     expect(within(plazo).getByText('Residuos').nextElementSibling).toHaveTextContent('–')
-    expect(plazo).toHaveTextContent('Plazo de 5 días · de 0 resueltos')
+    expect(plazo).toHaveTextContent('Plazo: 5 días')
   })
 
   it('«Descargar CSV» baja el archivo del periodo', async () => {

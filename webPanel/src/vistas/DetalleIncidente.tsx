@@ -73,7 +73,7 @@ export function DetalleIncidente() {
       <>
         {volver}
         <EstadoVacio titulo="No encontramos este incidente">
-          Puede que ya no esté en tu lista, por ejemplo porque lo enviaste a revisión. Vuelve a la lista para ver los que tienes.
+          Puede que ya no esté en tu lista.
         </EstadoVacio>
       </>
     )
@@ -129,10 +129,10 @@ function Contenido({ incidente }: { incidente: IncidentePanel }) {
         <div className="flex min-w-0 flex-col gap-5">
           {(acciones.length > 0 || puedeDuplicado) && (
             <Tarjeta className="p-4" aria-labelledby="acciones">
-              <h2 id="acciones" className="font-titulo text-titular font-semibold">
-                Qué quieres hacer
+              <h2 id="acciones" className="sr-only">
+                Acciones
               </h2>
-              <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+              <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
                 {acciones.map((accion) => (
                   <Boton
                     key={accion.hacia}
@@ -154,9 +154,9 @@ function Contenido({ incidente }: { incidente: IncidentePanel }) {
             <Aviso>
               {usuario.rol === 'entidad'
                 ? incidente.estado === 'resuelto'
-                  ? 'Este incidente ya está resuelto.'
-                  : 'En este estado no tienes acciones pendientes.'
-                : 'Moderación solo actúa sobre los incidentes en revisión.'}
+                  ? 'Ya está resuelto.'
+                  : 'Sin acciones pendientes.'
+                : 'Sin acciones: solo se moderan los incidentes en revisión.'}
             </Aviso>
           )}
 
@@ -269,10 +269,6 @@ function DialogoTransicion({ incidente, transicion, alCerrar }: { incidente: Inc
   return (
     <Dialogo titulo={transicion.etiqueta} descripcion={transicion.ayuda} alCerrar={alCerrar} bloqueado={cambiar.isPending}>
       <form onSubmit={confirmar} className="flex flex-col gap-4 p-4 sm:p-5" noValidate>
-        <p className="text-sm text-tinta-suave">
-          {incidente.codigo} · de <strong className="text-tinta">{etiquetaEstado(incidente.estado)}</strong> a{' '}
-          <strong className="text-tinta">{etiquetaEstado(transicion.hacia)}</strong>
-        </p>
         {error && <Aviso tono="error">{error}</Aviso>}
         {transicion.requiereEntidad && (
           <Selector
@@ -291,13 +287,12 @@ function DialogoTransicion({ incidente, transicion, alCerrar }: { incidente: Inc
           </Selector>
         )}
         <AreaTexto
-          etiqueta={transicion.etiquetaComentario}
+          etiqueta={obligatorio ? `${transicion.etiquetaComentario} (obligatorio)` : transicion.etiquetaComentario}
           required={obligatorio}
           maxLength={2000}
           autoFocus={!transicion.requiereEntidad}
           value={comentario}
           onChange={(e) => setComentario(e.target.value)}
-          ayuda={obligatorio ? 'Obligatorio. Queda en el historial del incidente.' : 'Queda en el historial del incidente.'}
         />
         <PieDialogo>
           <Boton onClick={alCerrar} disabled={cambiar.isPending}>
@@ -424,9 +419,7 @@ function Fotos({ incidente }: { incidente: IncidentePanel }) {
       ) : fotos.isError ? (
         <ErrorVista error={fotos.error} alReintentar={() => void fotos.refetch()} compacto />
       ) : fotos.data.length === 0 ? (
-        <EstadoVacio icono={ImageOff} titulo="Sin fotos" compacto>
-          {esModerador ? 'Este incidente no tiene fotos.' : 'Este incidente no tiene fotos visibles.'}
-        </EstadoVacio>
+        <EstadoVacio icono={ImageOff} titulo="Sin fotos" compacto />
       ) : (
         <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
           {fotos.data.map((foto, i) => (
@@ -595,7 +588,7 @@ function Comentarios({ incidente }: { incidente: IncidentePanel }) {
       {puedeComentar ? (
         <form onSubmit={enviar} className="mt-4 flex flex-col gap-3 border-t border-borde pt-4" noValidate>
           {error && <Aviso tono="error">{error}</Aviso>}
-          <AreaTexto etiqueta="Escribe un comentario" maxLength={2000} value={texto} onChange={(e) => setTexto(e.target.value)} ayuda={`${texto.length} de 2000 caracteres`} />
+          <AreaTexto etiqueta="Escribe un comentario" maxLength={2000} value={texto} onChange={(e) => setTexto(e.target.value)} ayuda={texto.length > 1800 ? `${texto.length} de 2000 caracteres` : undefined} />
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
             <Selector
               etiqueta="Quién lo ve"

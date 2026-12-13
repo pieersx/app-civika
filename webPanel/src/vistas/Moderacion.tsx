@@ -33,10 +33,7 @@ export function Moderacion() {
 
   return (
     <>
-      <Encabezado
-        titulo="Moderación"
-        descripcion="Decide qué hacer con los incidentes sin entidad o enviados a revisión, y atiende las denuncias de los vecinos."
-      />
+      <Encabezado titulo="Moderación" />
 
       <div role="tablist" aria-label="Cola de moderación" className="mb-4 flex gap-2">
         {pestanas.map(({ valor, etiqueta, total }) => {
@@ -73,9 +70,7 @@ export function Moderacion() {
             <ErrorVista error={incidentes.error} alReintentar={() => void incidentes.refetch()} />
           ) : enRevision.length === 0 ? (
             <Tarjeta>
-              <EstadoVacio icono={ShieldCheck} titulo="No hay nada en revisión">
-                Los incidentes sin regla de ruteo, denunciados o devueltos por una entidad aparecerán aquí.
-              </EstadoVacio>
+              <EstadoVacio icono={ShieldCheck} titulo="No hay nada en revisión" />
             </Tarjeta>
           ) : (
             <ul className="flex flex-col gap-3">
@@ -131,9 +126,7 @@ function ListaDenuncias() {
   if (denuncias.data.length === 0) {
     return (
       <Tarjeta>
-        <EstadoVacio icono={CircleCheck} titulo="No hay denuncias pendientes">
-          Cuando un vecino denuncie un reporte, lo verás aquí para resolverlo.
-        </EstadoVacio>
+        <EstadoVacio icono={CircleCheck} titulo="No hay denuncias pendientes" />
       </Tarjeta>
     )
   }
@@ -208,13 +201,13 @@ function DialogoResolver({ denuncia, alCerrar }: { denuncia: Denuncia; alCerrar:
       <form onSubmit={confirmar} className="flex flex-col gap-4 p-4 sm:p-5" noValidate>
         {error && <Aviso tono="error">{error}</Aviso>}
         <AreaTexto
-          etiqueta="Qué decidiste"
+          etiqueta="Qué decidiste (obligatorio)"
           required
           maxLength={500}
           autoFocus
           value={resolucion}
           onChange={(e) => setResolucion(e.target.value)}
-          ayuda={`Obligatorio. ${resolucion.length} de 500 caracteres. Si el reporte no cumple las normas, rechaza el incidente desde su detalle.`}
+          ayuda={resolucion.length > 400 ? `${resolucion.length} de 500 caracteres` : undefined}
         />
         <PieDialogo>
           <Boton onClick={alCerrar} disabled={resolver.isPending}>

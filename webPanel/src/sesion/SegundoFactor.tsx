@@ -41,7 +41,6 @@ function FormularioCodigo({ factorId, etiquetaBoton }: FormularioCodigoProps) {
     <form onSubmit={enviar} className="flex flex-col gap-4" noValidate>
       <Campo
         etiqueta="Código de 6 dígitos"
-        ayuda="Cambia cada 30 segundos."
         error={error}
         name="codigo"
         inputMode="numeric"
@@ -67,7 +66,7 @@ export function DesafioMfa({ usuario, factorId }: { usuario: UsuarioPanel; facto
   return (
     <MarcoAcceso
       titulo="Escribe tu código"
-      descripcion={`Hola, ${usuario.nombre}. Abre tu app de autenticación y escribe el código de Cívika.`}
+      descripcion={`${usuario.nombre}, ábrelo en tu app de autenticación.`}
     >
       <FormularioCodigo factorId={factorId} etiquetaBoton="Verificar código" />
     </MarcoAcceso>
@@ -120,7 +119,7 @@ export function AltaMfa({ usuario }: { usuario: UsuarioPanel }) {
   return (
     <MarcoAcceso
       titulo="Activa el segundo factor"
-      descripcion={`Hola, ${usuario.nombre}. Para proteger los datos de los vecinos, el panel pide un código además de tu contraseña.`}
+      descripcion={`${usuario.nombre}, el panel pide un código además de tu contraseña.`}
     >
       {error ? (
         <div className="flex flex-col gap-4">
@@ -145,7 +144,7 @@ export function AltaMfa({ usuario }: { usuario: UsuarioPanel }) {
       ) : (
         <div className="flex flex-col gap-5">
           <ol className="flex list-decimal flex-col gap-3 pl-5 text-base text-tinta marker:font-bold">
-            <li>Instala una app de autenticación en tu celular, como Google Authenticator, Microsoft Authenticator o Aegis.</li>
+            <li>Instala una app de autenticación (Google Authenticator, Aegis…).</li>
             <li>
               Escanea este código QR con la app.
               {/* El QR va sobre blanco en los dos temas: así lo lee cualquier cámara. */}

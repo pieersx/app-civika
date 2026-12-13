@@ -1,6 +1,6 @@
 import { ChartColumn, Download } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
-import { Boton, Cargando, ErrorVista, EstadoVacio, Esqueleto, Tarjeta } from '../componentes/ui'
+import { Ayuda, Boton, Cargando, ErrorVista, EstadoVacio, Esqueleto, Tarjeta } from '../componentes/ui'
 import { useIndicadores } from '../lib/consultas'
 import { cx } from '../lib/cx'
 import { formatearDia, formatearSemana } from '../lib/fechas'
@@ -23,10 +23,28 @@ function porcentaje(valor: number | null): string {
 }
 
 /** KPI principal (fila «Resumen», como el tablero PanelIndicadores) o secundario, más pequeño. */
-function Kpi({ etiqueta, valor, nota, secundario = false }: { etiqueta: string; valor: string; nota?: string; secundario?: boolean }) {
+function Kpi({
+  etiqueta,
+  valor,
+  nota,
+  ayuda,
+  secundario = false,
+}: {
+  etiqueta: string
+  valor: string
+  /** Dato visible bajo la cifra. */
+  nota?: string
+  /** Definición de la cifra, detrás de un ícono «i». */
+  ayuda?: string
+  secundario?: boolean
+}) {
   return (
     <div className={cx('flex flex-col gap-1 rounded-tarjeta border border-borde bg-superficie', secundario ? 'px-4 py-3' : 'p-4')}>
-      <dt className={cx('text-sm text-tinta-suave', !secundario && 'font-bold')}>{etiqueta}</dt>
+      {/* El ícono «i» mide 44 px: el margen negativo evita que agrande la tarjeta. Sin ícono no hace falta. */}
+      <dt className={cx('flex items-center text-sm text-tinta-suave', ayuda && '-my-3', !secundario && 'font-bold')}>
+        {etiqueta}
+        {ayuda && <Ayuda etiqueta={`Qué es «${etiqueta}»`}>{ayuda}</Ayuda>}
+      </dt>
       <dd className={cx('font-titulo font-bold text-tinta', secundario ? 'text-encabezado' : 'text-cifra')}>{valor}</dd>
       {nota && <dd className="text-xs text-tinta-suave">{nota}</dd>}
     </div>
@@ -40,7 +58,7 @@ interface FilaBarra {
   valor: number | null
   /** Cifra escrita junto a la etiqueta; por defecto, el valor. */
   texto?: string
-  detalle: string
+  detalle?: string
 }
 
 /** Barras horizontales de una sola serie. El valor va escrito, así que no depende del color. */
@@ -59,7 +77,7 @@ function Barras({ filas, descripcion, maximo }: { filas: FilaBarra[]; descripcio
             <div className="mt-1 h-3 rounded-[4px] bg-borde" aria-hidden="true">
               <div className="h-full rounded-[4px] bg-datos" style={{ width: `${(valor / tope) * 100}%`, minWidth: valor > 0 ? 4 : 0 }} />
             </div>
-            <p className="mt-0.5 text-xs text-tinta-suave">{fila.detalle}</p>
+            {fila.detalle && <p className="mt-0.5 text-xs text-tinta-suave">{fila.detalle}</p>}
           </li>
         )
       })}
@@ -151,12 +169,15 @@ function SerieSemanal({ serie }: { serie: PuntoSerie[] }) {
   )
 }
 
-function Seccion({ titulo, id, children }: { titulo: string; id: string; children: ReactNode }) {
+function Seccion({ titulo, id, ayuda, children }: { titulo: string; id: string; ayuda?: string; children: ReactNode }) {
   return (
     <Tarjeta className="p-4" aria-labelledby={id}>
-      <h2 id={id} className="mb-4 font-titulo text-titular font-semibold">
-        {titulo}
-      </h2>
+      <div className="mb-4 flex items-center">
+        <h2 id={id} className="font-titulo text-titular font-semibold">
+          {titulo}
+        </h2>
+        {ayuda && <Ayuda etiqueta={`Sobre «${titulo}»`}>{ayuda}</Ayuda>}
+      </div>
       {children}
     </Tarjeta>
   )
@@ -168,7 +189,7 @@ function Contenido({ datos }: { datos: DatosIndicadores }) {
     return (
       <Tarjeta>
         <EstadoVacio icono={ChartColumn} titulo="Todavía no hay datos en este periodo">
-          Prueba con un periodo más largo. Los indicadores se llenan a medida que llegan incidentes.
+          Prueba con un periodo más largo.
         </EstadoVacio>
       </Tarjeta>
     )
@@ -181,18 +202,18 @@ function Contenido({ datos }: { datos: DatosIndicadores }) {
       {/* Las cuatro cifras de Transparencia (ADR-23), con las mismas definiciones que indicadores_publicos. */}
       <section aria-label="Resumen">
         <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <Kpi etiqueta="Recibidos" valor={String(total)} nota="En el periodo" />
+          <Kpi etiqueta="Recibidos" valor={String(total)} ayuda="Incidentes creados en el periodo." />
           <Kpi etiqueta="Resueltos" valor={String(resueltos)} nota={`${porcentaje(pctResueltos)} de los recibidos`} />
-          <Kpi etiqueta="Dentro del plazo" valor={porcentaje(datos.pct_dentro_plazo)} nota="De los resueltos" />
-          <Kpi etiqueta="Tiempo promedio de atención" valor={dias(datos.tiempo_promedio_dias)} nota="Entre reportar y resolver" />
+          <Kpi etiqueta="Dentro del plazo" valor={porcentaje(datos.pct_dentro_plazo)} ayuda="De los resueltos, los que se resolvieron dentro del plazo de su categoría." />
+          <Kpi etiqueta="Tiempo promedio de atención" valor={dias(datos.tiempo_promedio_dias)} ayuda="Días entre el reporte y la resolución." />
         </dl>
       </section>
 
       <section aria-label="Situación actual">
         <dl className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-          <Kpi secundario etiqueta="Abiertos" valor={String(num(datos.abiertos))} nota="Reportados, en revisión o derivados" />
+          <Kpi secundario etiqueta="Abiertos" valor={String(num(datos.abiertos))} ayuda="Reportados, en revisión o derivados." />
           <Kpi secundario etiqueta="En atención" valor={String(num(datos.en_atencion))} />
-          <Kpi secundario etiqueta="Vencidos" valor={String(num(datos.vencidos))} nota="Abiertos fuera del plazo" />
+          <Kpi secundario etiqueta="Vencidos" valor={String(num(datos.vencidos))} ayuda="Abiertos que ya pasaron su plazo." />
           <Kpi secundario etiqueta="Rechazados" valor={String(num(datos.rechazados))} />
         </dl>
       </section>
@@ -205,11 +226,15 @@ function Contenido({ datos }: { datos: DatosIndicadores }) {
               clave: c.categoria_id,
               etiqueta: c.categoria,
               valor: num(c.total),
-              detalle: `${num(c.resueltos)} resueltos · ${num(c.vencidos)} vencidos · tiempo promedio: ${dias(c.tiempo_promedio_dias)}`,
+              detalle: `${num(c.resueltos)} resueltos`,
             }))}
           />
         </Seccion>
-        <Seccion titulo="Resueltos dentro del plazo, por categoría" id="plazo-categoria">
+        <Seccion
+          titulo="Resueltos dentro del plazo, por categoría"
+          id="plazo-categoria"
+          ayuda="«–»: la categoría aún no tiene incidentes resueltos en el periodo."
+        >
           <Barras
             descripcion="Porcentaje de resueltos dentro del plazo, por categoría"
             maximo={100}
@@ -218,27 +243,26 @@ function Contenido({ datos }: { datos: DatosIndicadores }) {
               etiqueta: c.categoria,
               valor: c.pct_dentro_plazo === null ? null : num(c.pct_dentro_plazo),
               texto: porcentaje(c.pct_dentro_plazo),
-              detalle: `Plazo de ${c.plazo_objetivo_dias} días · de ${num(c.resueltos)} resueltos`,
+              detalle: `Plazo: ${c.plazo_objetivo_dias} días`,
             }))}
           />
-          <p className="mt-4 text-xs text-tinta-suave">«–» si la categoría aún no tiene incidentes resueltos en el periodo.</p>
         </Seccion>
       </div>
 
-      <Seccion titulo="Por zona" id="por-zona">
+      <Seccion
+        titulo="Por zona"
+        id="por-zona"
+        ayuda="Transparencia publica estas cifras con los últimos 90 días de todas las entidades. Una zona con menos de 5 incidentes no muestra cifras."
+      >
         <Barras
           descripcion="Incidentes por zona"
           filas={datos.por_zona.map((z) => ({
             clave: z.zona_id,
             etiqueta: z.zona,
             valor: num(z.total),
-            detalle: `${num(z.abiertos)} sin resolver · ${num(z.resueltos)} resueltos · tiempo promedio: ${dias(z.tiempo_promedio_dias)} · dentro del plazo: ${porcentaje(z.pct_dentro_plazo)}`,
+            detalle: `${num(z.resueltos)} resueltos · ${porcentaje(z.pct_dentro_plazo)} en plazo`,
           }))}
         />
-        <p className="mt-4 text-xs text-tinta-suave">
-          Transparencia publica estas cifras por zona con los últimos 90 días de todas las entidades. Si una zona tiene
-          menos de 5 incidentes, allí se muestra «Aún no hay datos suficientes» en lugar de sus cifras.
-        </p>
       </Seccion>
 
       <Seccion titulo="Creados y resueltos por semana" id="serie">
@@ -271,11 +295,7 @@ export function Indicadores() {
     <>
       <Encabezado
         titulo="Indicadores"
-        descripcion={
-          datos
-            ? `Del ${formatearDia(datos.desde)} al ${formatearDia(datos.hasta)}, en hora de Lima.`
-            : 'Cómo va la atención en el periodo que elijas.'
-        }
+        descripcion={datos ? `Del ${formatearDia(datos.desde)} al ${formatearDia(datos.hasta)}, en hora de Lima.` : undefined}
         acciones={
           <div className="flex flex-wrap items-center gap-3">
             <div role="group" aria-label="Periodo" className="flex rounded-campo border border-borde-campo bg-superficie p-0.5">

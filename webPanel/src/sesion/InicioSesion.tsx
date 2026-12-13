@@ -45,7 +45,7 @@ function Entrar({ correo, setCorreo, alRecuperar }: PropsCorreo & { alRecuperar:
   }
 
   return (
-    <MarcoAcceso titulo="Inicia sesión" descripcion="Entra con la cuenta que te dio tu entidad o el equipo de moderación.">
+    <MarcoAcceso titulo="Inicia sesión">
       <form onSubmit={enviar} className="flex flex-col gap-4" noValidate>
         {caducado && !error && <Aviso tono="atencion">El enlace para cambiar la contraseña caducó o ya se usó. Pide uno nuevo.</Aviso>}
         {error && <Aviso tono="error">{error}</Aviso>}
@@ -108,13 +108,12 @@ function Recuperar({ correo, setCorreo, alVolver }: PropsCorreo & { alVolver: ()
   }
 
   return (
-    <MarcoAcceso titulo="Recupera tu contraseña" descripcion="Te enviamos un enlace para elegir una contraseña nueva.">
+    <MarcoAcceso titulo="Recupera tu contraseña">
       {enviado ? (
         <div className="flex flex-col gap-4">
           {/* No se confirma si el correo existe: así nadie averigua quién tiene cuenta. */}
           <Aviso>
-            Si <strong>{correo.trim()}</strong> tiene una cuenta, en unos minutos llegará un correo con el enlace. Revisa también la
-            carpeta de correo no deseado.
+            Si <strong>{correo.trim()}</strong> tiene una cuenta, te llegará un enlace. Revisa también el correo no deseado.
           </Aviso>
           <Boton icono={ArrowLeft} onClick={alVolver}>
             Volver a iniciar sesión

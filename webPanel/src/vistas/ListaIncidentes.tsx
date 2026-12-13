@@ -18,7 +18,6 @@ import {
 } from '../lib/filtros'
 import { calcularPlazo } from '../lib/plazos'
 import type { Estado, IncidentePanel } from '../lib/tipos'
-import { useUsuario } from '../sesion/contexto'
 import { Encabezado } from './Encabezado'
 
 function leerFiltros(params: URLSearchParams): { filtros: Filtros; orden: Orden } {
@@ -73,7 +72,6 @@ function Fila({ incidente, ahora }: { incidente: IncidentePanel; ahora: Date }) 
 }
 
 export function ListaIncidentes() {
-  const usuario = useUsuario()
   const incidentes = useIncidentes()
   const categorias = useCategorias()
   const [params, setParams] = useSearchParams()
@@ -103,14 +101,7 @@ export function ListaIncidentes() {
 
   return (
     <>
-      <Encabezado
-        titulo="Incidentes"
-        descripcion={
-          usuario.rol === 'moderador'
-            ? 'Todos los incidentes del piloto, ordenados por prioridad.'
-            : 'Los incidentes asignados a tu entidad, ordenados por prioridad.'
-        }
-      />
+      <Encabezado titulo="Incidentes" />
 
       <div className="mb-4 flex flex-col gap-3">
         <div role="group" aria-label="Filtrar por estado" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:px-0">
@@ -202,15 +193,9 @@ export function ListaIncidentes() {
               icono={SearchX}
               titulo="Ningún incidente coincide"
               accion={<Boton onClick={() => setParams({}, { replace: true })}>Quitar los filtros</Boton>}
-            >
-              Prueba con otra palabra o quita algún filtro.
-            </EstadoVacio>
+            />
           ) : (
-            <EstadoVacio titulo="Aún no hay incidentes">
-              {usuario.rol === 'moderador'
-                ? 'Cuando alguien reporte un problema en el piloto, aparecerá aquí.'
-                : 'Cuando se derive un incidente a tu entidad, aparecerá aquí.'}
-            </EstadoVacio>
+            <EstadoVacio titulo="Aún no hay incidentes" />
           )
         ) : (
           <>
@@ -231,7 +216,7 @@ export function ListaIncidentes() {
             <p className="border-t border-borde px-4 py-2 text-sm text-tinta-suave" aria-live="polite">
               {visibles.length === 1 ? '1 incidente' : `${visibles.length} incidentes`}
               {activos && datos ? ` de ${datos.length}` : ''}
-              {datos && datos.length >= 500 ? '. El panel muestra como máximo 500: usa los filtros para acotar.' : ''}
+              {datos && datos.length >= 500 ? ' (máximo 500: usa los filtros)' : ''}
             </p>
           </>
         )}

@@ -118,7 +118,7 @@ export default function Panel() {
             <Route path="/moderacion" element={usuario.rol === 'moderador' ? <Moderacion /> : <Navigate to="/incidentes" replace />} />
             <Route path="/indicadores" element={<Indicadores />} />
             <Route path="/restablecer" element={<Navigate to="/incidentes" replace />} />
-            <Route path="*" element={<EstadoVacio titulo="Esta página no existe">Usa el menú para volver a una sección del panel.</EstadoVacio>} />
+            <Route path="*" element={<EstadoVacio titulo="Esta página no existe" />} />
           </Routes>
         </main>
 

@@ -3,7 +3,7 @@ import { useMemo } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { FormaEstado } from '../componentes/Estado'
 import { Mapa, type PuntoMapa } from '../componentes/Mapa'
-import { Cargando, ErrorVista, EstadoVacio, Esqueleto } from '../componentes/ui'
+import { Ayuda, Cargando, ErrorVista, EstadoVacio, Esqueleto } from '../componentes/ui'
 import { useIncidentes } from '../lib/consultas'
 import { etiquetaEstado } from '../lib/estados'
 import type { Estado } from '../lib/tipos'
@@ -29,7 +29,14 @@ export function MapaGeneral() {
 
   return (
     <>
-      <Encabezado titulo="Mapa" descripcion="Cada marcador es un incidente. Elige uno para abrir su detalle." />
+      <Encabezado
+        titulo="Mapa"
+        acciones={
+          <Link to="/incidentes" className="inline-flex min-h-11 items-center text-sm font-bold text-terracota-texto underline underline-offset-2">
+            Ver como lista
+          </Link>
+        }
+      />
       {incidentes.isPending ? (
         <Cargando texto="Cargando el mapa…">
           <Esqueleto className="h-[60dvh] w-full rounded-tarjeta" />
@@ -37,9 +44,7 @@ export function MapaGeneral() {
       ) : incidentes.isError ? (
         <ErrorVista error={incidentes.error} alReintentar={() => void incidentes.refetch()} />
       ) : puntos.length === 0 ? (
-        <EstadoVacio icono={MapPin} titulo="Aún no hay incidentes para ubicar">
-          Cuando haya incidentes, aparecerán aquí con la forma de su estado.
-        </EstadoVacio>
+        <EstadoVacio icono={MapPin} titulo="Aún no hay incidentes para ubicar" />
       ) : (
         <>
           <Mapa
@@ -53,17 +58,17 @@ export function MapaGeneral() {
             {LEYENDA.map((estado) => (
               <li key={estado} className="inline-flex min-h-8 items-center gap-1.5 text-sm text-tinta">
                 <FormaEstado estado={estado} tamano={18} />
-                {estado === 'derivado' ? 'Abierto (reportado, en revisión o derivado)' : etiquetaEstado(estado)}
+                {estado === 'derivado' ? (
+                  <>
+                    Abierto
+                    <Ayuda etiqueta="Qué es «Abierto»">Reportado, en revisión o derivado.</Ayuda>
+                  </>
+                ) : (
+                  etiquetaEstado(estado)
+                )}
               </li>
             ))}
           </ul>
-          <p className="mt-2 text-sm text-tinta-suave">
-            ¿Prefieres una lista?{' '}
-            <Link to="/incidentes" className="font-bold text-terracota-texto underline underline-offset-2">
-              Ver los incidentes
-            </Link>
-            .
-          </p>
         </>
       )}
     </>

@@ -169,8 +169,9 @@ export function Mapa({ puntos, etiqueta, alElegir, zoom = 16, tamanoMarcador = 3
   if (!disponible) {
     return (
       <div className={className} role="status">
-        <EstadoVacio icono={MapPinOff} titulo="El mapa no está disponible: falta la clave de Google Maps" compacto>
-          La ubicación también aparece como texto. Quien administra el panel debe definir VITE_GOOGLE_MAPS_API_KEY.
+        {/* Falta VITE_GOOGLE_MAPS_API_KEY: el dato técnico va en el README, no en pantalla. */}
+        <EstadoVacio icono={MapPinOff} titulo="El mapa no está disponible" compacto>
+          La ubicación aparece como texto.
         </EstadoVacio>
       </div>
     )
@@ -179,7 +180,7 @@ export function Mapa({ puntos, etiqueta, alElegir, zoom = 16, tamanoMarcador = 3
     return (
       <div className={className} role="status">
         <EstadoVacio icono={MapPinOff} titulo="No pudimos cargar el mapa" compacto>
-          Revisa tu conexión. La ubicación también aparece como texto.
+          Revisa tu conexión. La ubicación aparece como texto.
         </EstadoVacio>
       </div>
     )
