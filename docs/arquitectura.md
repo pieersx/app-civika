@@ -603,7 +603,7 @@ class ExplorarE2ETest : PruebaE2E() {
         arrancarApp()
         tocar(texto(R.string.explorar_sin_cuenta))
         tocar("Bache profundo en la pista")
-        esperarTexto(texto(R.string.detalle_entidad, ENTIDAD_PILOTO))
+        esperarTexto(texto(R.string.linea_derivado_a, RuteoDemo.MUNICIPALIDAD.nombreCorto))
     }
 }
 ```

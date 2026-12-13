@@ -23,8 +23,8 @@ import pe.civika.app.ui.components.iconoDeCategoria
 import pe.civika.app.ui.theme.CivikaColores
 import pe.civika.shared.domain.Familia
 
-/** Categorías con ícono propio en el mapa. Cualquier otra se dibuja con el de «vial». */
-val CATEGORIAS_CON_ICONO = listOf("vial", "residuos", "accesibilidad")
+/** Categorías con ícono propio en el mapa: las siete del piloto (ADR-26). Cualquier otra se dibuja con el de «vial». */
+val CATEGORIAS_CON_ICONO = listOf("vial", "residuos", "accesibilidad", "alumbrado", "parques", "agua", "senalizacion")
 
 fun categoriaDeMarcador(serviceCode: String): String = if (serviceCode in CATEGORIAS_CON_ICONO) serviceCode else "vial"
 

@@ -12,8 +12,12 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Construction
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Lightbulb
+import androidx.compose.material.icons.rounded.Park
 import androidx.compose.material.icons.rounded.PriorityHigh
+import androidx.compose.material.icons.rounded.Traffic
 import androidx.compose.material.icons.rounded.Warning
+import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -49,9 +53,14 @@ fun Familia.glifo(): ImageVector = when (this) {
     Familia.RECHAZADO -> Icons.Rounded.Close
 }
 
+/** Ícono de cada categoría del piloto (`docs/diseno/direccion-visual.md`, Iconografía); otra cualquiera usa el de «vial». */
 fun iconoDeCategoria(serviceCode: String): ImageVector = when (serviceCode) {
     "residuos" -> Icons.Rounded.Delete
     "accesibilidad" -> Icons.AutoMirrored.Rounded.Accessible
+    "alumbrado" -> Icons.Rounded.Lightbulb
+    "parques" -> Icons.Rounded.Park
+    "agua" -> Icons.Rounded.WaterDrop
+    "senalizacion" -> Icons.Rounded.Traffic
     else -> Icons.Rounded.Warning
 }
 

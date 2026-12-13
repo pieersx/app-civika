@@ -34,6 +34,3 @@ import kotlinx.serialization.Serializable
 @Serializable data object RutaPermisos
 
 @Serializable data class RutaDetalle(val id: String)
-
-/** «Apoyar con fotos» (tablero `AgregarFotos`): pide cuenta, como apoyar. */
-@Serializable data class RutaApoyarConFotos(val id: String)

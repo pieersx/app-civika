@@ -80,6 +80,7 @@ val appModule = module {
             ubicacion = get(),
             clasificador = get(),
             flags = get(),
+            conectividad = get(),
         )
     }
     viewModel { parametros -> DetalleViewModel(incidenteId = parametros.get(), incidentes = get(), auth = get()) }

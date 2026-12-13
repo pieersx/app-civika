@@ -1,6 +1,7 @@
 package pe.civika.app.feature.incidente
 
 import android.content.Intent
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,10 +18,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AddAPhoto
-import androidx.compose.material.icons.rounded.Business
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.ThumbUp
@@ -54,13 +52,13 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
-import kotlin.math.abs
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import pe.civika.app.R
 import pe.civika.app.feature.mapa.MapaBase
 import pe.civika.app.feature.mapa.MarcadorIncidente
 import pe.civika.app.feature.mapa.rememberCacheMarcadores
+import pe.civika.app.feature.reporte.CamaraCaptura
 import pe.civika.app.ui.components.BarraSuperior
 import pe.civika.app.ui.components.BotonPrincipal
 import pe.civika.app.ui.components.BotonSecundario
@@ -70,7 +68,6 @@ import pe.civika.app.ui.components.CargandoEsqueleto
 import pe.civika.app.ui.components.CivikaTextButton
 import pe.civika.app.ui.components.EstadoError
 import pe.civika.app.ui.components.EstadoVacio
-import pe.civika.app.ui.components.MarcadorSenal
 import pe.civika.app.ui.components.SenalEstado
 import pe.civika.app.ui.components.encabezado
 import pe.civika.app.ui.components.icono
@@ -81,7 +78,6 @@ import pe.civika.app.ui.components.textoDias
 import pe.civika.app.ui.theme.CivikaTheme
 import pe.civika.shared.domain.Coordenada
 import pe.civika.shared.domain.DetalleIncidente
-import pe.civika.shared.domain.Estado
 import pe.civika.shared.domain.Validaciones
 import pe.civika.shared.domain.ZonaPiloto
 
@@ -90,22 +86,28 @@ fun DetalleScreen(
     incidenteId: String,
     onVolver: () -> Unit,
     onIniciarSesion: () -> Unit,
-    onApoyarConFotos: () -> Unit = {},
     viewModel: DetalleViewModel = koinViewModel(parameters = { parametersOf(incidenteId) }),
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     val avisos = remember { SnackbarHostState() }
     var evento by remember { mutableStateOf<EventoDetalle?>(null) }
     var denunciando by remember { mutableStateOf(false) }
+    // La hoja «Apoyar» y su cámara: la cámara ocupa la pantalla, así que la hoja se cierra mientras está abierta.
+    var hojaApoyo by rememberSaveable { mutableStateOf(false) }
+    var camaraApoyo by rememberSaveable { mutableStateOf(false) }
     val contexto = LocalContext.current
 
     LaunchedEffect(viewModel) {
         viewModel.eventos.collect {
-            if (it == EventoDetalle.RequiereSesion) onIniciarSesion() else evento = it
+            when (it) {
+                EventoDetalle.RequiereSesion -> onIniciarSesion()
+                EventoDetalle.AbrirApoyo -> hojaApoyo = true
+                else -> evento = it
+            }
         }
     }
-    // Al volver de otra pantalla (p. ej. «Apoyar con fotos» o iniciar sesión) se recarga: el apoyo pudo cambiar. La
-    // primera carga la hace el ViewModel; se guarda con rememberSaveable porque al navegar se pierde lo de remember.
+    // Al volver de otra pantalla (p. ej. iniciar sesión) se recarga: el apoyo pudo cambiar. La primera carga la hace el
+    // ViewModel; se guarda con rememberSaveable porque al navegar se pierde lo de remember.
     var yaSeMostro by rememberSaveable { mutableStateOf(false) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         if (yaSeMostro) viewModel.cargar() else yaSeMostro = true
@@ -114,6 +116,7 @@ fun DetalleScreen(
         is EventoDetalle.Aviso -> stringResource(
             when (e.aviso) {
                 AvisoDetalle.APOYO_AGREGADO -> R.string.aviso_apoyo_agregado
+                AvisoDetalle.APOYO_CON_FOTOS -> R.string.aviso_apoyo_con_fotos
                 AvisoDetalle.APOYO_RETIRADO -> R.string.aviso_apoyo_retirado
                 AvisoDetalle.VERIFICACION_ENVIADA -> R.string.aviso_verificacion
                 AvisoDetalle.REABIERTO -> R.string.aviso_reabierto
@@ -129,6 +132,48 @@ fun DetalleScreen(
             avisos.showSnackbar(textoEvento)
             evento = null
         }
+    }
+
+    if (hojaApoyo || camaraApoyo) {
+        // Vive en esta entrada de la navegación: las fotos elegidas sobreviven a la cámara y a la rotación.
+        val apoyo: ApoyarConFotosViewModel = koinViewModel(parameters = { parametersOf(incidenteId) })
+        if (camaraApoyo) {
+            BackHandler {
+                camaraApoyo = false
+                hojaApoyo = true
+            }
+            CamaraCaptura(
+                onFoto = {
+                    apoyo.agregarFoto(it)
+                    camaraApoyo = false
+                    hojaApoyo = true
+                },
+                onCerrar = {
+                    camaraApoyo = false
+                    hojaApoyo = true
+                },
+            )
+            return
+        }
+        HojaApoyar(
+            viewModel = apoyo,
+            onCerrar = { hojaApoyo = false },
+            onTomarFoto = {
+                hojaApoyo = false
+                camaraApoyo = true
+            },
+            onApoyado = { conFotos ->
+                hojaApoyo = false
+                // Listo para otra vez (por ejemplo, si retira el apoyo y vuelve a apoyar).
+                apoyo.reiniciar()
+                viewModel.cargar()
+                evento = EventoDetalle.Aviso(if (conFotos) AvisoDetalle.APOYO_CON_FOTOS else AvisoDetalle.APOYO_AGREGADO)
+            },
+            onIniciarSesion = {
+                hojaApoyo = false
+                onIniciarSesion()
+            },
+        )
     }
 
     val listo = estado as? DetalleUiState.Listo
@@ -171,8 +216,8 @@ fun DetalleScreen(
                 is DetalleUiState.Listo -> ContenidoDetalle(
                     detalle = e.detalle,
                     ocupado = e.ocupado,
-                    onApoyar = viewModel::alternarApoyo,
-                    onApoyarConFotos = onApoyarConFotos,
+                    onApoyar = viewModel::quiereApoyar,
+                    onRetirarApoyo = viewModel::alternarApoyo,
                     onVerificar = viewModel::verificar,
                     onDenunciar = { denunciando = true },
                 )
@@ -196,7 +241,7 @@ private fun ContenidoDetalle(
     detalle: DetalleIncidente,
     ocupado: Boolean,
     onApoyar: () -> Unit,
-    onApoyarConFotos: () -> Unit,
+    onRetirarApoyo: () -> Unit,
     onVerificar: (Boolean) -> Unit,
     onDenunciar: () -> Unit,
 ) {
@@ -219,39 +264,22 @@ private fun ContenidoDetalle(
                 }
             }
             Datos(detalle)
-        }
-
-        Mini(detalle)
-
-        Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (detalle.esMio) {
                 Text(stringResource(R.string.detalle_es_tuyo), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (detalle.puedeApoyar) {
                 if (detalle.yoApoyo) {
-                    BotonSecundario(stringResource(R.string.detalle_ya_apoyas), onApoyar, habilitado = !ocupado, icono = Icons.Rounded.Check)
+                    BotonSecundario(stringResource(R.string.detalle_ya_apoyas), onRetirarApoyo, habilitado = !ocupado, icono = Icons.Rounded.Check)
                 } else {
                     BotonPrincipal(stringResource(R.string.detalle_apoyar), onApoyar, cargando = ocupado, icono = Icons.Rounded.ThumbUp)
-                    BotonSecundario(stringResource(R.string.detalle_apoyar_con_fotos), onApoyarConFotos, habilitado = !ocupado, icono = Icons.Rounded.AddAPhoto)
                 }
             }
             if (detalle.puedeVerificar) Verificacion(detalle.miVerificacion, ocupado, onVerificar)
         }
 
-        if (detalle.historial.isNotEmpty()) {
-            Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.detalle_historial), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.secondary, modifier = Modifier.encabezado())
-                detalle.historial.forEach { evento ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightMin()) {
-                        MarcadorSenal(evento.estado.familia, 28.dp)
-                        Column {
-                            Text(evento.estado.etiqueta, style = MaterialTheme.typography.titleMedium)
-                            Text(rememberFecha(evento.fecha), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                }
-            }
-        }
+        LineaDeTiempoDetalle(lineaDeTiempo(detalle), Modifier.padding(horizontal = 16.dp))
+
+        Mini(detalle)
 
         if (detalle.comentarios.isNotEmpty()) {
             Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -272,8 +300,6 @@ private fun ContenidoDetalle(
         }
     }
 }
-
-private fun Modifier.heightMin(): Modifier = this.then(Modifier.height(48.dp))
 
 @Composable
 private fun Fotos(fotos: List<String>) {
@@ -298,22 +324,6 @@ private fun Datos(detalle: DetalleIncidente) {
             Icons.Rounded.ThumbUp,
             stringResource(R.string.tarjeta_meta_corta, pluralStringResource(R.plurals.apoyos_n, i.apoyos, i.apoyos), textoDias(i.diasAbierto)),
         )
-        Fila(
-            Icons.Rounded.Business,
-            detalle.entidad?.let { stringResource(R.string.detalle_entidad, it) } ?: stringResource(R.string.detalle_sin_entidad),
-        )
-        if (i.estado.familia in pe.civika.shared.domain.FAMILIAS_POR_ATENDER) {
-            val dias = i.diasParaElPlazo
-            Fila(
-                Icons.Rounded.Schedule,
-                if (dias >= 0) {
-                    pluralStringResource(R.plurals.detalle_plazo, i.categoria.plazoObjetivoDias, i.categoria.plazoObjetivoDias, dias)
-                } else {
-                    pluralStringResource(R.plurals.detalle_plazo_vencido, abs(dias), abs(dias))
-                },
-                color = if (dias < 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
     }
 }
 
@@ -357,7 +367,6 @@ private fun Verificacion(respuesta: Boolean?, ocupado: Boolean, onResponder: (Bo
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.verificar_titulo), style = MaterialTheme.typography.titleMedium, modifier = Modifier.encabezado())
-            Text(stringResource(R.string.verificar_texto), style = MaterialTheme.typography.bodyMedium)
             if (respuesta != null) {
                 Text(
                     stringResource(if (respuesta) R.string.verificar_tu_respuesta_si else R.string.verificar_tu_respuesta_no),

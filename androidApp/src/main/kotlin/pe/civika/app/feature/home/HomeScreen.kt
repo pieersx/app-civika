@@ -57,7 +57,8 @@ import pe.civika.app.ui.components.ChipFiltro
 import pe.civika.app.ui.components.CivikaTextButton
 import pe.civika.app.ui.components.EstadoError
 import pe.civika.app.ui.components.EstadoVacio
-import pe.civika.app.ui.components.LOCALE_PERU
+import pe.civika.app.ui.components.MetaIncidente
+import pe.civika.app.ui.components.descripcionIncidente
 import pe.civika.app.ui.components.SenalEstado
 import pe.civika.app.ui.components.TarjetaEnlace
 import pe.civika.app.ui.components.encabezado
@@ -65,8 +66,6 @@ import pe.civika.app.ui.components.mensaje
 import pe.civika.app.ui.theme.CivikaTheme
 import pe.civika.shared.domain.Incidente
 import pe.civika.shared.domain.IncidenteCercano
-import java.text.NumberFormat
-import kotlin.math.roundToInt
 
 /** Tablero `Inicio` del lienzo de mockups. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -266,18 +265,14 @@ private fun TarjetaEnCurso(incidente: Incidente, onClick: () -> Unit, modifier: 
     }
 }
 
-/** Fila de «Cerca de ti»: miniatura, estado con su señal, título y «categoría · a X m · N apoyos». */
+/** Fila de «Cerca de ti»: miniatura, estado con su señal, título y «categoría · entidad · a X m» con los apoyos. */
 @Composable
 private fun TarjetaCercana(cercano: IncidenteCercano, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val incidente = cercano.incidente
-    val meta = listOfNotNull(
-        incidente.categoria.nombre,
-        cercano.distanciaM?.let { textoDistancia(it) },
-        pluralStringResource(R.plurals.apoyos_n, incidente.apoyos, incidente.apoyos),
-    ).joinToString(" · ")
+    val descripcion = descripcionIncidente(incidente, cercano.distanciaM)
     Card(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().semantics { contentDescription = descripcion },
         shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, CivikaTheme.colores.borde),
@@ -292,18 +287,8 @@ private fun TarjetaCercana(cercano: IncidenteCercano, onClick: () -> Unit, modif
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 SenalEstado(incidente.estado)
                 Text(incidente.titulo, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(meta, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                MetaIncidente(incidente, distanciaM = cercano.distanciaM)
             }
         }
     }
 }
-
-/** «a 250 m» hasta el kilómetro; desde ahí «a 1,2 km». Se redondea a 10 m: la ubicación pública ya es aproximada. */
-@Composable
-private fun textoDistancia(metros: Double): String =
-    if (metros < 1000) {
-        stringResource(R.string.inicio_distancia_m, ((metros / 10).roundToInt() * 10).coerceAtLeast(10))
-    } else {
-        val km = NumberFormat.getNumberInstance(LOCALE_PERU).apply { maximumFractionDigits = 1 }.format(metros / 1000)
-        stringResource(R.string.inicio_distancia_km, km)
-    }

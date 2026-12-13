@@ -128,17 +128,19 @@ fun MisReportesScreen(
                                             onReintentar = { viewModel.reintentar(item.envio.clienteId) },
                                             onDescartar = { viewModel.descartar(item.envio.clienteId) },
                                         )
-                                        is ItemMiReporte.Remoto -> TarjetaIncidente(
-                                            item.mi.incidente,
-                                            onClick = { onAbrirIncidente(item.mi.incidente.id) },
-                                            extra = {
-                                                Text(
-                                                    stringResource(if (item.mi.relacion == Relacion.AUTOR) R.string.mis_reportes_relacion_autor else R.string.mis_reportes_relacion_apoyo),
-                                                    style = MaterialTheme.typography.labelMedium,
-                                                    color = MaterialTheme.colorScheme.secondary,
-                                                )
-                                            },
-                                        )
+                                        is ItemMiReporte.Remoto -> {
+                                            val relacion = stringResource(
+                                                if (item.mi.relacion == Relacion.AUTOR) R.string.mis_reportes_relacion_autor else R.string.mis_reportes_relacion_apoyo,
+                                            )
+                                            TarjetaIncidente(
+                                                item.mi.incidente,
+                                                onClick = { onAbrirIncidente(item.mi.incidente.id) },
+                                                descripcionExtra = relacion,
+                                                extra = {
+                                                    Text(relacion, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary)
+                                                },
+                                            )
+                                        }
                                     }
                                 }
                             }

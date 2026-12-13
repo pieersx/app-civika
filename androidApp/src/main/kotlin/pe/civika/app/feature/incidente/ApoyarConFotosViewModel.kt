@@ -3,6 +3,7 @@ package pe.civika.app.feature.incidente
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,16 +34,18 @@ data class ApoyarConFotosUiState(
     val errorFoto: Boolean = false,
     val enviando: Boolean = false,
     val error: ErrorCivika? = null,
-    /** El apoyo quedó hecho (sin fotos) o en la cola (con fotos): la pantalla se cierra. */
+    /** El apoyo quedó hecho (sin fotos) o en la cola (con fotos): la hoja se cierra. */
     val listo: Boolean = false,
+    /** El apoyo [listo] salió con fotos, por la cola: puede tardar en verse si no hay señal. */
+    val conFotos: Boolean = false,
 ) {
     val puedeAgregarFotos: Boolean get() = fotos.size < Validaciones.MAX_FOTOS && !procesandoFoto && !enviando
 }
 
 /**
- * «Apoyar con fotos» (tablero `AgregarFotos`, RF-07). Con fotos, el apoyo va por la cola como el de «¿Es el mismo?»
+ * La hoja «Apoyar» del detalle (RF-07, ADR-26: un solo «Apoyar», con foto opcional). Con fotos, el apoyo va por la cola como el de «¿Es el mismo?»
  * (`apoyar_incidente` con `p_fotos`, que las guarda en un reporte de tipo apoyo): sale aunque no haya señal. Sin fotos,
- * se apoya en el momento, igual que el botón «Apoyar» del detalle.
+ * se apoya en el momento.
  */
 class ApoyarConFotosViewModel(
     private val incidenteId: String,
@@ -50,11 +53,13 @@ class ApoyarConFotosViewModel(
     private val cola: ColaReportesRepository,
     private val auth: AuthRepository,
     private val fotos: AlmacenFotos,
-    nuevoId: () -> String = { UUID.randomUUID().toString() },
+    private val nuevoId: () -> String = { UUID.randomUUID().toString() },
 ) : ViewModel() {
 
     /** El mismo id identifica la carpeta de las fotos y el envío: así reintentar no duplica (las RPC son idempotentes). */
-    private val clienteId = nuevoId()
+    private var clienteId = nuevoId()
+
+    private var guardandoFotos: Job? = null
 
     private val _estado = MutableStateFlow(ApoyarConFotosUiState())
     val estado: StateFlow<ApoyarConFotosUiState> = _estado.asStateFlow()
@@ -83,7 +88,7 @@ class ApoyarConFotosViewModel(
         val nuevas = origenes.take(Validaciones.MAX_FOTOS - e.fotos.size)
         if (nuevas.isEmpty()) return
         _estado.update { it.copy(procesandoFoto = true, errorFoto = false) }
-        viewModelScope.launch {
+        guardandoFotos = viewModelScope.launch {
             var fallo = false
             nuevas.forEach { origen ->
                 val ruta = sinFallar { fotos.guardar(origen, clienteId) }
@@ -122,7 +127,7 @@ class ApoyarConFotosViewModel(
                 } else {
                     cola.encolar(pendiente(usuario.id, e))
                 }
-                _estado.update { it.copy(enviando = false, listo = true) }
+                _estado.update { it.copy(enviando = false, listo = true, conFotos = e.fotos.isNotEmpty()) }
             } catch (c: CancellationException) {
                 throw c
             } catch (x: ErrorCivika.SesionRequerida) {
@@ -136,12 +141,29 @@ class ApoyarConFotosViewModel(
         }
     }
 
+    /**
+     * Tras un apoyo [ApoyarConFotosUiState.listo], la hoja puede volver a abrirse (por ejemplo, si retiró el apoyo):
+     * empieza un envío nuevo, con otro id, y conserva el incidente ya cargado.
+     */
+    fun reiniciar() {
+        val e = _estado.value
+        if (!e.listo) return
+        // Un apoyo con fotos puede seguir en la cola sin señal (el detalle aún no lo muestra): con el mismo id, otro
+        // intento lo reemplaza en vez de sumar un segundo apoyo. Uno sin fotos ya llegó y pudo retirarse: va otro id.
+        if (!e.conFotos) clienteId = nuevoId()
+        _estado.value = ApoyarConFotosUiState(incidente = e.incidente)
+    }
+
     /** Al salir sin apoyar se borran las fotos guardadas; mientras se envía, no (la pantalla tampoco deja salir). */
     fun descartar() {
         val e = _estado.value
         if (e.enviando || e.listo) return
-        _estado.update { it.copy(fotos = emptyList()) }
-        viewModelScope.launch { sinFallar { fotos.borrarCarpeta(clienteId) } }
+        // Una foto que se estaba guardando no debe volver al estado ni a la carpeta que se borra: la siguiente va a otra.
+        guardandoFotos?.cancel()
+        val carpeta = clienteId
+        clienteId = nuevoId()
+        _estado.update { it.copy(fotos = emptyList(), procesandoFoto = false, errorFoto = false) }
+        viewModelScope.launch { sinFallar { fotos.borrarCarpeta(carpeta) } }
     }
 
     // El servidor ubica el apoyo en el incidente (`apoyar_incidente` usa su geometría): las coordenadas y la categoría

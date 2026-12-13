@@ -50,6 +50,27 @@ class DetalleViewModelTest : PruebaViewModel() {
     }
 
     @Test
+    fun tocarApoyarAbreLaHojaDeApoyo() = runTest {
+        val modelo = vm("demo-124", Mundo())
+
+        modelo.eventos.test {
+            modelo.quiereApoyar()
+            assertEquals(EventoDetalle.AbrirApoyo, awaitItem())
+        }
+        assertFalse(modelo.detalle().yoApoyo) // abrir la hoja todavía no apoya
+    }
+
+    @Test
+    fun sinSesionTocarApoyarPideIniciarSesionEnVezDeAbrirLaHoja() = runTest {
+        val modelo = vm("demo-124", Mundo(sesion = false))
+
+        modelo.eventos.test {
+            modelo.quiereApoyar()
+            assertEquals(EventoDetalle.RequiereSesion, awaitItem())
+        }
+    }
+
+    @Test
     fun apoyarSumaUnApoyoYTocarDeNuevoLoRetira() = runTest {
         val modelo = vm("demo-124", Mundo())
         val antes = modelo.detalle().incidente.apoyos

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -25,12 +26,16 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -53,7 +58,6 @@ import pe.civika.app.feature.auth.PoliticaScreen
 import pe.civika.app.feature.auth.RecuperarScreen
 import pe.civika.app.feature.auth.RegistroScreen
 import pe.civika.app.feature.home.HomeScreen
-import pe.civika.app.feature.incidente.ApoyarConFotosScreen
 import pe.civika.app.feature.incidente.DetalleScreen
 import pe.civika.app.feature.incidente.MisReportesScreen
 import pe.civika.app.feature.mapa.MapaScreen
@@ -63,6 +67,7 @@ import pe.civika.app.feature.perfil.PermisosScreen
 import pe.civika.app.feature.reporte.ReporteScreen
 import pe.civika.app.feature.transparencia.TransparenciaScreen
 import pe.civika.shared.domain.EstadoSesion
+import kotlinx.coroutines.launch
 import kotlin.reflect.KClass
 
 private class Pestana(
@@ -102,6 +107,16 @@ fun CivikaNavegacion(
     var bienvenidaEnPila by remember { mutableStateOf(inicial == RutaBienvenida) }
 
     fun pedirSesion() = nav.navigate(RutaLogin(requerido = true))
+
+    // Avisos que sobreviven al cambio de pantalla: «Enviado · CVK-… · Lo atenderá X» al abrir el detalle tras reportar.
+    val avisos = remember { SnackbarHostState() }
+    val alcance = rememberCoroutineScope()
+    fun mostrarAviso(texto: String) {
+        alcance.launch {
+            avisos.currentSnackbarData?.dismiss()
+            avisos.showSnackbar(texto, withDismissAction = true, duration = SnackbarDuration.Long)
+        }
+    }
 
     fun reportar() = if (conSesion) nav.navigate(RutaReportar) else pedirSesion()
 
@@ -152,6 +167,10 @@ fun CivikaNavegacion(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        snackbarHost = {
+            // Sin barra inferior, el aviso no debe quedar bajo la barra de navegación del sistema.
+            SnackbarHost(avisos, if (enPestana) Modifier else Modifier.navigationBarsPadding())
+        },
         bottomBar = {
             if (enPestana) {
                 BarraInferior(
@@ -234,29 +253,25 @@ fun CivikaNavegacion(
                     volverAFoto = reporteAFoto,
                     onVueltoAFoto = { reporteAFoto = false },
                     onCerrar = { nav.popBackStack() },
-                    onVerIncidente = { id -> nav.navigate(RutaDetalle(id)) { popUpTo<RutaReportar> { inclusive = true } } },
-                    onVerMisReportes = {
+                    // Sin pantalla de confirmación (ADR-26): el detalle del reporte enviado, con el aviso encima.
+                    onEnviado = { id, aviso ->
+                        nav.navigate(RutaDetalle(id)) { popUpTo<RutaReportar> { inclusive = true } }
+                        mostrarAviso(aviso)
+                    },
+                    onGuardado = { aviso ->
                         nav.navigate(RutaMisReportes) {
                             popUpTo<RutaReportar> { inclusive = true }
                             launchSingleTop = true
                         }
+                        mostrarAviso(aviso)
                     },
                 )
             }
             composable<RutaDetalle> { e ->
-                val id = e.toRoute<RutaDetalle>().id
                 DetalleScreen(
-                    incidenteId = id,
+                    incidenteId = e.toRoute<RutaDetalle>().id,
                     onVolver = { nav.popBackStack() },
                     onIniciarSesion = { nav.navigate(RutaLogin(requerido = true)) },
-                    onApoyarConFotos = { if (conSesion) nav.navigate(RutaApoyarConFotos(id)) else pedirSesion() },
-                )
-            }
-            composable<RutaApoyarConFotos> { e ->
-                ApoyarConFotosScreen(
-                    incidenteId = e.toRoute<RutaApoyarConFotos>().id,
-                    onVolver = { nav.popBackStack() },
-                    onIniciarSesion = ::pedirSesion,
                 )
             }
             composable<RutaNotificaciones> {

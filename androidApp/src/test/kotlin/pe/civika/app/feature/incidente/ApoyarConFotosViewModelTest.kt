@@ -56,6 +56,71 @@ class ApoyarConFotosViewModelTest : PruebaViewModel() {
     }
 
     @Test
+    fun alReiniciarTrasUnApoyoConFotosSeConservaElIdParaNoDuplicarElApoyo() = runTest {
+        val mundo = Mundo()
+        val vm = crearVm(mundo)
+        vm.agregarFoto("content://galeria/1")
+        vm.apoyar()
+        assertTrue(vm.estado.value.listo)
+
+        vm.reiniciar()
+
+        val e = vm.estado.value
+        assertFalse(e.listo)
+        assertTrue(e.fotos.isEmpty())
+        assertEquals("Bache profundo en la pista", e.incidente?.titulo) // el incidente ya cargado se conserva
+        // Sin señal el detalle todavía no muestra el apoyo: un segundo intento reemplaza al primero en la cola.
+        vm.agregarFoto("content://galeria/2")
+        vm.apoyar()
+        assertEquals(listOf("apoyo-1"), mundo.cola.todos().map { it.clienteId })
+    }
+
+    @Test
+    fun alReiniciarTrasUnApoyoSinFotosEmpiezaOtroEnvio() = runTest {
+        val mundo = Mundo()
+        val vm = crearVm(mundo)
+        vm.apoyar()
+
+        vm.reiniciar()
+        vm.agregarFoto("content://galeria/1")
+        vm.apoyar()
+
+        assertEquals(listOf("apoyo-2"), mundo.cola.todos().map { it.clienteId })
+    }
+
+    @Test
+    fun cerrarMientrasSeGuardaUnaFotoNoLaDejaEnElEstadoYLaSiguienteVaAOtraCarpeta() = runTest {
+        val mundo = Mundo()
+        val guardadoLento = CompletableDeferred<Unit>()
+        val almacen = object : AlmacenFotos by mundo.fotos {
+            override suspend fun guardar(origen: String, clienteId: String): String? {
+                guardadoLento.await()
+                return mundo.fotos.guardar(origen, clienteId)
+            }
+        }
+        val vm = crearVm(mundo, fotos = almacen)
+        vm.agregarFoto("content://galeria/1")
+
+        vm.descartar()
+        guardadoLento.complete(Unit)
+
+        assertTrue(vm.estado.value.fotos.isEmpty())
+        assertFalse(vm.estado.value.procesandoFoto)
+        vm.agregarFoto("content://galeria/2")
+        assertTrue(vm.estado.value.fotos.single().contains("apoyo-2"))
+    }
+
+    @Test
+    fun conFotosElApoyoQuedaMarcadoComoConFotos() = runTest {
+        val vm = crearVm(Mundo())
+        vm.agregarFoto("content://galeria/1")
+
+        vm.apoyar()
+
+        assertTrue(vm.estado.value.conFotos)
+    }
+
+    @Test
     fun sinFotosApoyaDirectamente() = runTest {
         val mundo = Mundo()
         val vm = crearVm(mundo)

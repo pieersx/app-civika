@@ -29,7 +29,7 @@
         <item quantity="one">%d apoyo</item>
         <item quantity="other">%d apoyos</item>
     </plurals>
-    <string name="tarjeta_meta">%1$s · %2$s · %3$s</string>
+    <string name="tarjeta_cd_atiende">%1$s, la atiende %2$s</string>
 
     <!-- Errores -->
     <string name="error_sin_conexion">No hay conexión. Revisa tu internet e inténtalo de nuevo.</string>

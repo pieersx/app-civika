@@ -7,32 +7,30 @@
     <string name="detalle_es_tuyo">Reportaste este problema.</string>
     <string name="detalle_apoyar">Apoyar</string>
     <string name="detalle_ya_apoyas">Ya apoyas. Toca para retirar</string>
-    <string name="detalle_apoyar_con_fotos">Apoyar con fotos</string>
-    <string name="apoyar_fotos_barra">Apoyar con fotos</string>
-    <string name="apoyar_fotos_titulo">Suma fotos a este reporte</string>
-    <string name="apoyar_fotos_texto">Tus fotos ayudan a la entidad a ver el problema desde otro ángulo. Hasta 3.</string>
-    <string name="apoyar_fotos_codigo_estado">%1$s · %2$s</string>
-    <string name="apoyar_fotos_ninguna">Aún no agregas fotos</string>
-    <string name="apoyar_fotos_contador">%1$d de %2$d fotos</string>
-    <string name="apoyar_fotos_vacia">Vacía</string>
-    <string name="apoyar_fotos_galeria">Galería</string>
-    <string name="apoyar_fotos_privacidad">Quitamos los datos de ubicación de la foto (EXIF) antes de enviarla. Procura que no salgan rostros ni placas.</string>
-    <string name="apoyar_fotos_enviar">Apoyar y enviar fotos</string>
-    <string name="apoyar_fotos_sin_fotos">Apoyar sin fotos</string>
-    <string name="detalle_historial">Historial</string>
+    <string name="apoyar_titulo">Apoyar este problema</string>
+    <string name="apoyar_anadir_foto">Añadir foto (opcional)</string>
+    <string name="apoyar_privacidad">Quitamos la ubicación de la foto antes de enviarla.</string>
+    <string name="detalle_seguimiento">Seguimiento</string>
+    <string name="linea_derivado_a">Derivado a %1$s</string>
+    <string name="linea_cd_cumplido">%1$s. Hecho: %2$s.</string>
+    <string name="linea_cd_actual">%1$s. Paso actual. %2$s</string>
+    <string name="linea_cd_pendiente">%1$s. Pendiente.</string>
+    <string name="linea_vence_hoy">Vence hoy</string>
+    <plurals name="linea_quedan">
+        <item quantity="one">Queda %d día</item>
+        <item quantity="other">Quedan %d días</item>
+    </plurals>
+    <plurals name="linea_vencido">
+        <item quantity="one">Vencido hace %d día</item>
+        <item quantity="other">Vencido hace %d días</item>
+    </plurals>
+    <plurals name="linea_resuelto_en">
+        <item quantity="one">Resuelto en %d día</item>
+        <item quantity="other">Resuelto en %d días</item>
+    </plurals>
     <string name="detalle_comentarios">Mensajes de la entidad</string>
     <string name="detalle_foto_cd">Foto %1$d de %2$d del problema</string>
     <string name="detalle_mapa_cd">Mapa con la ubicación aproximada del problema</string>
-    <string name="detalle_entidad">Entidad responsable: %1$s</string>
-    <string name="detalle_sin_entidad">Entidad responsable: aún sin asignar</string>
-    <plurals name="detalle_plazo">
-        <item quantity="one">Plazo objetivo: %1$d día. Queda %2$d.</item>
-        <item quantity="other">Plazo objetivo: %1$d días. Quedan %2$d.</item>
-    </plurals>
-    <plurals name="detalle_plazo_vencido">
-        <item quantity="one">Plazo vencido hace %d día.</item>
-        <item quantity="other">Plazo vencido hace %d días.</item>
-    </plurals>
     <string name="compartir_codigo">Compartir código</string>
     <string name="compartir_texto">Problema %1$s en Cívika: %2$s</string>
     <string name="denunciar">Denunciar este reporte</string>
@@ -41,12 +39,12 @@
     <string name="denunciar_motivo">Motivo</string>
     <string name="denunciar_enviar">Enviar denuncia</string>
     <string name="verificar_titulo">¿Sigue arreglado?</string>
-    <string name="verificar_texto">Se marcó como resuelto. ¿Lo ves bien?</string>
     <string name="verificar_si">Sí, sigue arreglado</string>
     <string name="verificar_no">No, sigue igual</string>
     <string name="verificar_tu_respuesta_si">Tu respuesta: sigue arreglado.</string>
     <string name="verificar_tu_respuesta_no">Tu respuesta: sigue igual.</string>
-    <string name="aviso_apoyo_agregado">Ahora apoyas este problema.</string>
+    <string name="aviso_apoyo_agregado">Apoyo registrado</string>
+    <string name="aviso_apoyo_con_fotos">Apoyo guardado: sale con tus fotos</string>
     <string name="aviso_apoyo_retirado">Retiraste tu apoyo.</string>
     <string name="aviso_verificacion">Gracias por avisar.</string>
     <string name="aviso_reabierto">Gracias. Con tu aviso el problema se reabrió.</string>

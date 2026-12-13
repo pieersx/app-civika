@@ -9,7 +9,7 @@ import pe.civika.shared.domain.EtiquetaImagen
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** Sugerencia de categoría (ADR-13): la foto propone una categoría en el celular y el ciudadano decide. */
+/** Sugerencia de categoría (ADR-13): la foto propone una categoría en el celular y el ciudadano decide, en el paso 1. */
 class SugerenciaE2ETest : PruebaE2E() {
 
     @Test
@@ -19,7 +19,8 @@ class SugerenciaE2ETest : PruebaE2E() {
         arrancarApp()
 
         abrirReporte()
-        hastaElPasoDeCategoria()
+        elegirFotoDeGaleria()
+        esperar(hasContentDescription(texto(R.string.foto_cd, 1)))
 
         // Propone «Residuos» con su confianza, pero no la elige por su cuenta.
         val chip = texto(R.string.sugerencia_chip, "Residuos", 82)
@@ -32,9 +33,12 @@ class SugerenciaE2ETest : PruebaE2E() {
         // Se clasificó la copia guardada en el celular (no el original de la galería), una sola vez.
         assertEquals(listOf(mundo.fotos.guardadas.single()), mundo.clasificador.clasificadas)
 
+        tocar(texto(R.string.continuar))
+        esperarTexto(texto(R.string.ubicacion_dentro))
         escribir(texto(R.string.descripcion), "Bolsas de basura rotas junto a la puerta 3")
         tocar(texto(R.string.continuar))
-        esperarTexto(texto(R.string.enviado_titulo))
+        tocar(texto(R.string.revisar_enviar))
+        esperarTexto("Enviado · CVK-000132", parcial = true)
     }
 
     @Test
@@ -44,18 +48,11 @@ class SugerenciaE2ETest : PruebaE2E() {
         arrancarApp()
 
         abrirReporte()
-        hastaElPasoDeCategoria()
-
-        esperarTexto("Residuos")
-        assertTrue(compose.onAllNodes(hasText(texto(R.string.sugerencia_ayuda))).fetchSemanticsNodes().isEmpty())
-    }
-
-    private fun hastaElPasoDeCategoria() {
         elegirFotoDeGaleria()
         esperar(hasContentDescription(texto(R.string.foto_cd, 1)))
-        tocar(texto(R.string.continuar))
-        esperarTexto(texto(R.string.ubicacion_dentro))
-        tocar(texto(R.string.continuar))
-        esperarTexto(texto(R.string.categoria_titulo))
+
+        esperarTexto("Residuos")
+        compose.waitForIdle()
+        assertTrue(compose.onAllNodes(hasText("Sugerencia:", substring = true)).fetchSemanticsNodes().isEmpty())
     }
 }

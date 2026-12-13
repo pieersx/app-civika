@@ -142,13 +142,17 @@ menos de 70 caracteres y sin resaltar una sola palabra con otro color.
 ## Iconografía
 
 - [Material Symbols Rounded](https://fonts.google.com/icons), con relleno para los íconos activos y contorno para los inactivos.
-- Categorías del MVP:
+- Categorías del piloto (ADR-26):
 
 | Categoría | Ícono | `service_code` |
 |---|---|---|
 | Infraestructura vial (baches) | `road` / `warning` | `vial` |
 | Residuos | `delete` | `residuos` |
 | Accesibilidad | `accessible` | `accesibilidad` |
+| Alumbrado público | `lightbulb` | `alumbrado` |
+| Parques y áreas verdes | `park` | `parques` |
+| Agua y desagüe | `water_drop` | `agua` |
+| Señalización | `traffic` | `senalizacion` |
 
 ## Tono de los textos
 

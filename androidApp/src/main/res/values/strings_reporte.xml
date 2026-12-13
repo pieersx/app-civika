@@ -1,21 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="continuar">Continuar</string>
-    <string name="reporte_titulo">Reportar problema</string>
+    <string name="reporte_titulo">Reportar</string>
     <string name="reporte_paso_de">Paso %1$d de %2$d · %3$s</string>
-    <string name="paso_foto">Foto</string>
-    <string name="paso_ubicacion">Ubicación</string>
-    <string name="paso_categoria">Categoría</string>
-    <string name="paso_duplicados">¿Es el mismo?</string>
-    <string name="paso_enviado">Enviado</string>
+    <string name="paso_foto">Foto y categoría</string>
+    <string name="paso_lugar">Lugar y descripción</string>
+    <string name="paso_revisar">Revisar y enviar</string>
     <string name="reporte_salir_titulo">¿Salir sin enviar?</string>
     <string name="reporte_salir_texto">Si sales ahora, se pierden las fotos y lo que escribiste.</string>
     <string name="reporte_salir_confirmar">Salir</string>
     <string name="reporte_salir_seguir">Seguir reportando</string>
+    <string name="reporte_emergencias">¿Robo o peligro? Llama al 105.</string>
 
-    <!-- Paso 1 -->
-    <string name="foto_titulo">Toma una foto del problema</string>
-    <string name="foto_texto">Hasta %1$d fotos. Procura que no salgan rostros ni placas.</string>
+    <!-- Paso 1: foto y categoría -->
+    <string name="foto_titulo">Foto del problema</string>
+    <string name="foto_texto">Hasta %1$d fotos, sin rostros ni placas.</string>
     <string name="foto_continuar_deshabilitado">Toma al menos una foto</string>
     <string name="foto_tomar">Tomar foto</string>
     <string name="foto_galeria">Elegir de la galería</string>
@@ -30,62 +29,46 @@
     <string name="camara_permiso_rechazado">Actívala en los ajustes o elige una foto de la galería.</string>
     <string name="camara_permitir">Permitir cámara</string>
     <string name="camara_usar_galeria">Usar la galería</string>
+    <string name="categoria_titulo">¿Qué tipo de problema?</string>
+    <string name="categoria_elegir">Elige una categoría</string>
+    <string name="sugerencia_chip">Sugerencia: %1$s · %2$d %%</string>
+    <string name="sugerencia_cd">Sugerencia a partir de tu foto, calculada en tu celular: %1$s, %2$d %%. Tócala para elegirla.</string>
 
-    <!-- Paso 2 -->
-    <string name="ubicacion_titulo">¿Dónde está el problema?</string>
-    <string name="ubicacion_texto">Arrastra el mapa hasta que el pin quede sobre el lugar exacto.</string>
+    <!-- Paso 2: lugar y descripción -->
+    <string name="ubicacion_titulo">¿Dónde está?</string>
+    <string name="ubicacion_texto">Arrastra el mapa hasta dejar el pin encima.</string>
     <string name="ubicacion_usar_mia">Usar mi ubicación</string>
     <string name="ubicacion_buscando">Buscando tu ubicación…</string>
     <string name="ubicacion_mapa_cd">Mapa para elegir el lugar del problema. Arrástralo para mover el punto.</string>
     <string name="ubicacion_pin_cd">Lugar del problema, en el centro del mapa</string>
-    <string name="ubicacion_dentro">Este punto está dentro de la zona piloto.</string>
-    <string name="ubicacion_simulada">Detectamos una ubicación simulada. Tu reporte pasará por revisión antes de derivarse.</string>
-
-    <!-- Paso 3 -->
-    <string name="categoria_titulo">¿Qué tipo de problema es?</string>
-    <string name="categoria_elegir">Elige una categoría</string>
-    <string name="categoria_ayuda_vial">Baches, pistas hundidas, veredas rotas</string>
-    <string name="categoria_ayuda_residuos">Basura acumulada, contenedores llenos</string>
-    <string name="categoria_ayuda_accesibilidad">Rampas bloqueadas, cruces sin rampa</string>
-    <plurals name="resumen_fotos">
-        <item quantity="one">%d foto</item>
-        <item quantity="many">%d fotos</item>
-        <item quantity="other">%d fotos</item>
-    </plurals>
-    <string name="resumen_ubicacion">Punto elegido en el mapa</string>
-    <string name="resumen_cambiar">Cambiar</string>
-    <string name="sugerencia_chip">Sugerencia: %1$s · %2$d %%</string>
-    <string name="sugerencia_ayuda">La app la propone a partir de tu foto, sin enviarla a nadie. Tú decides.</string>
+    <string name="ubicacion_dentro">Dentro de la zona piloto.</string>
+    <string name="ubicacion_simulada">Ubicación simulada: tu reporte pasará por moderación.</string>
     <string name="descripcion">Descripción</string>
-    <string name="descripcion_ayuda">No escribas nombres ni datos personales.</string>
+    <string name="descripcion_ayuda">Sin nombres ni datos personales.</string>
     <string name="descripcion_contador">%1$d de %2$d</string>
-    <string name="descripcion_ejemplo">Por ejemplo: el hueco ocupa medio carril y los autos lo esquivan.</string>
+    <string name="descripcion_ejemplo">Ej.: el hueco ocupa medio carril.</string>
 
-    <!-- Paso 4 -->
-    <string name="duplicados_buscando">Buscando reportes parecidos…</string>
-    <string name="duplicados_titulo">¿Es el mismo problema?</string>
-    <string name="duplicados_texto">Si es lo mismo, apóyalo: así sube su prioridad.</string>
-    <string name="duplicados_meta">%1$s · a %2$d m · %3$s · %4$s</string>
-    <string name="duplicados_apoyar">Es el mismo problema: apoyar</string>
-    <string name="duplicados_otro">Es otro problema</string>
+    <!-- Paso 3: revisar y enviar -->
+    <string name="revisar_titulo">Revisa tu reporte</string>
+    <string name="revisar_lugar">Punto elegido en el mapa</string>
+    <plurals name="revisar_fotos_cd">
+        <item quantity="one">%d foto del problema</item>
+        <item quantity="many">%d fotos del problema</item>
+        <item quantity="other">%d fotos del problema</item>
+    </plurals>
+    <string name="revisar_atendera">Lo atenderá: %1$s</string>
+    <string name="revisar_moderacion">Lo revisará moderación</string>
+    <string name="revisar_enviar">Enviar reporte</string>
+    <string name="duplicados_titulo">¿Ya está reportado?</string>
+    <string name="duplicados_meta">a %1$d m · %2$s · %3$s</string>
+    <string name="duplicados_apoyar">Apoyar ese</string>
+    <string name="duplicados_apoyar_cd">Apoyar %1$s: es el mismo problema</string>
 
-    <!-- Paso 5 -->
-    <string name="enviado_titulo">Reporte enviado</string>
-    <string name="enviado_titulo_apoyo">Apoyo enviado</string>
-    <string name="enviado_titulo_pendiente">Reporte guardado</string>
-    <string name="enviado_titulo_enviando">Enviando tu reporte</string>
-    <string name="enviado_titulo_error">No se pudo enviar</string>
-    <string name="enviado_pendiente_texto">No hay conexión. Tu reporte se enviará cuando vuelva la señal; puedes cerrar la app.</string>
-    <string name="enviado_codigo">Tu código</string>
-    <string name="enviado_entidad">Lo atenderá: %1$s</string>
-    <string name="enviado_sin_entidad">Un moderador lo revisará y lo derivará a la entidad responsable.</string>
-    <string name="enviado_ver_reporte">Ver mi reporte</string>
-    <string name="enviado_ver_mis_reportes">Ver mis reportes</string>
-    <string name="enviado_cerrar">Volver al inicio</string>
-    <string name="avisos_titulo">¿Quieres enterarte de cómo avanza?</string>
-    <string name="avisos_texto">Activa los avisos y te diremos cuando cambie el estado de tus reportes.</string>
-    <string name="avisos_activar">Activar avisos</string>
-    <string name="avisos_ahora_no">Ahora no</string>
+    <!-- Avisos al terminar -->
+    <string name="reporte_aviso_enviado">Enviado · %1$s · Lo atenderá %2$s</string>
+    <string name="reporte_aviso_enviado_moderacion">Enviado · %1$s · Lo revisará moderación</string>
+    <string name="reporte_aviso_guardado">Guardado: se enviará al volver la señal</string>
+    <string name="reporte_aviso_error">No se pudo enviar. Mira el motivo en la lista.</string>
 
     <!-- Estado de un envío en «Mis reportes» y en el paso final -->
     <string name="envio_motivo_sin_conexion">Sin conexión. Se enviará cuando vuelva la señal.</string>

@@ -1,5 +1,7 @@
 package pe.civika.app.feature.mapa
 
+import pe.civika.app.ui.components.iconoDeCategoria
+import pe.civika.shared.domain.CategoriasPiloto
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -25,9 +27,14 @@ class MarcadoresTest {
     }
 
     @Test
-    fun `una categoria sin icono propio se dibuja como vial`() {
-        assertEquals("residuos", categoriaDeMarcador("residuos"))
-        assertEquals("accesibilidad", categoriaDeMarcador("accesibilidad"))
-        assertEquals("vial", categoriaDeMarcador("alumbrado"))
+    fun `las siete categorias del piloto tienen icono propio y una desconocida se dibuja como vial`() {
+        CategoriasPiloto.todas.forEach { assertEquals(it.serviceCode, categoriaDeMarcador(it.serviceCode)) }
+        assertEquals("vial", categoriaDeMarcador("otra"))
+    }
+
+    @Test
+    fun `cada categoria del piloto tiene un icono distinto`() {
+        val iconos = CategoriasPiloto.todas.map { iconoDeCategoria(it.serviceCode) }
+        assertEquals(iconos.size, iconos.toSet().size)
     }
 }

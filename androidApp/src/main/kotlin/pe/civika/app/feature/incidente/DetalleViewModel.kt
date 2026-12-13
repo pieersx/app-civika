@@ -36,12 +36,15 @@ sealed interface EventoDetalle {
     /** Apoyar, verificar o denunciar piden una cuenta. */
     data object RequiereSesion : EventoDetalle
 
+    /** «Apoyar»: se abre la hoja con «Apoyar» y «Añadir foto (opcional)». */
+    data object AbrirApoyo : EventoDetalle
+
     data class Aviso(val aviso: AvisoDetalle) : EventoDetalle
 
     data class ErrorAccion(val error: ErrorCivika) : EventoDetalle
 }
 
-enum class AvisoDetalle { APOYO_AGREGADO, APOYO_RETIRADO, VERIFICACION_ENVIADA, REABIERTO, DENUNCIA_ENVIADA, DENUNCIA_A_REVISION }
+enum class AvisoDetalle { APOYO_AGREGADO, APOYO_CON_FOTOS, APOYO_RETIRADO, VERIFICACION_ENVIADA, REABIERTO, DENUNCIA_ENVIADA, DENUNCIA_A_REVISION }
 
 class DetalleViewModel(
     private val incidenteId: String,
@@ -79,7 +82,12 @@ class DetalleViewModel(
         }
     }
 
-    /** «Apoyar» / «Ya apoyas»: tocarlo otra vez retira el apoyo. */
+    /** «Apoyar»: abre la hoja de apoyo o, sin cuenta, pide iniciar sesión. */
+    fun quiereApoyar() {
+        avisar(if (haySesion()) EventoDetalle.AbrirApoyo else EventoDetalle.RequiereSesion)
+    }
+
+    /** «Ya apoyas. Toca para retirar» (y el apoyo sin fotos): tocarlo otra vez retira el apoyo. */
     fun alternarApoyo() {
         val actual = _estado.value as? DetalleUiState.Listo ?: return
         if (actual.ocupado) return

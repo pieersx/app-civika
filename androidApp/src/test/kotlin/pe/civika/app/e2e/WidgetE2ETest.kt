@@ -26,6 +26,7 @@ class WidgetE2ETest : PruebaE2E() {
         elegirFotoDeGaleria()
         val foto = hasContentDescription(texto(R.string.foto_cd, 1))
         esperar(foto)
+        tocar("Residuos")
         tocar(texto(R.string.continuar))
         esperarTexto(texto(R.string.ubicacion_dentro))
 
@@ -49,7 +50,7 @@ class WidgetE2ETest : PruebaE2E() {
         val antes = mundo.widget.veces
 
         completarReporte("Residuos", "Bolsas de basura rotas junto a la puerta 3")
-        esperarTexto(texto(R.string.enviado_titulo))
+        esperarTexto("Enviado · CVK-000132", parcial = true)
 
         compose.waitUntil(5_000) { mundo.widget.veces > antes }
         assertTrue(mundo.widget.veces > antes)

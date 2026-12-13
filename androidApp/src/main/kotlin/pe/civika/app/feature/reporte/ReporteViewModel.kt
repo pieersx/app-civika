@@ -8,18 +8,25 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import pe.civika.app.FlagsApp
 import pe.civika.app.device.AlmacenFotos
 import pe.civika.app.device.ClasificadorImagen
+import pe.civika.app.device.Conectividad
 import pe.civika.app.device.UbicacionProvider
 import pe.civika.shared.data.AuthRepository
 import pe.civika.shared.data.ColaReportesRepository
 import pe.civika.shared.data.IncidenteRepository
 import pe.civika.shared.domain.Categoria
 import pe.civika.shared.domain.Coordenada
+import pe.civika.shared.domain.EntidadResumen
 import pe.civika.shared.domain.ErrorCivika
+import pe.civika.shared.domain.EstadoEnvio
 import pe.civika.shared.domain.PosibleDuplicado
 import pe.civika.shared.domain.ReportePendiente
 import pe.civika.shared.domain.SugerenciaCategoria
@@ -33,8 +40,30 @@ import pe.civika.shared.domain.usuario
 import pe.civika.shared.sinFallar
 import java.util.UUID
 
-/** Los 5 pasos del flujo de reporte (RNF-01). */
-enum class PasoReporte { FOTO, UBICACION, CATEGORIA, DUPLICADOS, ENVIADO }
+/** Los 3 pasos del reporte (ADR-26): foto y categoría, lugar y descripción, revisar y enviar. */
+enum class PasoReporte { FOTO, LUGAR, REVISAR }
+
+/** Quién atenderá el reporte, en el paso de revisar (ADR-26). */
+sealed interface Atencion {
+    data object Consultando : Atencion
+
+    data class Entidad(val entidad: EntidadResumen) : Atencion
+
+    /** Sin regla de ruteo, o con la ubicación simulada: moderación lo revisa antes de derivarlo. */
+    data object Moderacion : Atencion
+
+    /** No se pudo saber (sin señal o con un error): la pantalla no muestra la línea. */
+    data object Desconocida : Atencion
+}
+
+/** A dónde va la pantalla cuando el envío termina. Se atiende una sola vez ([ReporteViewModel.salidaAtendida]). */
+sealed interface SalidaReporte {
+    /** Llegó al servidor: el detalle del incidente creado (o del apoyado), con su código y su entidad. */
+    data class Detalle(val incidenteId: String, val codigo: String, val entidad: String?, val apoyo: Boolean) : SalidaReporte
+
+    /** Quedó en la cola (sin señal, tarda o con error): «Mis reportes», donde se ve su estado. */
+    data class MisReportes(val conError: Boolean) : SalidaReporte
+}
 
 data class ReporteUiState(
     val clienteId: String,
@@ -52,13 +81,17 @@ data class ReporteUiState(
     /** Lo que propone el clasificador del celular con la primera foto (ADR-13). Nunca elige la categoría por su cuenta. */
     val sugerencia: SugerenciaCategoria? = null,
     val descripcion: String = "",
-    val intentoCategoria: Boolean = false,
+    /** Se tocó «Continuar» en el paso del lugar: desde entonces se muestra el error de la descripción. */
+    val intentoLugar: Boolean = false,
+    val atencion: Atencion = Atencion.Desconocida,
     val duplicados: List<PosibleDuplicado> = emptyList(),
     val buscandoDuplicados: Boolean = false,
+    /** Se está guardando en la cola o se espera a que salga: los botones esperan. */
     val enviando: Boolean = false,
+    /** El reporte ya está en la cola: no se vuelve a enviar ni hay borrador que perder. */
+    val encolado: Boolean = false,
     val error: ErrorCivika? = null,
-    /** El envío ya guardado en la cola: su estado cambia solo (pendiente, enviando, enviado, error). */
-    val envio: ReportePendiente? = null,
+    val salida: SalidaReporte? = null,
 ) {
     val fueraDeZona: Boolean
         get() = latitud != null && longitud != null && !ZonaPiloto.contiene(latitud, longitud)
@@ -72,25 +105,26 @@ data class ReporteUiState(
     /** La categoría de la [sugerencia], si ya se cargaron las categorías: es la que muestra el chip. */
     val categoriaSugerida: Categoria? get() = sugerencia?.let { s -> categorias.firstOrNull { it.serviceCode == s.serviceCode } }
 
-    val categoriaValida: Boolean get() = categoriaId != null && validacionDescripcion.esValida
-
     val puedeAgregarFotos: Boolean get() = fotos.size < Validaciones.MAX_FOTOS && !procesandoFoto
 
     val puedeContinuar: Boolean
         get() = when (paso) {
-            PasoReporte.FOTO -> fotos.isNotEmpty() && !procesandoFoto
-            PasoReporte.UBICACION -> ubicacionValida
-            PasoReporte.CATEGORIA -> categoriaId != null
-            PasoReporte.DUPLICADOS, PasoReporte.ENVIADO -> false
+            PasoReporte.FOTO -> fotos.isNotEmpty() && !procesandoFoto && categoria != null
+            PasoReporte.LUGAR -> ubicacionValida
+            // Sin las categorías cargadas (p. ej. restaurado sin señal y sin copia) no hay con qué enviar.
+            PasoReporte.REVISAR -> !enviando && !encolado && categoria != null
         }
 
-    /** Pasos completados sobre 5, para la barra de progreso. */
+    /** Pasos completados sobre 3, para la barra de progreso. */
     val progreso: Float get() = (paso.ordinal + 1) / PasoReporte.entries.size.toFloat()
 }
 
 /**
  * Estado del flujo de reporte. Lo que el ciudadano ya escribió sobrevive a la rotación y a que el sistema mate el
  * proceso: se guarda en [SavedStateHandle] y las fotos están en el almacenamiento interno.
+ *
+ * No hay pantalla de confirmación (ADR-26): al enviar se espera a que la cola lo mande y [ReporteUiState.salida] dice
+ * a dónde ir (el detalle si llegó, «Mis reportes» si quedó guardado sin señal o con error).
  */
 class ReporteViewModel(
     private val estadoGuardado: SavedStateHandle,
@@ -102,14 +136,17 @@ class ReporteViewModel(
     private val clasificador: ClasificadorImagen,
     /** Con la sugerencia de categoría apagada (ADR-13) no se clasifica la foto ni aparece el chip. */
     private val flags: FlagsApp,
+    /** Sin señal no se espera al envío: queda en la cola y se va a «Mis reportes». */
+    private val conectividad: Conectividad,
     private val nuevoId: () -> String = { UUID.randomUUID().toString() },
 ) : ViewModel() {
 
     private val _estado = MutableStateFlow(restaurar())
     val estado: StateFlow<ReporteUiState> = _estado.asStateFlow()
 
-    private var observandoEnvio: Job? = null
+    private var esperandoEnvio: Job? = null
     private var buscandoDuplicados: Job? = null
+    private var consultandoEntidad: Job? = null
     private var clasificando: Job? = null
 
     /** El widget pidió otro reporte mientras este se encolaba: se empieza al terminar. */
@@ -117,16 +154,18 @@ class ReporteViewModel(
 
     init {
         viewModelScope.launch {
-            // Sin categorías no se puede continuar del paso 3: se reintenta al llegar allí.
             sinFallar { incidentes.categorias() }?.let { categorias -> actualizar { it.copy(categorias = categorias) } }
+            // Restaurado en el paso de revisar: lo que depende de la red se vuelve a pedir, ya con las categorías.
+            val e = _estado.value
+            if (e.paso == PasoReporte.REVISAR && !e.encolado) prepararRevision()
         }
-        if (_estado.value.paso == PasoReporte.ENVIADO) observarEnvio(_estado.value.clienteId)
+        if (_estado.value.encolado) esperarResultado(_estado.value.clienteId)
         // Si el proceso murió antes de clasificar la primera foto (o esa foto ya no existe), se clasifica ahora.
         val primera = _estado.value.fotos.firstOrNull()
         if (primera != null && estadoGuardado.get<String>(SUGERENCIA_FOTO) != primera) sugerirCategoriaDe(primera)
     }
 
-    // ---- Paso 1: fotos ----
+    // ---- Paso 1: fotos y categoría ----
 
     fun agregarFoto(origen: String) {
         if (!_estado.value.puedeAgregarFotos) return
@@ -171,7 +210,15 @@ class ReporteViewModel(
         viewModelScope.launch { fotos.borrar(ruta) }
     }
 
-    // ---- Paso 2: ubicación ----
+    fun cambiarCategoria(id: Int) = actualizar { it.copy(categoriaId = id) }
+
+    /** El ciudadano tocó el chip: elige la categoría sugerida. Es la única forma de que la sugerencia se seleccione. */
+    fun aceptarSugerencia() {
+        val sugerida = _estado.value.categoriaSugerida ?: return
+        cambiarCategoria(sugerida.id)
+    }
+
+    // ---- Paso 2: lugar y descripción ----
 
     fun ubicarme() {
         if (_estado.value.buscandoUbicacion) return
@@ -205,16 +252,6 @@ class ReporteViewModel(
         return if (e.latitud != null && e.longitud != null) Coordenada(e.latitud, e.longitud) else ZonaPiloto.centro
     }
 
-    // ---- Paso 3: categoría y descripción ----
-
-    fun cambiarCategoria(id: Int) = actualizar { it.copy(categoriaId = id) }
-
-    /** El ciudadano tocó el chip: elige la categoría sugerida. Es la única forma de que la sugerencia se seleccione. */
-    fun aceptarSugerencia() {
-        val sugerida = _estado.value.categoriaSugerida ?: return
-        cambiarCategoria(sugerida.id)
-    }
-
     fun cambiarDescripcion(texto: String) = actualizar { it.copy(descripcion = texto.take(Validaciones.DESCRIPCION_MAX + 1)) }
 
     // ---- Navegación entre pasos ----
@@ -222,54 +259,50 @@ class ReporteViewModel(
     fun siguiente() {
         val e = _estado.value
         when (e.paso) {
-            PasoReporte.FOTO -> if (e.puedeContinuar) irA(PasoReporte.UBICACION)
-            PasoReporte.UBICACION -> if (e.puedeContinuar) irA(PasoReporte.CATEGORIA)
-            PasoReporte.CATEGORIA -> {
-                if (!e.categoriaValida) {
-                    actualizar { it.copy(intentoCategoria = true) }
-                } else {
-                    irA(PasoReporte.DUPLICADOS)
-                    buscarDuplicados()
+            PasoReporte.FOTO -> if (e.puedeContinuar) irA(PasoReporte.LUGAR)
+            PasoReporte.LUGAR -> when {
+                !e.ubicacionValida -> Unit
+                !e.validacionDescripcion.esValida -> actualizar { it.copy(intentoLugar = true) }
+                else -> {
+                    irA(PasoReporte.REVISAR)
+                    prepararRevision()
                 }
             }
-            PasoReporte.DUPLICADOS, PasoReporte.ENVIADO -> Unit
+            PasoReporte.REVISAR -> enviar()
         }
     }
 
-    /** Vuelve un paso sin perder lo escrito. `false` si no hay paso anterior y la pantalla debe cerrarse. */
+    /**
+     * Vuelve un paso sin perder lo escrito. `false` si no hay paso anterior y la pantalla debe cerrarse (también con el
+     * reporte ya en la cola: sale solo).
+     */
     fun atras(): Boolean {
         val e = _estado.value
+        if (e.encolado) return false
         val anterior = when (e.paso) {
-            PasoReporte.FOTO, PasoReporte.ENVIADO -> null
-            PasoReporte.UBICACION -> PasoReporte.FOTO
-            PasoReporte.CATEGORIA -> PasoReporte.UBICACION
-            PasoReporte.DUPLICADOS -> PasoReporte.CATEGORIA
+            PasoReporte.FOTO -> return false
+            PasoReporte.LUGAR -> PasoReporte.FOTO
+            PasoReporte.REVISAR -> PasoReporte.LUGAR
         }
-        if (anterior == null) return false
         if (e.enviando) return true
-        if (e.paso == PasoReporte.DUPLICADOS) {
-            // Si vuelve a corregir, la búsqueda en curso ya no debe enviar el reporte por su cuenta.
-            buscandoDuplicados?.cancel()
-            actualizar { it.copy(buscandoDuplicados = false, duplicados = emptyList()) }
-        }
+        if (e.paso == PasoReporte.REVISAR) cancelarRevision()
         irA(anterior)
         return true
     }
 
     /**
      * El botón «Reportar» del widget con el reporte ya abierto (ADR-25): vuelve al paso de la foto sin perder lo escrito.
-     * Si este reporte ya se envió, empieza uno nuevo (el enviado sigue en la cola); si se está encolando, lo empieza en
-     * cuanto termine.
+     * Si este reporte ya está en la cola, empieza uno nuevo (el enviado sigue en la cola); si se está encolando, lo
+     * empieza en cuanto termine.
      */
     fun volverAlPasoFoto() {
         val e = _estado.value
         when {
+            e.encolado -> empezarNuevo()
             e.enviando -> nuevoAlEncolar = true
-            e.paso == PasoReporte.ENVIADO -> empezarNuevo()
             else -> {
-                // Como al volver atrás desde «¿Es el mismo?»: la búsqueda en curso ya no debe enviar el reporte sola.
-                buscandoDuplicados?.cancel()
-                actualizar { it.copy(buscandoDuplicados = false, duplicados = emptyList(), intentoCategoria = false) }
+                cancelarRevision()
+                actualizar { it.copy(intentoLugar = false) }
                 irA(PasoReporte.FOTO)
             }
         }
@@ -277,8 +310,9 @@ class ReporteViewModel(
 
     /** Deja el formulario en blanco para otro reporte; las categorías ya cargadas se conservan. */
     private fun empezarNuevo() {
-        observandoEnvio?.cancel()
+        esperandoEnvio?.cancel()
         clasificando?.cancel()
+        cancelarRevision()
         estadoGuardado.remove<String>(SUGERENCIA_FOTO)
         val clienteId = nuevoId()
         actualizar { ReporteUiState(clienteId = clienteId, categorias = it.categorias) }
@@ -287,10 +321,22 @@ class ReporteViewModel(
     /** ¿Hay algo escrito que se perdería al salir? */
     fun hayBorrador(): Boolean {
         val e = _estado.value
-        return e.paso != PasoReporte.ENVIADO && (e.fotos.isNotEmpty() || e.descripcion.isNotBlank())
+        return !e.encolado && (e.fotos.isNotEmpty() || e.descripcion.isNotBlank())
     }
 
-    // ---- Paso 4: «¿Es el mismo problema?» ----
+    // ---- Paso 3: revisar y enviar ----
+
+    /** Al llegar al paso 3: quién lo atenderá y si ya hay un reporte del mismo problema cerca, a la vez. */
+    private fun prepararRevision() {
+        buscarDuplicados()
+        consultarEntidad()
+    }
+
+    private fun cancelarRevision() {
+        buscandoDuplicados?.cancel()
+        consultandoEntidad?.cancel()
+        actualizar { it.copy(buscandoDuplicados = false, duplicados = emptyList(), atencion = Atencion.Desconocida) }
+    }
 
     private fun buscarDuplicados() {
         val e = _estado.value
@@ -300,21 +346,41 @@ class ReporteViewModel(
         actualizar { it.copy(buscandoDuplicados = true, duplicados = emptyList(), error = null) }
         buscandoDuplicados?.cancel()
         buscandoDuplicados = viewModelScope.launch {
-            // Sin conexión también se puede reportar (RF-15): se envía como incidente nuevo y el servidor decide.
+            // Sin conexión también se puede reportar (RF-15): no se ofrece nada y el servidor decide.
             val encontrados = sinFallar { incidentes.buscarDuplicados(lat, lon, categoriaId) }.orEmpty()
             actualizar { it.copy(buscandoDuplicados = false, duplicados = encontrados) }
-            // Si no hay nada parecido cerca no se le pregunta nada: el reporte sale en el mismo paso.
-            if (encontrados.isEmpty() && _estado.value.paso == PasoReporte.DUPLICADOS) enviarComoNuevo()
         }
     }
 
-    fun enviarComoNuevo() = encolar(TipoEnvio.NUEVO, incidenteId = null)
+    private fun consultarEntidad() {
+        val e = _estado.value
+        val lat = e.latitud ?: return
+        val lon = e.longitud ?: return
+        val categoria = e.categoria ?: return
+        consultandoEntidad?.cancel()
+        // `entidad_que_atiende` no sabe de la ubicación simulada: esos reportes siempre pasan por moderación.
+        if (e.ubicacionSimulada) {
+            actualizar { it.copy(atencion = Atencion.Moderacion) }
+            return
+        }
+        actualizar { it.copy(atencion = Atencion.Consultando) }
+        consultandoEntidad = viewModelScope.launch {
+            val atencion = sinFallar {
+                incidentes.entidadQueAtiende(lat, lon, categoria.serviceCode)?.let(Atencion::Entidad) ?: Atencion.Moderacion
+            } ?: Atencion.Desconocida
+            actualizar { it.copy(atencion = atencion) }
+        }
+    }
 
+    /** «Enviar reporte»: un incidente nuevo. */
+    fun enviar() = encolar(TipoEnvio.NUEVO, incidenteId = null)
+
+    /** «Apoyar ese»: el problema ya estaba reportado; las fotos se suman a ese incidente. */
     fun apoyar(duplicado: PosibleDuplicado) = encolar(TipoEnvio.APOYO, incidenteId = duplicado.incidenteId)
 
     private fun encolar(tipo: TipoEnvio, incidenteId: String?) {
         val e = _estado.value
-        if (e.enviando || e.paso == PasoReporte.ENVIADO) return
+        if (e.enviando || e.encolado || e.paso != PasoReporte.REVISAR) return
         val usuario = auth.sesion.value.usuario
         val lat = e.latitud
         val lon = e.longitud
@@ -347,11 +413,12 @@ class ReporteViewModel(
                         creadoEnMs = System.currentTimeMillis(),
                     ),
                 )
-                actualizar { it.copy(enviando = false, paso = PasoReporte.ENVIADO) }
-                observarEnvio(e.clienteId)
+                actualizar { it.copy(encolado = true) }
                 if (nuevoAlEncolar) {
                     nuevoAlEncolar = false
                     empezarNuevo()
+                } else {
+                    esperarResultado(e.clienteId)
                 }
             } catch (c: CancellationException) {
                 throw c
@@ -363,21 +430,42 @@ class ReporteViewModel(
         }
     }
 
-    private fun observarEnvio(clienteId: String) {
-        observandoEnvio?.cancel()
-        observandoEnvio = viewModelScope.launch {
-            cola.observarUno(clienteId).collect { envio -> _estado.update { it.copy(envio = envio) } }
+    /**
+     * Espera a que la cola mande el reporte, como mucho [ESPERA_ENVIO_MS]: si llega, al detalle; si no hay señal, el
+     * intento falla o tarda demasiado, a «Mis reportes» (la cola lo sigue intentando sola).
+     */
+    private fun esperarResultado(clienteId: String) {
+        esperandoEnvio?.cancel()
+        actualizar { it.copy(enviando = true) }
+        esperandoEnvio = viewModelScope.launch {
+            val salida = withTimeoutOrNull(ESPERA_ENVIO_MS) {
+                combine(cola.observarUno(clienteId), conectividad.conectada, ::salidaDe).filterNotNull().first()
+            } ?: SalidaReporte.MisReportes(conError = false)
+            actualizar { it.copy(enviando = false, salida = salida) }
         }
     }
 
-    fun reintentarEnvio() {
-        viewModelScope.launch { cola.reintentar(_estado.value.clienteId) }
+    private fun salidaDe(envio: ReportePendiente?, conectada: Boolean): SalidaReporte? {
+        val creado = envio?.incidenteCreadoId
+        return when {
+            envio == null -> null
+            envio.estado == EstadoEnvio.ENVIADO && creado != null ->
+                SalidaReporte.Detalle(creado, envio.codigo.orEmpty(), envio.entidad, apoyo = envio.tipo == TipoEnvio.APOYO)
+            envio.estado == EstadoEnvio.ERROR -> SalidaReporte.MisReportes(conError = true)
+            // Un intento ya falló (sin conexión, sesión vencida): sigue en la cola y se reintenta solo.
+            envio.estado == EstadoEnvio.PENDIENTE && envio.motivoError != null -> SalidaReporte.MisReportes(conError = false)
+            !conectada -> SalidaReporte.MisReportes(conError = false)
+            else -> null
+        }
     }
+
+    /** La pantalla ya navegó con la [ReporteUiState.salida]. */
+    fun salidaAtendida() = actualizar { it.copy(salida = null) }
 
     /** El ciudadano salió sin enviar: se borran las fotos que ya estaban guardadas. */
     fun descartarBorrador() {
         val e = _estado.value
-        if (e.paso == PasoReporte.ENVIADO) return
+        if (e.encolado) return
         viewModelScope.launch { fotos.borrarCarpeta(e.clienteId) }
     }
 
@@ -394,6 +482,7 @@ class ReporteViewModel(
 
     private fun guardar(e: ReporteUiState) {
         estadoGuardado[PASO] = e.paso.name
+        estadoGuardado[ENCOLADO] = e.encolado
         estadoGuardado[FOTOS] = ArrayList(e.fotos)
         estadoGuardado[LATITUD] = e.latitud
         estadoGuardado[LONGITUD] = e.longitud
@@ -407,21 +496,47 @@ class ReporteViewModel(
 
     private fun restaurar(): ReporteUiState {
         val clienteId = estadoGuardado.get<String>(CLIENTE_ID) ?: nuevoId()
-        val paso = estadoGuardado.get<String>(PASO)?.let { n -> PasoReporte.entries.firstOrNull { it.name == n } }
-            ?: PasoReporte.FOTO
+        val nombrePaso = estadoGuardado.get<String>(PASO)
+        // Un borrador de la versión de 5 pasos guardaba «ENVIADO» en vez de la marca de encolado.
+        val encolado = estadoGuardado.get<Boolean>(ENCOLADO) ?: (nombrePaso == "ENVIADO")
         val rutas = estadoGuardado.get<ArrayList<String>>(FOTOS).orEmpty().filter(fotos::existe)
+        val categoriaId = estadoGuardado.get<Int>(CATEGORIA)
+        val latitud = estadoGuardado.get<Double>(LATITUD)
+        val longitud = estadoGuardado.get<Double>(LONGITUD)
+        val paso = when {
+            encolado -> PasoReporte.REVISAR
+            else -> pasoRestaurado(nombrePaso, completo = rutas.isNotEmpty() && categoriaId != null, conLugar = latitud != null && longitud != null)
+        }
         return ReporteUiState(
             clienteId = clienteId,
-            // Los pasos que dependen de la red se rehacen: nunca se restaura en mitad de «buscando duplicados».
-            paso = if (paso == PasoReporte.DUPLICADOS) PasoReporte.CATEGORIA else paso,
+            paso = paso,
             fotos = rutas,
-            latitud = estadoGuardado.get<Double>(LATITUD),
-            longitud = estadoGuardado.get<Double>(LONGITUD),
+            latitud = latitud,
+            longitud = longitud,
             ubicacionSimulada = estadoGuardado.get<Boolean>(SIMULADA) ?: false,
-            categoriaId = estadoGuardado.get<Int>(CATEGORIA),
+            categoriaId = categoriaId,
             sugerencia = restaurarSugerencia(rutas),
             descripcion = estadoGuardado.get<String>(DESCRIPCION).orEmpty(),
+            encolado = encolado,
+            enviando = encolado,
         )
+    }
+
+    /**
+     * El paso guardado, también con los nombres de la versión de 5 pasos (FOTO, UBICACION, CATEGORIA, DUPLICADOS). Si
+     * le falta lo de un paso anterior (la foto ya no existe, por ejemplo), se vuelve al primero.
+     */
+    private fun pasoRestaurado(nombre: String?, completo: Boolean, conLugar: Boolean): PasoReporte {
+        val guardado = when (nombre) {
+            "LUGAR", "UBICACION", "CATEGORIA" -> PasoReporte.LUGAR
+            "REVISAR", "DUPLICADOS" -> PasoReporte.REVISAR
+            else -> PasoReporte.FOTO
+        }
+        return when {
+            guardado == PasoReporte.FOTO || !completo -> PasoReporte.FOTO
+            guardado == PasoReporte.REVISAR && !conLugar -> PasoReporte.LUGAR
+            else -> guardado
+        }
     }
 
     /** Solo si es de la foto que hoy va primera; si no, el `init` la vuelve a calcular. */
@@ -432,19 +547,23 @@ class ReporteViewModel(
         return SugerenciaCategoria(codigo, confianza)
     }
 
-    private companion object {
-        const val PASO = "paso"
-        const val FOTOS = "fotos"
-        const val LATITUD = "latitud"
-        const val LONGITUD = "longitud"
-        const val SIMULADA = "simulada"
-        const val CATEGORIA = "categoria"
-        const val DESCRIPCION = "descripcion"
-        const val CLIENTE_ID = "cliente_id"
-        const val SUGERENCIA_CODIGO = "sugerencia_codigo"
-        const val SUGERENCIA_CONFIANZA = "sugerencia_confianza"
+    companion object {
+        /** Lo que se espera al envío antes de mandar al ciudadano a «Mis reportes» con el reporte en la cola. */
+        const val ESPERA_ENVIO_MS = 15_000L
+
+        private const val PASO = "paso"
+        private const val ENCOLADO = "encolado"
+        private const val FOTOS = "fotos"
+        private const val LATITUD = "latitud"
+        private const val LONGITUD = "longitud"
+        private const val SIMULADA = "simulada"
+        private const val CATEGORIA = "categoria"
+        private const val DESCRIPCION = "descripcion"
+        private const val CLIENTE_ID = "cliente_id"
+        private const val SUGERENCIA_CODIGO = "sugerencia_codigo"
+        private const val SUGERENCIA_CONFIANZA = "sugerencia_confianza"
 
         /** La foto con la que se calculó la sugerencia (aunque no haya salido ninguna). */
-        const val SUGERENCIA_FOTO = "sugerencia_foto"
+        private const val SUGERENCIA_FOTO = "sugerencia_foto"
     }
 }

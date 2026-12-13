@@ -9,6 +9,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.hasAnySibling
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
@@ -170,21 +171,36 @@ abstract class PruebaE2E {
     }
 
     /**
-     * Recorre los pasos 1 a 3 del reporte ya abierto (foto de la galería, el punto del centro del mapa y [categoria]
-     * con [descripcion]) y toca «Continuar». Si no hay reportes parecidos cerca, el reporte entra a la cola enseguida.
+     * Recorre los pasos 1 y 2 del reporte ya abierto (foto de la galería y [categoria]; el punto del centro del mapa y
+     * [descripcion]) hasta el paso 3, «Revisar y enviar», sin enviar.
      */
-    protected fun completarReporte(categoria: String, descripcion: String) {
+    protected fun hastaRevisar(categoria: String, descripcion: String) {
         elegirFotoDeGaleria()
         esperar(hasContentDescription(texto(R.string.foto_cd, 1)))
+        tocar(categoria)
         tocar(texto(R.string.continuar))
 
         // Sin permiso de ubicación, el punto es el centro del mapa: el de la zona piloto.
         esperarTexto(texto(R.string.ubicacion_dentro))
-        tocar(texto(R.string.continuar))
-
-        tocar(categoria)
         escribir(texto(R.string.descripcion), descripcion)
         tocar(texto(R.string.continuar))
+        esperarTexto(texto(R.string.revisar_titulo))
+    }
+
+    /** [hastaRevisar] y «Enviar reporte»: el reporte entra a la cola. */
+    protected fun completarReporte(categoria: String, descripcion: String) {
+        hastaRevisar(categoria, descripcion)
+        tocar(texto(R.string.revisar_enviar))
+    }
+
+    /**
+     * Toca el botón [texto] de la hoja inferior cuyo título es [tituloHoja]. Detrás de la hoja sigue la pantalla, que
+     * puede tener un botón con el mismo nombre («Apoyar»).
+     */
+    protected fun tocarEnHoja(tituloHoja: String, texto: String) {
+        val tocable = hasText(texto) and hasClickAction() and hasAnySibling(hasText(tituloHoja))
+        esperar(tocable)
+        compose.onNode(tocable).visible().performClick()
     }
 
     /**
