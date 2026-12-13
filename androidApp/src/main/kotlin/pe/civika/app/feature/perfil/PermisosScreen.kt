@@ -68,13 +68,6 @@ fun PermisosScreen(onVolver: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             BotonPrincipal(stringResource(R.string.permisos_entendido), onVolver)
-            Text(
-                stringResource(R.string.sin_emergencias),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth(),
-            )
         }
     }
 }

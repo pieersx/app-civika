@@ -22,9 +22,11 @@ class LectorEstadoWidget(
         val sesion = withTimeoutOrNull(ESPERA_SESION_MS) { auth.sesion.first { it !is EstadoSesion.Cargando } }
             ?: EstadoSesion.Cargando
         val usuario = sesion.usuario ?: return estadoDelWidget(sesion, misIncidentes = null, enCola = emptyList())
-        // Sin señal (o cualquier otro fallo) el widget no se rompe: muestra lo que haya en la cola.
+        // Sin señal (o cualquier otro fallo) el widget no se rompe: muestra lo que haya en la cola,
+        // y si la cola local falla, lo que diga el servidor.
         val mios = sinFallar { incidentes.misIncidentes() }
-        return estadoDelWidget(sesion, mios, cola.observar(usuario.id).first())
+        val enCola = sinFallar { cola.observar(usuario.id).first() }.orEmpty()
+        return estadoDelWidget(sesion, mios, enCola)
     }
 
     private companion object {

@@ -1,7 +1,10 @@
 package pe.civika.app.widget
 
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.runTest
 import pe.civika.app.Mundo
+import pe.civika.shared.data.ColaReportesRepository
 import pe.civika.shared.data.IncidenteRepository
 import pe.civika.shared.domain.ErrorCivika
 import pe.civika.shared.domain.Estado
@@ -50,6 +53,18 @@ class LectorEstadoWidgetTest {
         val mundo = Mundo()
 
         assertEquals(EstadoWidget.NoDisponible, LectorEstadoWidget(mundo.auth, sinSenal(mundo.incidentes), mundo.cola).leer())
+    }
+
+    @Test
+    fun siFallaLaColaLocalMuestraLoDelServidor() = runTest {
+        val mundo = Mundo()
+        val colaRota = object : ColaReportesRepository by mundo.cola {
+            override fun observar(usuarioId: String): Flow<List<ReportePendiente>> = flow { throw IllegalStateException("Room cerrado") }
+        }
+
+        val estado = LectorEstadoWidget(mundo.auth, mundo.incidentes, colaRota).leer() as EstadoWidget.UltimoReporte
+
+        assertEquals("Rampa bloqueada por un poste", estado.titulo)
     }
 
     private fun sinSenal(real: IncidenteRepository) = object : IncidenteRepository by real {

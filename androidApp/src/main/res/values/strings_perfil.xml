@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="perfil_sin_sesion_titulo">Aún no iniciaste sesión</string>
-    <string name="perfil_sin_sesion_texto">Puedes explorar el mapa sin cuenta. Para reportar o apoyar un problema necesitas una.</string>
+    <string name="perfil_sin_sesion_texto">Para reportar o apoyar necesitas una cuenta.</string>
     <string name="perfil_editar_nombre">Editar nombre</string>
     <string name="perfil_tema">Tema</string>
     <string name="tema_sistema">Igual que el teléfono</string>
@@ -9,12 +9,12 @@
     <string name="tema_oscuro">Oscuro</string>
     <string name="perfil_politica">Política de privacidad</string>
     <string name="perfil_privacidad">Privacidad</string>
-    <string name="perfil_privacidad_texto">Tu nombre nunca aparece en el mapa público. El mapa muestra una ubicación aproximada.</string>
+    <string name="perfil_privacidad_texto">Tu nombre nunca aparece en el mapa público.</string>
     <string name="perfil_notificaciones">Notificaciones</string>
     <string name="perfil_indicadores">Indicadores públicos</string>
     <string name="perfil_cerrar_sesion">Cerrar sesión</string>
     <string name="perfil_cerrar_titulo">¿Cerrar sesión?</string>
-    <string name="perfil_cerrar_texto">Dejarás de recibir avisos en este teléfono. Podrás volver a entrar cuando quieras.</string>
+    <string name="perfil_cerrar_texto">Dejarás de recibir avisos en este teléfono.</string>
     <string name="perfil_eliminar">Eliminar mi cuenta</string>
     <string name="perfil_version">Cívika, versión %1$s</string>
     <string name="eliminar_titulo">¿Eliminar tu cuenta?</string>

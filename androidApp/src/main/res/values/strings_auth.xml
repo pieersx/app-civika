@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="bienvenida_titulo">Reporta lo que ves en tu barrio</string>
-    <string name="bienvenida_texto">Cívika te ayuda a avisar de baches, basura y barreras de accesibilidad en la Ciudad Universitaria. Tus vecinos lo apoyan y la entidad responsable lo atiende.</string>
+    <string name="bienvenida_texto">Baches, basura o barreras: repórtalo y la entidad responsable lo atiende.</string>
     <string name="iniciar_sesion">Iniciar sesión</string>
     <string name="crear_cuenta">Crear cuenta</string>
     <string name="explorar_sin_cuenta">Explorar sin cuenta</string>
-    <string name="login_motivo">Para esto necesitas una cuenta. Inicia sesión o crea una; toma menos de un minuto.</string>
+    <string name="login_motivo">Para esto necesitas una cuenta.</string>
     <string name="correo">Correo</string>
     <string name="contrasena">Contraseña</string>
     <string name="contrasena_ayuda">Al menos %1$d caracteres.</string>
