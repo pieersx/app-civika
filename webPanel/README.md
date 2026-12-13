@@ -48,7 +48,7 @@ Antes de un PR: `pnpm typecheck && pnpm lint && pnpm test && pnpm build`.
 |---|---|
 | `VITE_SUPABASE_URL` | URL del proyecto. En local, `http://127.0.0.1:54321` |
 | `VITE_SUPABASE_ANON_KEY` | Clave **anon / publishable**. En local sale de `supabase status -o env` |
-| `VITE_GOOGLE_MAPS_API_KEY` | Opcional. Clave de navegador de la API de JavaScript de Google Maps. Sin ella el panel funciona y los mapas muestran «El mapa no está disponible: falta la clave de Google Maps» |
+| `VITE_GOOGLE_MAPS_API_KEY` | Opcional. Clave de navegador de la API de JavaScript de Google Maps. Sin ella el panel funciona y los mapas muestran «El mapa no está disponible» |
 | `VITE_GOOGLE_MAP_ID` | Opcional. Map ID de Google; por defecto `DEMO_MAP_ID` |
 
 **Jamás la `service_role` ni una clave `sb_secret_…`.** Todo lo que empieza por `VITE_` termina en el JavaScript que

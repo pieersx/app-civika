@@ -158,4 +158,13 @@ menos de 70 caracteres y sin resaltar una sola palabra con otro color.
 - Los errores dicen qué pasó y qué hacer, sin disculpas. Ejemplo: «No hay conexión. Tu reporte se enviará cuando vuelva
   la señal.»
 - Las pantallas vacías invitan a actuar. Ejemplo: «Aún no tienes reportes. Cuando veas un problema, repórtalo aquí.»
+- **Menos texto en pantalla.** La interfaz se entiende por sus títulos, íconos y botones, no por párrafos:
+  - Un subtítulo solo aparece si aporta un dato (por ejemplo, el rango de fechas), nunca si repite el título o explica
+    lo que ya se ve.
+  - Los estados vacíos llevan un título y, como mucho, una frase corta o una acción.
+  - Las definiciones y aclaraciones que no hace falta leer siempre van detrás de un ícono «i» (tooltip), no como texto
+    suelto.
+  - Las ayudas de campo tienen una línea. Los contadores de caracteres solo aparecen cerca del límite.
+  - Se conservan siempre: los errores, «No se puede deshacer» en las acciones destructivas, los avisos legales
+    (Ley 29733) y las etiquetas para lectores de pantalla.
 - Cívika **no es un canal de emergencias**. Cuando un texto pueda prestarse a confusión, se recuerda llamar al 105 o al 116.

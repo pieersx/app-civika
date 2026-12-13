@@ -21,7 +21,8 @@ no subas la copia (todas están en `.gitignore`).
 | App Android (push) | — | `androidApp/google-services.json` | Firebase → Configuración del proyecto → tu app Android | No se sube |
 | Panel web (local) | `webPanel/.env.example` → `webPanel/.env.local` | `VITE_SUPABASE_URL` | La misma *Project URL* | No |
 | | | `VITE_SUPABASE_ANON_KEY` | La misma clave *anon / publishable* | No |
-| Panel web (Vercel) | Project → Settings → Environment Variables | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | Igual que arriba, en *Production* y *Preview* | No |
+| | | `VITE_GOOGLE_MAPS_API_KEY`, `VITE_GOOGLE_MAP_ID` | Opcionales: clave de Maps JavaScript API restringida al dominio del panel, y el Map ID | No |
+| Panel web (Vercel) | Project → Settings → Environment Variables | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_GOOGLE_MAPS_API_KEY`, `VITE_GOOGLE_MAP_ID` | Igual que arriba, en *Production* y *Preview* | No |
 | Edge Function `notificar` | `supabase/functions/.env.example` → `supabase/functions/.env` | `WEBHOOK_SECRET` | Lo generas tú: `openssl rand -hex 32` | **Sí** |
 | | | `FCM_SERVICE_ACCOUNT` | Firebase → Cuentas de servicio → *Generar nueva clave privada* (JSON en una línea) | **Sí** |
 | Base de datos (Vault) | SQL Editor (§1) | `notificar_url` | `https://<ref>.supabase.co/functions/v1/notificar` | No |
@@ -95,8 +96,8 @@ Convertir un archivo a base64 para un secreto de GitHub:
 
 - [ ] *Add New → Project*, importar el repo y poner **Root Directory** `webPanel`. Vercel detecta Vite
   (`pnpm build`, salida `dist`).
-- [ ] En *Settings → Environment Variables*, definir `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` para
-  *Production* y *Preview*. Un cambio de variables necesita un *Redeploy*.
+- [ ] En *Settings → Environment Variables*, definir `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`,
+  `VITE_GOOGLE_MAPS_API_KEY` y `VITE_GOOGLE_MAP_ID` para *Production* y *Preview*. Un cambio de variables necesita un *Redeploy*.
 - [ ] Añadir la URL final a *Site URL* y *Redirect URLs* de Supabase (§1).
 - [ ] Abrir el panel publicado, iniciar sesión con una cuenta de entidad y completar el alta del segundo factor.
 
