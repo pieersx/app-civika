@@ -19,6 +19,13 @@ import pe.civika.shared.domain.ErrorCivika
 /** URL del proyecto y clave pública `anon`. La `service_role` jamás llega a un cliente. */
 data class SupabaseConfig(val url: String, val anonKey: String)
 
+/**
+ * Destino del enlace de «confirma tu correo». Es una página del panel que solo dice que ya puede entrar en la app.
+ * Debe estar en las *Redirect URLs* de Supabase Auth; si no, Supabase usa el *Site URL* (la raíz del panel), que
+ * también la reconoce. Ver docs/despliegue.md.
+ */
+const val URL_CORREO_CONFIRMADO = "https://civika-panel.vercel.app/confirmado"
+
 internal val JsonSupabase = Json {
     ignoreUnknownKeys = true // una columna nueva en una RPC no rompe un APK ya instalado
     explicitNulls = false

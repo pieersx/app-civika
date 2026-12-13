@@ -99,6 +99,14 @@ Convertir un archivo a base64 para un secreto de GitHub:
   panel; en *Redirect URLs*, la de producción y el patrón de vistas previas de Vercel
   (`https://*-<tu-equipo>.vercel.app/**`, aquí `*-pieersxs-projects`). **No** se añade `localhost`: para desarrollar se
   usa Supabase local.
+- [ ] **Auth → URL Configuration → Redirect URLs (paso manual del tech lead):** comprobar que está
+  `https://civika-panel.vercel.app/confirmado` (o `https://civika-panel.vercel.app/**`, que ya la cubre según
+  `config.toml`; añádela a mano si en el panel de Supabase no aparece). Es el destino que pide la app al registrarse
+  (`URL_CORREO_CONFIRMADO` en `shared/`): la página «Correo confirmado» del panel, que no abre sesión. Si falta,
+  Supabase vuelve al *Site URL* (la raíz del panel): con el enlace válido (`type=signup`) el panel igual muestra
+  esa página, pero con uno caducado Supabase no dice el tipo y el panel solo puede mostrar un «Enlace no válido»
+  genérico. La ruta no da 404 al abrirse directo: `webPanel/vercel.json` reescribe
+  todo a `index.html`.
 - [x] **Auth → Providers → Email:** confirmación de correo activada (`enable_confirmations = true` en
   `[remotes.produccion.auth.email]`).
 - [ ] **Auth → Attack Protection:** captcha (Turnstile o hCaptcha) en el registro. Ojo: al activarlo, la app y el

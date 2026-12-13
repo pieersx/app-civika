@@ -4,10 +4,14 @@ import { Aviso, Boton, BotonIcono, Campo } from '../componentes/ui'
 import { mensajeDeError } from '../lib/errores'
 import { supabase } from '../lib/supabase'
 import { MarcoAcceso } from './MarcoAcceso'
+import { leerRetornoAuth } from './retornoAuth'
 
-/** `true` si la persona llegó con un enlace de recuperación que ya no sirve. */
+/**
+ * `true` si la persona llegó con un enlace de recuperación que ya no sirve: con uno válido habría entrado a
+ * cambiar la contraseña. Los errores del enlace de registro los atiende `CorreoConfirmado`.
+ */
 function enlaceCaducado(): boolean {
-  return window.location.pathname === '/restablecer' || /error_code=otp_expired|error=access_denied/.test(window.location.hash)
+  return leerRetornoAuth(window.location.href)?.tipo === 'recuperacion'
 }
 
 export function InicioSesion() {

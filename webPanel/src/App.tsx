@@ -5,10 +5,12 @@ import { ProveedorAvisos } from './componentes/ProveedorAvisos'
 import { configuracion } from './lib/config'
 import { interpretarError } from './lib/errores'
 import { CambiarContrasena } from './sesion/CambiarContrasena'
+import { CorreoConfirmado, EnlaceCaducado } from './sesion/CorreoConfirmado'
 import { useSesion } from './sesion/contexto'
 import { InicioSesion } from './sesion/InicioSesion'
 import { CargandoSesion, ErrorSesion, FaltaConfigurar, SinAcceso } from './sesion/Pantallas'
 import { ProveedorSesion } from './sesion/ProveedorSesion'
+import type { RetornoAuth } from './sesion/retornoAuth'
 import { AltaMfa, DesafioMfa } from './sesion/SegundoFactor'
 
 const Panel = lazy(() => import('./Panel'))
@@ -51,7 +53,13 @@ function Puerta() {
   }
 }
 
-export function App() {
+/**
+ * `retornoAuth`: enlace de Auth con el que se abrió la página, leído en `main.tsx` antes de crear el cliente.
+ * La confirmación de registro no abre sesión en el panel: no se crea el cliente de Supabase.
+ */
+export function App({ retornoAuth = null }: { retornoAuth?: RetornoAuth }) {
+  if (retornoAuth?.tipo === 'confirmacion') return <CorreoConfirmado caducado={retornoAuth.caducado} />
+  if (retornoAuth?.tipo === 'enlace_caducado') return <EnlaceCaducado />
   if (!configuracion.ok) return <FaltaConfigurar configuracion={configuracion} />
   return (
     <QueryClientProvider client={clienteConsultas}>

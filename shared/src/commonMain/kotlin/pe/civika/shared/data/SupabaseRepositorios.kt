@@ -86,7 +86,7 @@ class SupabaseAuthRepository(
         contrasena: String,
         versionPolitica: String,
     ): ResultadoRegistro = traduciendoErrores {
-        cliente.auth.signUpWith(Email) {
+        cliente.auth.signUpWith(Email, redirectUrl = URL_CORREO_CONFIRMADO) {
             email = correo.trim()
             password = contrasena
             // El trigger `handle_new_user` lee esta metadata: crea la fila de `usuarios` y guarda el consentimiento.
@@ -103,7 +103,7 @@ class SupabaseAuthRepository(
     }
 
     override suspend fun reenviarConfirmacion(correo: String) = traduciendoErrores {
-        cliente.auth.resendEmail(OtpType.Email.SIGNUP, correo.trim())
+        cliente.auth.resendEmail(OtpType.Email.SIGNUP, correo.trim(), redirectUrl = URL_CORREO_CONFIRMADO)
     }
 
     override suspend fun cerrarSesion() {
