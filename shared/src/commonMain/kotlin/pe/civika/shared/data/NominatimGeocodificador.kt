@@ -50,7 +50,7 @@ class NominatimGeocodificador(
     }
 }
 
-/** «Avenida Venezuela, Cercado de Lima» a partir de la respuesta `jsonv2` de Nominatim. `null` si no hay datos. */
+/** «Avenida Venezuela, Cercado de Lima» a partir de la respuesta `jsonv2` de Nominatim. `null` sin calle ni barrio. */
 internal fun direccionDesdeNominatim(json: String): String? {
     val raiz = runCatching { Json.parseToJsonElement(json).jsonObject }.getOrNull() ?: return null
     val direccion = raiz["address"] as? JsonObject
@@ -61,12 +61,10 @@ internal fun direccionDesdeNominatim(json: String): String? {
 
     val via = campo("road", "pedestrian", "footway", "path", "amenity")
     val barrio = campo("neighbourhood", "suburb", "city_district", "town", "city")
-    val partes = listOfNotNull(via, barrio).distinct()
-    if (partes.isNotEmpty()) return partes.joinToString(", ").take(MAX_DIRECCION)
-
-    val nombre = runCatching { raiz["display_name"]?.jsonPrimitive?.contentOrNull }.getOrNull()
-    return nombre?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }?.take(2)?.joinToString(", ")
-        ?.take(MAX_DIRECCION)?.takeIf { it.isNotBlank() }
+    // Solo la ciudad («Lima», típico dentro del campus) no ayuda a encontrar el lugar y taparía la Zona en las listas.
+    val barrioUtil = campo("neighbourhood", "suburb", "city_district", "town")
+    if (via == null && barrioUtil == null) return null
+    return listOfNotNull(via, barrio).distinct().joinToString(", ").take(MAX_DIRECCION)
 }
 
 private const val MAX_DIRECCION = 120

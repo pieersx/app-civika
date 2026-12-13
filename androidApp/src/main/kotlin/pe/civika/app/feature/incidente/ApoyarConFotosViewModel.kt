@@ -2,6 +2,7 @@ package pe.civika.app.feature.incidente
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -9,6 +10,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -17,6 +19,7 @@ import pe.civika.shared.data.AuthRepository
 import pe.civika.shared.data.ColaReportesRepository
 import pe.civika.shared.data.IncidenteRepository
 import pe.civika.shared.domain.ErrorCivika
+import pe.civika.shared.domain.EstadoEnvio
 import pe.civika.shared.domain.Incidente
 import pe.civika.shared.domain.ReportePendiente
 import pe.civika.shared.domain.TipoEnvio
@@ -24,7 +27,6 @@ import pe.civika.shared.domain.Validaciones
 import pe.civika.shared.domain.ZonaPiloto
 import pe.civika.shared.domain.usuario
 import pe.civika.shared.sinFallar
-import java.util.UUID
 
 data class ApoyarConFotosUiState(
     /** El incidente que se apoya; `null` mientras carga (o si no se pudo leer: igual se puede apoyar). */
@@ -148,10 +150,19 @@ class ApoyarConFotosViewModel(
     fun reiniciar() {
         val e = _estado.value
         if (!e.listo) return
-        // Un apoyo con fotos puede seguir en la cola sin señal (el detalle aún no lo muestra): con el mismo id, otro
-        // intento lo reemplaza en vez de sumar un segundo apoyo. Uno sin fotos ya llegó y pudo retirarse: va otro id.
-        if (!e.conFotos) clienteId = nuevoId()
         _estado.value = ApoyarConFotosUiState(incidente = e.incidente)
+        // Uno sin fotos ya llegó y pudo retirarse: va otro id.
+        if (!e.conFotos) {
+            clienteId = nuevoId()
+            return
+        }
+        // Un apoyo con fotos que sigue en la cola sin señal (el detalle aún no lo muestra) se reemplaza con el mismo id
+        // en vez de sumar un segundo apoyo. Si ya se envió, el mismo id chocaría con el servidor: va otro.
+        val anterior = clienteId
+        viewModelScope.launch {
+            val enCola = sinFallar { cola.observarUno(anterior).first() }
+            if ((enCola == null || enCola.estado == EstadoEnvio.ENVIADO) && clienteId == anterior) clienteId = nuevoId()
+        }
     }
 
     /** Al salir sin apoyar se borran las fotos guardadas; mientras se envía, no (la pantalla tampoco deja salir). */

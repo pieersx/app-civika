@@ -111,4 +111,21 @@ class LineaDeTiempoTest {
         assertNull(pasos[1].entidad)
         assertEquals(EstadoPaso.PENDIENTE, pasos[1].estado)
     }
+
+    @Test
+    fun siLaEntidadLoDevuelveARevisionElPasoActualEsEnRevisionDespuesDeLoYaHecho() {
+        val pasos = lineaDeTiempo(
+            detalle(Estado.EN_REVISION, listOf(Estado.DERIVADO to 0, Estado.EN_ATENCION to 1, Estado.EN_REVISION to 2)),
+        )
+
+        assertEquals(
+            listOf(TipoPaso.REPORTADO, TipoPaso.DERIVADO, TipoPaso.EN_ATENCION, TipoPaso.EN_REVISION, TipoPaso.RESUELTO),
+            pasos.map { it.tipo },
+        )
+        assertEquals(
+            listOf(EstadoPaso.CUMPLIDO, EstadoPaso.CUMPLIDO, EstadoPaso.CUMPLIDO, EstadoPaso.ACTUAL, EstadoPaso.PENDIENTE),
+            pasos.map { it.estado },
+        )
+        assertEquals(creado + 2.days, pasos[3].fecha)
+    }
 }

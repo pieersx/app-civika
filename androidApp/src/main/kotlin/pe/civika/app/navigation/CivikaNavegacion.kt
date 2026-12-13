@@ -1,5 +1,9 @@
 package pe.civika.app.navigation
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -43,7 +47,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.dropUnlessResumed
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -51,7 +58,11 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import kotlin.reflect.KClass
+import kotlinx.coroutines.launch
+import org.koin.compose.koinInject
 import pe.civika.app.R
+import pe.civika.app.device.AjustesApp
 import pe.civika.app.feature.auth.BienvenidaScreen
 import pe.civika.app.feature.auth.LoginScreen
 import pe.civika.app.feature.auth.PoliticaScreen
@@ -67,8 +78,6 @@ import pe.civika.app.feature.perfil.PermisosScreen
 import pe.civika.app.feature.reporte.ReporteScreen
 import pe.civika.app.feature.transparencia.TransparenciaScreen
 import pe.civika.shared.domain.EstadoSesion
-import kotlinx.coroutines.launch
-import kotlin.reflect.KClass
 
 private class Pestana(
     val ruta: Any,
@@ -95,6 +104,7 @@ fun CivikaNavegacion(
     onIncidenteAbierto: () -> Unit,
     reportarPendiente: Boolean = false,
     onReportarAbierto: () -> Unit = {},
+    ajustes: AjustesApp = koinInject(),
 ) {
     val nav = rememberNavController()
     val inicial: Any = remember { if (sesion is EstadoSesion.Activa) RutaInicio else RutaBienvenida }
@@ -115,6 +125,25 @@ fun CivikaNavegacion(
         alcance.launch {
             avisos.currentSnackbarData?.dismiss()
             avisos.showSnackbar(texto, withDismissAction = true, duration = SnackbarDuration.Long)
+        }
+    }
+
+    // El permiso de notificaciones tras el primer envío espera a que no haya ningún aviso a la vista, a seguir en el
+    // detalle con sesión y a que la app esté en primer plano: así nunca tapa la confirmación. Se marca como preguntado
+    // recién al pedirlo, y la petición pendiente sobrevive a un giro de pantalla.
+    val pedirNotificaciones = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    var permisoPendiente by rememberSaveable { mutableStateOf(false) }
+    val ciclo = LocalLifecycleOwner.current.lifecycle
+    val avisoVisible = avisos.currentSnackbarData != null
+    val enDetalle = destino?.hasRoute(RutaDetalle::class) == true
+    LaunchedEffect(permisoPendiente, avisoVisible, enDetalle, conSesion) {
+        if (!permisoPendiente || avisoVisible || !enDetalle || !conSesion) return@LaunchedEffect
+        ciclo.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            ajustes.marcarNotificacionesPreguntadas()
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                pedirNotificaciones.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+            permisoPendiente = false
         }
     }
 
@@ -254,8 +283,9 @@ fun CivikaNavegacion(
                     onVueltoAFoto = { reporteAFoto = false },
                     onCerrar = { nav.popBackStack() },
                     // Sin pantalla de confirmación (ADR-26): el detalle del reporte enviado, con el aviso encima.
-                    onEnviado = { id, aviso ->
+                    onEnviado = { id, aviso, pedirPermiso ->
                         nav.navigate(RutaDetalle(id)) { popUpTo<RutaReportar> { inclusive = true } }
+                        if (pedirPermiso) permisoPendiente = true
                         mostrarAviso(aviso)
                     },
                     onGuardado = { aviso ->

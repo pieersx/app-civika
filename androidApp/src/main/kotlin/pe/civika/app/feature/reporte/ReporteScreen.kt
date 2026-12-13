@@ -124,8 +124,12 @@ import kotlin.math.roundToInt
 @Composable
 fun ReporteScreen(
     onCerrar: () -> Unit,
-    /** El incidente creado o apoyado, y el aviso que se muestra al abrir su detalle. */
-    onEnviado: (incidenteId: String, aviso: String) -> Unit,
+    /**
+     * El incidente creado o apoyado y el aviso que se muestra al abrir su detalle. Con [pedirNotificaciones], quien
+     * navega pide el permiso de notificaciones cuando el aviso termina: si el diálogo del sistema se abriera a la vez,
+     * taparía la confirmación del envío.
+     */
+    onEnviado: (incidenteId: String, aviso: String, pedirNotificaciones: Boolean) -> Unit,
     /** Quedó en la cola (sin señal o con error): se abre «Mis reportes» con este aviso. */
     onGuardado: (aviso: String) -> Unit,
     /** El widget pidió reportar con este reporte ya abierto: se vuelve al paso de la foto y se avisa con [onVueltoAFoto]. */
@@ -139,7 +143,6 @@ fun ReporteScreen(
     val recursos = LocalResources.current
     var camara by rememberSaveable { mutableStateOf(false) }
     var confirmarSalida by remember { mutableStateOf(false) }
-    val pedirNotificaciones = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
     val notificacionesPreguntadas by ajustes.notificacionesPreguntadas.collectAsStateWithLifecycle(initialValue = true)
 
     LaunchedEffect(volverAFoto) {
@@ -163,13 +166,10 @@ fun ReporteScreen(
                     else -> recursos.getString(R.string.reporte_aviso_enviado, salida.codigo, nombreCortoDe(salida.entidad, estado.atencion))
                 }
                 // Tras el primer envío que llega se pide el permiso de notificaciones (Android 13+), con el diálogo del
-                // sistema. Se marca antes: al navegar, esta pantalla ya no recibe la respuesta.
-                if (!notificacionesPreguntadas && faltaPermisoDeNotificaciones(contexto)) {
-                    ajustes.marcarNotificacionesPreguntadas()
-                    pedirNotificaciones.launch(Manifest.permission.POST_NOTIFICATIONS)
-                }
+                // sistema. Lo pide la navegación cuando termina el aviso, y lo marca como preguntado al pedirlo.
+                val pedir = !notificacionesPreguntadas && faltaPermisoDeNotificaciones(contexto)
                 viewModel.salidaAtendida()
-                onEnviado(salida.incidenteId, aviso)
+                onEnviado(salida.incidenteId, aviso, pedir)
             }
             is SalidaReporte.MisReportes -> {
                 viewModel.salidaAtendida()

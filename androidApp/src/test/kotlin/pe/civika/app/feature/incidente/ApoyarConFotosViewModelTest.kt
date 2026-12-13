@@ -1,5 +1,6 @@
 package pe.civika.app.feature.incidente
 
+import pe.civika.shared.domain.EstadoEnvio
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -73,6 +74,22 @@ class ApoyarConFotosViewModelTest : PruebaViewModel() {
         vm.agregarFoto("content://galeria/2")
         vm.apoyar()
         assertEquals(listOf("apoyo-1"), mundo.cola.todos().map { it.clienteId })
+    }
+
+    @Test
+    fun siElApoyoConFotosYaSeEnvioAlReiniciarVaOtroIdParaNoChocarConElServidor() = runTest {
+        val mundo = Mundo()
+        val vm = crearVm(mundo)
+        vm.agregarFoto("content://galeria/1")
+        vm.apoyar()
+        // La cola ya lo mandó: reutilizar «apoyo-1» chocaría con el `unique (usuario_id, cliente_id)` del servidor.
+        mundo.cola.actualizar("apoyo-1") { it.copy(estado = EstadoEnvio.ENVIADO) }
+
+        vm.reiniciar()
+        vm.agregarFoto("content://galeria/2")
+        vm.apoyar()
+
+        assertEquals(listOf("apoyo-1", "apoyo-2"), mundo.cola.todos().map { it.clienteId }.sorted())
     }
 
     @Test

@@ -356,7 +356,13 @@ class MapeoTest {
             "address":{"house_number":"123","road":"Avenida Venezuela","suburb":"Cercado de Lima","city":"Lima"}}"""
 
         assertEquals("Avenida Venezuela, Cercado de Lima", direccionDesdeNominatim(respuesta))
-        assertEquals("Lima, Perú", direccionDesdeNominatim("""{"display_name":"Lima, Perú, América"}"""))
+        // Sin calle ni barrio (dentro del campus), «Lima» no ayuda a encontrar el lugar y taparía la Zona: sin dirección.
+        assertNull(direccionDesdeNominatim("""{"display_name":"Lima, Perú, América"}"""))
+        assertNull(direccionDesdeNominatim("""{"display_name":"Lima, Perú","address":{"city":"Lima","country":"Perú"}}"""))
+        assertEquals("Cercado de Lima", direccionDesdeNominatim("""{"address":{"suburb":"Cercado de Lima","city":"Lima"}}"""))
+        // Un distrito o un pueblo sí ayudan a ubicarlo; solo la ciudad no.
+        assertEquals("Lince", direccionDesdeNominatim("""{"address":{"city_district":"Lince","city":"Lima"}}"""))
+        assertEquals("Chancay", direccionDesdeNominatim("""{"address":{"town":"Chancay","city":"Huaral"}}"""))
         assertNull(direccionDesdeNominatim("""{"error":"Unable to geocode"}"""))
         assertNull(direccionDesdeNominatim("<html>"))
     }

@@ -43,10 +43,17 @@ fun lineaDeTiempo(detalle: DetalleIncidente): List<PasoLinea> {
     val enRevision = !derivado && Estado.EN_REVISION in vistos
     val segundo = if (enRevision) TipoPaso.EN_REVISION else TipoPaso.DERIVADO
     val rechazado = actual == Estado.RECHAZADO
+    // La entidad lo devolvió a moderación: lo ya hecho queda cumplido y «En revisión» es el paso actual.
+    val devuelto = derivado && actual == Estado.EN_REVISION
     val tipos = buildList {
         add(TipoPaso.REPORTADO)
         if (!rechazado || derivado || enRevision) add(segundo)
-        if (!rechazado || Estado.EN_ATENCION in vistos) add(TipoPaso.EN_ATENCION)
+        if (devuelto) {
+            if (Estado.EN_ATENCION in vistos) add(TipoPaso.EN_ATENCION)
+            add(TipoPaso.EN_REVISION)
+        } else if (!rechazado || Estado.EN_ATENCION in vistos) {
+            add(TipoPaso.EN_ATENCION)
+        }
         add(if (rechazado) TipoPaso.RECHAZADO else TipoPaso.RESUELTO)
     }
     val indiceActual = tipos.indexOf(actual.comoPaso()).takeIf { it >= 0 } ?: tipos.indexOf(segundo)
