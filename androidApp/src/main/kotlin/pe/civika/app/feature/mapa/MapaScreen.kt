@@ -53,6 +53,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
@@ -95,6 +97,9 @@ fun MapaScreen(
     ubicacion: UbicacionProvider = koinInject(),
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
+    // La pestaña conserva su estado al cambiar de pestaña (la navegación lo guarda): al volver a verse, la lista se
+    // pide de nuevo para que aparezca lo reportado mientras tanto. El mapa, su cámara y los filtros no se tocan.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.alVolverALaPantalla() }
     val contexto = LocalContext.current
     val alcance = rememberCoroutineScope()
     val avisos = remember { SnackbarHostState() }

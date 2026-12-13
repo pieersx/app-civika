@@ -17,13 +17,16 @@ import pe.civika.app.device.UbicacionObtenida
 import pe.civika.app.device.UbicacionProvider
 import pe.civika.app.ui.theme.ModoTema
 import pe.civika.app.widget.ActualizadorWidget
+import pe.civika.shared.data.CambiosIncidentesEnMemoria
 import pe.civika.shared.data.DatosDemo
 import pe.civika.shared.data.FakeAuthRepository
 import pe.civika.shared.data.FakeColaReportesRepository
 import pe.civika.shared.data.FakeIncidenteRepository
 import pe.civika.shared.data.FakeNotificacionRepository
 import pe.civika.shared.data.IncidenteRepository
+import pe.civika.shared.domain.CategoriasPiloto
 import pe.civika.shared.domain.Incidente
+import pe.civika.shared.domain.ReporteNuevo
 import pe.civika.shared.domain.ListaPublica
 import pe.civika.shared.domain.MiIncidente
 import pe.civika.shared.domain.EtiquetaImagen
@@ -57,10 +60,21 @@ class Mundo(sesion: Boolean = true) {
     val fotos = FakeAlmacenFotos()
     val clasificador = FakeClasificadorImagen()
     val conectividad = FakeConectividad()
+    val cambios = CambiosIncidentesEnMemoria()
 
     /** El GPS responde con el centro de la zona piloto, como en los E2E. */
     val ubicacion = FakeUbicacion(UbicacionObtenida(ZonaPiloto.centro.latitud, ZonaPiloto.centro.longitud, simulada = false))
 }
+
+/** Un reporte nuevo en el centro de la zona piloto, para crearlo con `FakeReporteRepository` (exige sesión). */
+fun reporteDeResiduos(clienteId: String = "nuevo-1") = ReporteNuevo(
+    clienteId = clienteId,
+    latitud = ZonaPiloto.centro.latitud,
+    longitud = ZonaPiloto.centro.longitud,
+    categoriaId = CategoriasPiloto.RESIDUOS.id,
+    descripcion = "Bolsas de basura rotas junto a la puerta 3",
+    fotos = listOf("usuario-demo/$clienteId-0.jpg"),
+)
 
 suspend fun <T> Flow<T>.primeroQue(condicion: (T) -> Boolean): T = first(condicion)
 

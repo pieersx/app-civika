@@ -1,6 +1,10 @@
 package pe.civika.app.feature.mapa
 
+import android.content.Context
+import android.view.MotionEvent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -11,15 +15,20 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.google.android.gms.maps.GoogleMapOptions
+import com.google.android.gms.maps.MapView
 import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
 import com.google.android.gms.maps.model.MapStyleOptions
@@ -93,8 +102,50 @@ fun MapaBase(
         uiSettings = ajustes,
         // El tema oscuro va por el JSON de estilo; el esquema de color de Google solo aplica a mapas con Map ID.
         mapColorScheme = null,
+        // Con gestos, el mapa se queda con el arrastre y el pellizco aunque esté dentro de algo desplazable (el paso 2
+        // del reporte). Sin gestos (el mapa fijo del detalle), el toque sigue desplazando la pantalla.
+        mapViewFactory = { contexto, opciones ->
+            if (gestos) MapViewQueRetieneGestos(contexto, opciones) else MapView(contexto, opciones)
+        },
         content = contenido,
     )
+}
+
+/**
+ * Un `MapView` que, al empezar a tocarse, pide a sus contenedores que no le quiten el gesto
+ * (`requestDisallowInterceptTouchEvent`), como se hace con un mapa dentro de un `ScrollView`. Compose lo respeta en la
+ * interoperabilidad: el `AndroidView` del mapa recibe los toques antes que el `verticalScroll` que lo contiene, así que
+ * ese desplazamiento no arranca ni con un gesto rápido. Al levantar el dedo, el pedido se olvida solo.
+ */
+internal class MapViewQueRetieneGestos(contexto: Context, opciones: GoogleMapOptions) : MapView(contexto, opciones) {
+    override fun dispatchTouchEvent(evento: MotionEvent): Boolean {
+        if (evento.actionMasked == MotionEvent.ACTION_DOWN) parent?.requestDisallowInterceptTouchEvent(true)
+        return super.dispatchTouchEvent(evento)
+    }
+}
+
+/**
+ * Para un mapa dentro de contenido desplazable: pone [tocando] en `true` mientras haya algún dedo sobre el mapa, para
+ * que el contenedor apague su desplazamiento (`verticalScroll(…, enabled = !tocando)`) y no le robe el arrastre con un
+ * dedo ni el pellizco con dos. Mira los toques en el pase inicial, de padre a hijo, sin consumirlos: el mapa los recibe
+ * igual. El resto del contenido, fuera del mapa, se sigue desplazando.
+ *
+ * El apagado llega en el cuadro siguiente al toque; lo inmediato lo pone [MapViewQueRetieneGestos]. Esto cubre además
+ * toda la caja del mapa (también el aviso que lo reemplaza si la app se compiló sin clave).
+ */
+fun Modifier.avisarMientrasSeToca(tocando: MutableState<Boolean>): Modifier = pointerInput(tocando) {
+    awaitEachGesture {
+        awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        tocando.value = true
+        try {
+            do {
+                val evento = awaitPointerEvent(PointerEventPass.Initial)
+            } while (evento.changes.any { it.pressed })
+        } finally {
+            // También si el gesto se cancela (la pantalla se va): el contenedor no puede quedar sin desplazarse.
+            tocando.value = false
+        }
+    }
 }
 
 /** Aviso que reemplaza al mapa cuando la app se compiló sin clave de Google Maps. */

@@ -18,6 +18,7 @@ import pe.civika.app.device.Conectividad
 import pe.civika.app.device.UbicacionProvider
 import pe.civika.app.device.alVolverLaRed
 import pe.civika.shared.data.AuthRepository
+import pe.civika.shared.data.CambiosIncidentes
 import pe.civika.shared.data.IncidenteRepository
 import pe.civika.shared.data.NotificacionRepository
 import pe.civika.shared.data.urlsDePortadasDe
@@ -76,6 +77,7 @@ class HomeViewModel(
     private val auth: AuthRepository,
     private val conectividad: Conectividad,
     private val ubicacion: UbicacionProvider,
+    private val cambios: CambiosIncidentes,
 ) : ViewModel() {
 
     private val _estado = MutableStateFlow<HomeUiState>(HomeUiState.Cargando)
@@ -110,6 +112,8 @@ class HomeViewModel(
                 if (e !is HomeUiState.Listo || e.guardadaEn != null || e.refrescando) refrescar()
             }
         }
+        // Un reporte o un apoyo de este celular llegó al servidor: «Cerca de ti» y «Tu reporte en curso» se actualizan.
+        viewModelScope.launch { cambios.cambios.collect { recargar() } }
         // El GPS puede tardar: la lista no lo espera, se reordena cuando llega.
         viewModelScope.launch {
             sinFallar { ubicacion.ubicacionActual() }?.let { obtenida ->
@@ -129,9 +133,28 @@ class HomeViewModel(
         lanzarCarga(mostrarEsqueleto = _estado.value !is HomeUiState.Listo)
     }
 
-    private fun lanzarCarga(mostrarEsqueleto: Boolean) {
+    /**
+     * Inicio vuelve a verse (desde otra pestaña, el detalle o con la app en segundo plano): se pide de nuevo, salvo
+     * que ya haya una carga en curso (la del arranque, por ejemplo).
+     */
+    fun alVolverALaPantalla() {
+        if (carga?.isActive != true) recargar()
+    }
+
+    /**
+     * Pide todo otra vez sin esqueleto ni indicador: lo que se ve se queda hasta que llega lo nuevo y, si falla, se
+     * queda lo que se veía. Si aún no había nada (un error), se muestra el esqueleto como al reintentar.
+     */
+    fun recargar() {
+        val actual = _estado.value
+        // Si reemplaza a un refresco que pidió el ciudadano, su falla se muestra como la del refresco.
+        val refrescoEnCurso = actual is HomeUiState.Listo && actual.refrescando
+        lanzarCarga(mostrarEsqueleto = actual !is HomeUiState.Listo, conservarSiFalla = !refrescoEnCurso)
+    }
+
+    private fun lanzarCarga(mostrarEsqueleto: Boolean, conservarSiFalla: Boolean = false) {
         carga?.cancel()
-        carga = viewModelScope.launch { cargar(mostrarEsqueleto) }
+        carga = viewModelScope.launch { cargar(mostrarEsqueleto, conservarSiFalla) }
     }
 
     /** Aparte de la carga: un refresco no la deja a medias ni la carga espera a la red de Storage. */
@@ -143,7 +166,7 @@ class HomeViewModel(
         }
     }
 
-    private suspend fun cargar(mostrarEsqueleto: Boolean) {
+    private suspend fun cargar(mostrarEsqueleto: Boolean, conservarSiFalla: Boolean) {
         if (mostrarEsqueleto) _estado.value = HomeUiState.Cargando
         val usuario = auth.sesion.value.usuario
         try {
@@ -176,9 +199,15 @@ class HomeViewModel(
         } catch (e: CancellationException) {
             throw e
         } catch (e: ErrorCivika) {
-            _estado.value = HomeUiState.Error(e)
+            fallo(e, conservarSiFalla)
         } catch (e: Exception) {
-            _estado.value = HomeUiState.Error(ErrorCivika.Desconocido(e))
+            fallo(ErrorCivika.Desconocido(e), conservarSiFalla)
+        }
+    }
+
+    private fun fallo(error: ErrorCivika, conservarSiFalla: Boolean) {
+        _estado.update {
+            if (conservarSiFalla && it is HomeUiState.Listo) it.copy(refrescando = false) else HomeUiState.Error(error)
         }
     }
 }

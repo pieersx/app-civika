@@ -74,8 +74,9 @@ fun HomeScreen(
     viewModel: HomeViewModel = koinViewModel(),
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
-    // Al volver de Notificaciones el contador de no leídas se actualiza.
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { if (viewModel.estado.value is HomeUiState.Listo) viewModel.refrescar() }
+    // Al volver a verse (otra pestaña, el detalle, Notificaciones) se actualizan la lista, «Tu reporte en curso» y el
+    // contador, sin indicador ni esqueleto: lo que se ve se queda hasta que llega lo nuevo.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.alVolverALaPantalla() }
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         when (val e = estado) {

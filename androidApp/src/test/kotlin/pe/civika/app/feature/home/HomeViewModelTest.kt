@@ -7,6 +7,8 @@ import pe.civika.app.PruebaViewModel
 import pe.civika.app.RepoConPortadas
 import pe.civika.app.ui.components.urlDe
 import pe.civika.app.device.UbicacionObtenida
+import pe.civika.app.reporteDeResiduos
+import pe.civika.shared.data.FakeReporteRepository
 import pe.civika.shared.data.IncidenteRepository
 import pe.civika.shared.domain.CategoriasPiloto
 import pe.civika.shared.domain.Coordenada
@@ -291,8 +293,44 @@ class HomeViewModelTest : PruebaViewModel() {
         assertEquals(1, repo.lotes.size)
     }
 
+    // ------------------------------------------------------------------ La lista se mantiene al día
+
+    @Test
+    fun cuandoUnReporteLlegaAlServidorInicioSeActualizaSinPerderElFiltro() = runTest {
+        val mundo = Mundo()
+        val vm = crear(mundo)
+        vm.elegirCategoria(CategoriasPiloto.RESIDUOS.id)
+        val creado = FakeReporteRepository(mundo.demo).crear(reporteDeResiduos())
+
+        mundo.cambios.avisar()
+
+        val listo = assertIs<HomeUiState.Listo>(vm.estado.value)
+        assertTrue(listo.incidentes.any { it.id == creado.incidenteId })
+        assertEquals(CategoriasPiloto.RESIDUOS.id, listo.filtro)
+        // Es el reporte propio más reciente y sigue abierto.
+        assertEquals(creado.incidenteId, listo.enCurso?.id)
+        assertEquals(false, listo.refrescando)
+    }
+
+    @Test
+    fun alVolverAInicioSeRecargaSinIndicadorYSiFallaSeQuedaLoQueSeVeia() = runTest {
+        val mundo = Mundo()
+        var falla = false
+        val repo = object : IncidenteRepository by mundo.incidentes {
+            override suspend fun listarConOrigen(): ListaPublica =
+                if (falla) throw ErrorCivika.SinConexion() else mundo.incidentes.listarConOrigen()
+        }
+        val vm = crear(mundo, repo)
+        val antes = assertIs<HomeUiState.Listo>(vm.estado.value)
+
+        falla = true
+        vm.alVolverALaPantalla()
+
+        assertEquals(antes, vm.estado.value)
+    }
+
     private fun crear(mundo: Mundo, incidentes: IncidenteRepository = mundo.incidentes) =
-        HomeViewModel(incidentes, mundo.notificaciones, mundo.auth, mundo.conectividad, mundo.ubicacion)
+        HomeViewModel(incidentes, mundo.notificaciones, mundo.auth, mundo.conectividad, mundo.ubicacion, mundo.cambios)
 
     private companion object {
         val GUARDADA_EN = Instant.parse("2026-12-01T15:00:00Z")

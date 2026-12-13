@@ -95,6 +95,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import pe.civika.app.R
 import pe.civika.app.device.AjustesApp
 import pe.civika.app.feature.mapa.MapaBase
+import pe.civika.app.feature.mapa.avisarMientrasSeToca
 import pe.civika.app.feature.mapa.aLatLng
 import pe.civika.app.ui.components.BarraSuperior
 import pe.civika.app.ui.components.BotonAvisoPiloto
@@ -268,12 +269,15 @@ private fun Progreso(estado: ReporteUiState) {
     }
 }
 
-/** Cuerpo desplazable con el botón de acción fijo abajo. */
+/**
+ * Cuerpo desplazable con el botón de acción fijo abajo. Con [desplazable] en `false` (mientras se arrastra un mapa del
+ * contenido) el cuerpo deja de desplazarse sin perder dónde estaba.
+ */
 @Composable
-private fun PasoMarco(accion: @Composable () -> Unit, contenido: @Composable () -> Unit) {
+private fun PasoMarco(accion: @Composable () -> Unit, desplazable: Boolean = true, contenido: @Composable () -> Unit) {
     Column(Modifier.fillMaxSize().imePadding()) {
         Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp),
+            Modifier.weight(1f).verticalScroll(rememberScrollState(), enabled = desplazable).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) { contenido() }
         Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -498,6 +502,9 @@ private fun PasoLugar(estado: ReporteUiState, viewModel: ReporteViewModel) {
     val camara = rememberCameraPositionState {
         position = CameraPosition.fromLatLngZoom(centro.aLatLng(), 17f)
     }
+    // Mientras un dedo está sobre el mapa, el paso no se desplaza: si no, el desplazamiento del paso se quedaba con el
+    // arrastre y el pellizco, y el mapa apenas se movía.
+    val tocandoMapa = remember { mutableStateOf(false) }
 
     val pedirPermiso = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { resultado ->
         if (resultado.values.any { it }) {
@@ -542,6 +549,7 @@ private fun PasoLugar(estado: ReporteUiState, viewModel: ReporteViewModel) {
 
     PasoMarco(
         accion = { BotonPrincipal(stringResource(R.string.continuar), viewModel::siguiente, habilitado = estado.puedeContinuar) },
+        desplazable = !tocandoMapa.value,
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(stringResource(R.string.ubicacion_titulo), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.encabezado())
@@ -551,7 +559,8 @@ private fun PasoLugar(estado: ReporteUiState, viewModel: ReporteViewModel) {
             Modifier
                 .fillMaxWidth()
                 .height(240.dp)
-                .clip(MaterialTheme.shapes.medium),
+                .clip(MaterialTheme.shapes.medium)
+                .avisarMientrasSeToca(tocandoMapa),
         ) {
             MapaBase(
                 centro = centro,

@@ -37,6 +37,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.compose.viewmodel.koinViewModel
 import pe.civika.app.R
@@ -74,6 +76,8 @@ fun MisReportesScreen(
     viewModel: MisReportesViewModel = koinViewModel(),
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
+    // Al volver a verse, la lista del servidor se pide de nuevo sin indicador: lo que se ve se queda mientras tanto.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.alVolverALaPantalla() }
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Text(

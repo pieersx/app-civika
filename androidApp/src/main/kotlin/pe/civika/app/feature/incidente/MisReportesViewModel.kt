@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import pe.civika.app.device.AlmacenFotos
 import pe.civika.shared.data.AuthRepository
+import pe.civika.shared.data.CambiosIncidentes
 import pe.civika.shared.data.ColaReportesRepository
 import pe.civika.shared.data.IncidenteRepository
 import pe.civika.shared.data.urlsDePortadasDe
@@ -73,6 +74,7 @@ class MisReportesViewModel(
     private val cola: ColaReportesRepository,
     private val auth: AuthRepository,
     private val fotos: AlmacenFotos,
+    private val cambios: CambiosIncidentes,
 ) : ViewModel() {
 
     private val remotos = MutableStateFlow<Remotos>(Remotos.Cargando)
@@ -82,6 +84,12 @@ class MisReportesViewModel(
 
     /** La firma de miniaturas en curso: va aparte para que «refrescando» no la espere. */
     private var firma: Job? = null
+
+    /**
+     * La carga de la lista del servidor en curso. Una nueva (refrescar, un aviso de cambios, un envío entregado) o un
+     * cambio de cuenta la cancela: una respuesta vieja, o de otra cuenta, no pisa a la nueva.
+     */
+    private var carga: Job? = null
 
     val estado: StateFlow<MisReportesUiState> = auth.sesion
         .flatMapLatest { sesion ->
@@ -103,23 +111,46 @@ class MisReportesViewModel(
                 .map { it.usuario?.id }
                 .distinctUntilChanged()
                 .collectLatest { id ->
-                    if (id == null) return@collectLatest
+                    carga?.cancel()
+                    if (id == null) {
+                        refrescando.value = false
+                        return@collectLatest
+                    }
                     remotos.value = Remotos.Cargando
-                    cargar()
+                    lanzarCarga()
                     // Cuando un envío de la cola llega al servidor, la lista del servidor se actualiza sola.
                     cola.observar(id)
                         .map { lista -> lista.filter { it.estado == EstadoEnvio.ENVIADO }.map { it.clienteId }.toSet() }
                         .distinctUntilChanged()
                         .drop(1)
-                        .collect { cargar() }
+                        .collect { lanzarCarga() }
                 }
         }
+        // Un apoyo o un reporte de este celular llegó al servidor: la lista del servidor se actualiza.
+        viewModelScope.launch { cambios.cambios.collect { recargar() } }
+    }
+
+    /** «Mis reportes» vuelve a verse: se pide de nuevo la lista del servidor, salvo que ya se esté pidiendo. */
+    fun alVolverALaPantalla() {
+        if (carga?.isActive != true) recargar()
+    }
+
+    /** Pide la lista del servidor sin indicador; lo que se ve se queda hasta que llega la nueva (o si falla). */
+    fun recargar() {
+        // Sin sesión no hay lista propia que pedir; al iniciar sesión se carga sola.
+        if (auth.sesion.value is EstadoSesion.Activa) lanzarCarga()
     }
 
     fun refrescar() {
         refrescando.value = true
-        viewModelScope.launch {
+        lanzarCarga()
+    }
+
+    private fun lanzarCarga() {
+        carga?.cancel()
+        carga = viewModelScope.launch {
             cargar()
+            // Si otra carga la reemplazó, el indicador lo apaga esa.
             refrescando.value = false
         }
     }

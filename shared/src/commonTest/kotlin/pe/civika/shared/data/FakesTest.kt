@@ -292,7 +292,9 @@ class SharedModuleTest {
 
         // Solo se comprueba el tipo: no se hace ninguna llamada de red.
         assertIs<SupabaseIncidenteRepository>(koin.get<Repositorios>().incidentes)
-        assertIs<SupabaseReporteRepository>(koin.get<ReporteRepository>())
+        assertIs<SupabaseReporteRepository>(koin.get<Repositorios>().reportes)
+        // Las pantallas reciben el real envuelto: un reporte creado avisa a Inicio, Mapa y Mis reportes.
+        assertIs<ReportesQueAvisan>(koin.get<ReporteRepository>())
         assertIs<NominatimGeocodificador>(koin.get<Geocodificador>())
         assertEquals(ModoApp.REAL, koin.get<ModoApp>())
     }

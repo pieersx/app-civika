@@ -1,5 +1,6 @@
 package pe.civika.app.feature.incidente
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -23,7 +24,7 @@ import kotlin.test.assertTrue
 
 class MisReportesViewModelTest : PruebaViewModel() {
 
-    private fun vm(mundo: Mundo) = MisReportesViewModel(mundo.incidentes, mundo.cola, mundo.auth, mundo.fotos)
+    private fun vm(mundo: Mundo) = MisReportesViewModel(mundo.incidentes, mundo.cola, mundo.auth, mundo.fotos, mundo.cambios)
 
     private suspend fun MisReportesViewModel.listo(): MisReportesUiState.Listo =
         assertIs<MisReportesUiState.Listo>(estado.first { it is MisReportesUiState.Listo })
@@ -107,7 +108,7 @@ class MisReportesViewModelTest : PruebaViewModel() {
             override suspend fun misIncidentes(): List<MiIncidente> = throw ErrorCivika.SinConexion()
         }
 
-        val listo = MisReportesViewModel(sinRed, mundo.cola, mundo.auth, mundo.fotos).listo()
+        val listo = MisReportesViewModel(sinRed, mundo.cola, mundo.auth, mundo.fotos, mundo.cambios).listo()
 
         assertEquals(1, listo.items.size)
         assertIs<ItemMiReporte.Local>(listo.items.single())
@@ -127,7 +128,7 @@ class MisReportesViewModelTest : PruebaViewModel() {
             override suspend fun misIncidentes(): List<MiIncidente> =
                 if (conRed) mundo.incidentes.misIncidentes() else throw ErrorCivika.SinConexion()
         }
-        val modelo = MisReportesViewModel(red, mundo.cola, mundo.auth, mundo.fotos)
+        val modelo = MisReportesViewModel(red, mundo.cola, mundo.auth, mundo.fotos, mundo.cambios)
         modelo.listo()
 
         conRed = false
@@ -149,7 +150,7 @@ class MisReportesViewModelTest : PruebaViewModel() {
             override suspend fun misIncidentes(): List<MiIncidente> = throw ErrorCivika.SinConexion()
         }
 
-        val estado = MisReportesViewModel(sinRed, mundo.cola, mundo.auth, mundo.fotos).estado.primeroEstado()
+        val estado = MisReportesViewModel(sinRed, mundo.cola, mundo.auth, mundo.fotos, mundo.cambios).estado.primeroEstado()
 
         assertIs<MisReportesUiState.Error>(estado)
     }
@@ -158,7 +159,7 @@ class MisReportesViewModelTest : PruebaViewModel() {
     fun lasMiniaturasDeMisReportesSeFirmanEnUnSoloLote() = runTest {
         val mundo = Mundo()
         val repo = RepoConPortadas(mundo.demo, sinFoto = setOf("demo-109"))
-        val modelo = MisReportesViewModel(repo, mundo.cola, mundo.auth, mundo.fotos)
+        val modelo = MisReportesViewModel(repo, mundo.cola, mundo.auth, mundo.fotos, mundo.cambios)
 
         val listo = modelo.estado.first { it is MisReportesUiState.Listo && it.portadas.isNotEmpty() } as MisReportesUiState.Listo
 
@@ -170,4 +171,54 @@ class MisReportesViewModelTest : PruebaViewModel() {
 
     private suspend fun StateFlow<MisReportesUiState>.primeroEstado(): MisReportesUiState =
         first { it !is MisReportesUiState.Cargando }
+
+    @Test
+    fun cuandoUnApoyoLlegaAlServidorLaListaSeActualiza() = runTest {
+        val mundo = Mundo()
+        val modelo = vm(mundo)
+        modelo.listo()
+        mundo.incidentes.apoyar("apoyo-1", "demo-124")
+
+        mundo.cambios.avisar()
+
+        val listo = modelo.estado.first { e -> e is MisReportesUiState.Listo && e.total == 3 }
+        assertTrue(assertIs<MisReportesUiState.Listo>(listo).items.any { (it as? ItemMiReporte.Remoto)?.mi?.incidente?.id == "demo-124" })
+    }
+
+    @Test
+    fun alVolverALaPantallaPideLaListaOtraVez() = runTest {
+        val mundo = Mundo()
+        val modelo = vm(mundo)
+        modelo.listo()
+        mundo.incidentes.apoyar("apoyo-1", "demo-124")
+
+        modelo.alVolverALaPantalla()
+
+        val listo = modelo.estado.first { e -> e is MisReportesUiState.Listo && e.total == 3 }
+        assertTrue(assertIs<MisReportesUiState.Listo>(listo).items.any { (it as? ItemMiReporte.Remoto)?.mi?.incidente?.id == "demo-124" })
+    }
+
+    @Test
+    fun unaRespuestaViejaNoPisaALaNueva() = runTest {
+        val mundo = Mundo()
+        val respuestas = ArrayDeque<CompletableDeferred<List<MiIncidente>>>()
+        val repo = object : IncidenteRepository by mundo.incidentes {
+            override suspend fun misIncidentes(): List<MiIncidente> =
+                respuestas.removeFirstOrNull()?.await() ?: mundo.incidentes.misIncidentes()
+        }
+        val modelo = MisReportesViewModel(repo, mundo.cola, mundo.auth, mundo.fotos, mundo.cambios)
+        val completa = modelo.listo().items
+        val vieja = CompletableDeferred<List<MiIncidente>>()
+        val nueva = CompletableDeferred<List<MiIncidente>>()
+        respuestas += vieja
+        respuestas += nueva
+
+        modelo.recargar()
+        modelo.refrescar()
+        nueva.complete(mundo.incidentes.misIncidentes())
+        vieja.complete(emptyList())
+
+        val listo = modelo.estado.first { it is MisReportesUiState.Listo && !it.refrescando } as MisReportesUiState.Listo
+        assertEquals(completa, listo.items)
+    }
 }

@@ -6,7 +6,9 @@ import pe.civika.app.Mundo
 import pe.civika.app.PruebaViewModel
 import pe.civika.app.RepoConPortadas
 import pe.civika.app.ui.components.urlDe
+import pe.civika.shared.data.FakeReporteRepository
 import pe.civika.shared.data.IncidenteRepository
+import pe.civika.app.reporteDeResiduos
 import pe.civika.shared.domain.CategoriasPiloto
 import pe.civika.shared.domain.ErrorCivika
 import pe.civika.shared.domain.Familia
@@ -21,7 +23,7 @@ import kotlin.time.Instant
 class MapaViewModelTest : PruebaViewModel() {
 
     private val mundo = Mundo(sesion = false)
-    private val vm = MapaViewModel(mundo.incidentes, mundo.conectividad)
+    private val vm = MapaViewModel(mundo.incidentes, mundo.conectividad, mundo.cambios)
 
     @Test
     fun cargaLosIncidentesPublicosYLasCategorias() = runTest {
@@ -71,7 +73,7 @@ class MapaViewModelTest : PruebaViewModel() {
             override suspend fun listarConOrigen(): ListaPublica =
                 if (falla) throw ErrorCivika.SinConexion() else mundo.incidentes.listarConOrigen()
         }
-        val vmConFallo = MapaViewModel(repo, mundo.conectividad)
+        val vmConFallo = MapaViewModel(repo, mundo.conectividad, mundo.cambios)
         assertIs<ErrorCivika.SinConexion>(vmConFallo.estado.value.error)
 
         falla = false
@@ -89,7 +91,7 @@ class MapaViewModelTest : PruebaViewModel() {
             override suspend fun listarConOrigen() = ListaPublica(mundo.incidentes.listar(), categorias = categorias())
         }
 
-        val estado = MapaViewModel(repo, mundo.conectividad).estado.value
+        val estado = MapaViewModel(repo, mundo.conectividad, mundo.cambios).estado.value
 
         assertEquals(CategoriasPiloto.todas.size, estado.categorias.size)
         assertEquals(1, pedidas)
@@ -99,7 +101,7 @@ class MapaViewModelTest : PruebaViewModel() {
     fun lasMiniaturasDeLaListaSeFirmanEnUnSoloLote() = runTest {
         val repo = RepoConPortadas(mundo.demo)
 
-        val estado = MapaViewModel(repo, mundo.conectividad).estado.value
+        val estado = MapaViewModel(repo, mundo.conectividad, mundo.cambios).estado.value
 
         assertEquals(1, repo.lotes.size)
         assertEquals(estado.todos.mapNotNull { it.fotoPortada }.toSet(), repo.lotes.single().toSet())
@@ -119,7 +121,7 @@ class MapaViewModelTest : PruebaViewModel() {
             override suspend fun categorias() = throw ErrorCivika.SinConexion()
         }
 
-        val estado = MapaViewModel(sinRed, mundo.conectividad).estado.value
+        val estado = MapaViewModel(sinRed, mundo.conectividad, mundo.cambios).estado.value
 
         assertNull(estado.error)
         assertEquals(GUARDADA_EN, estado.guardadaEn)
@@ -134,7 +136,7 @@ class MapaViewModelTest : PruebaViewModel() {
             override suspend fun listarConOrigen() =
                 if (conRed) mundo.incidentes.listarConOrigen() else ListaPublica(emptyList(), GUARDADA_EN)
         }
-        val vmSinRed = MapaViewModel(repo, mundo.conectividad)
+        val vmSinRed = MapaViewModel(repo, mundo.conectividad, mundo.cambios)
         assertEquals(GUARDADA_EN, vmSinRed.estado.value.guardadaEn)
 
         conRed = true
@@ -152,7 +154,7 @@ class MapaViewModelTest : PruebaViewModel() {
             override suspend fun listarConOrigen() =
                 if (conRed) mundo.incidentes.listarConOrigen() else ListaPublica(emptyList(), GUARDADA_EN)
         }
-        val vmSinRed = MapaViewModel(repo, mundo.conectividad)
+        val vmSinRed = MapaViewModel(repo, mundo.conectividad, mundo.cambios)
         assertEquals(GUARDADA_EN, vmSinRed.estado.value.guardadaEn)
 
         conRed = true
@@ -170,7 +172,7 @@ class MapaViewModelTest : PruebaViewModel() {
         val repo = object : IncidenteRepository by mundo.incidentes {
             override suspend fun listarConOrigen() = if (conRed) mundo.incidentes.listarConOrigen() else sinRed.await()
         }
-        val vmSinRed = MapaViewModel(repo, mundo.conectividad)
+        val vmSinRed = MapaViewModel(repo, mundo.conectividad, mundo.cambios)
         assertTrue(vmSinRed.estado.value.cargando)
 
         conRed = true
@@ -187,12 +189,136 @@ class MapaViewModelTest : PruebaViewModel() {
         val repo = object : IncidenteRepository by mundo.incidentes {
             override suspend fun listarConOrigen() = mundo.incidentes.listarConOrigen().also { cargas++ }
         }
-        MapaViewModel(repo, mundo.conectividad)
+        MapaViewModel(repo, mundo.conectividad, mundo.cambios)
 
         mundo.conectividad.conectada.value = false
         mundo.conectividad.conectada.value = true
 
         assertEquals(1, cargas)
+    }
+
+    // ------------------------------------------------------------------ La lista se mantiene al día
+
+    @Test
+    fun cuandoUnReporteLlegaAlServidorElNuevoIncidenteApareceSinPerderFiltrosNiVista() = runTest {
+        val conSesion = Mundo()
+        val mapa = MapaViewModel(conSesion.incidentes, conSesion.conectividad, conSesion.cambios)
+        mapa.alternarCategoria("residuos")
+        mapa.alternarLista()
+
+        val creado = FakeReporteRepository(conSesion.demo).crear(reporteDeResiduos())
+        assertTrue(mapa.estado.value.todos.none { it.id == creado.incidenteId }, "Aún no se avisó del cambio")
+
+        conSesion.cambios.avisar()
+
+        val estado = mapa.estado.value
+        assertTrue(estado.visibles.any { it.id == creado.incidenteId })
+        assertEquals(setOf("residuos"), estado.filtro.categorias)
+        assertTrue(estado.verComoLista)
+        assertEquals(false, estado.cargando)
+    }
+
+    @Test
+    fun alVolverALaPestanaPideLaListaOtraVez() = runTest {
+        val conSesion = Mundo()
+        val mapa = MapaViewModel(conSesion.incidentes, conSesion.conectividad, conSesion.cambios)
+        val creado = FakeReporteRepository(conSesion.demo).crear(reporteDeResiduos())
+
+        mapa.alVolverALaPantalla()
+
+        assertTrue(mapa.estado.value.todos.any { it.id == creado.incidenteId })
+    }
+
+    @Test
+    fun alVolverALaPestanaNoPideOtraVezSiYaHayUnaCargaEnCurso() = runTest {
+        var cargas = 0
+        val respuesta = CompletableDeferred<ListaPublica>()
+        val repo = object : IncidenteRepository by mundo.incidentes {
+            override suspend fun listarConOrigen(): ListaPublica {
+                cargas++
+                return respuesta.await()
+            }
+        }
+        val mapa = MapaViewModel(repo, mundo.conectividad, mundo.cambios)
+
+        // La primera vez que la pestaña se ve, la carga del arranque sigue en curso: no se duplica.
+        mapa.alVolverALaPantalla()
+        respuesta.complete(mundo.incidentes.listarConOrigen())
+
+        assertEquals(1, cargas)
+        assertTrue(mapa.estado.value.todos.isNotEmpty())
+    }
+
+    @Test
+    fun mientrasRecargaSigueMostrandoLoQueSeVeiaSinEsqueleto() = runTest {
+        val respuesta = CompletableDeferred<ListaPublica>()
+        var primera = true
+        val repo = object : IncidenteRepository by mundo.incidentes {
+            override suspend fun listarConOrigen(): ListaPublica =
+                if (primera) mundo.incidentes.listarConOrigen().also { primera = false } else respuesta.await()
+        }
+        val mapa = MapaViewModel(repo, mundo.conectividad, mundo.cambios)
+        val antes = mapa.estado.value.todos
+
+        mapa.alVolverALaPantalla()
+
+        assertEquals(false, mapa.estado.value.cargando)
+        assertEquals(antes, mapa.estado.value.todos)
+        respuesta.complete(mundo.incidentes.listarConOrigen())
+    }
+
+    @Test
+    fun siLaRecargaFallaSeQuedaLoQueSeVeiaSinAvisoDeError() = runTest {
+        var falla = false
+        val repo = object : IncidenteRepository by mundo.incidentes {
+            override suspend fun listarConOrigen(): ListaPublica =
+                if (falla) throw ErrorCivika.Desconocido() else mundo.incidentes.listarConOrigen()
+        }
+        val mapa = MapaViewModel(repo, mundo.conectividad, mundo.cambios)
+        val antes = mapa.estado.value.todos
+        mapa.seleccionar(antes.first().id)
+
+        falla = true
+        mapa.alVolverALaPantalla()
+
+        assertNull(mapa.estado.value.error)
+        assertEquals(antes, mapa.estado.value.todos)
+        assertEquals(antes.first().id, mapa.estado.value.seleccionado?.id)
+    }
+
+    @Test
+    fun siLaRecargaSaleBienSeBorraElErrorAnterior() = runTest {
+        var falla = true
+        val repo = object : IncidenteRepository by mundo.incidentes {
+            override suspend fun listarConOrigen(): ListaPublica =
+                if (falla) throw ErrorCivika.Desconocido() else mundo.incidentes.listarConOrigen()
+        }
+        val mapa = MapaViewModel(repo, mundo.conectividad, mundo.cambios)
+        assertIs<ErrorCivika.Desconocido>(mapa.estado.value.error)
+
+        falla = false
+        mapa.alVolverALaPantalla()
+
+        assertNull(mapa.estado.value.error)
+        assertTrue(mapa.estado.value.todos.isNotEmpty())
+    }
+
+    @Test
+    fun unaRecargaSilenciosaNoEscondeElErrorDeUnReintentarEnCurso() = runTest {
+        var respuesta = CompletableDeferred<ListaPublica>().apply { complete(mundo.incidentes.listarConOrigen()) }
+        val repo = object : IncidenteRepository by mundo.incidentes {
+            override suspend fun listarConOrigen(): ListaPublica = respuesta.await()
+        }
+        val mapa = MapaViewModel(repo, mundo.conectividad, mundo.cambios)
+
+        // El ciudadano toca «Reintentar» y, mientras tanto, llega un aviso de cambios.
+        respuesta = CompletableDeferred()
+        mapa.cargar()
+        mundo.cambios.avisar()
+        respuesta.completeExceptionally(ErrorCivika.SinConexion())
+
+        assertIs<ErrorCivika.SinConexion>(mapa.estado.value.error)
+        assertEquals(false, mapa.estado.value.cargando)
     }
 
     private companion object {
