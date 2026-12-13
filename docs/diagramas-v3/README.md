@@ -6,8 +6,7 @@ Reflejan el sistema a diciembre de 2026: reporte en 3 pasos y 7 categorías (ADR
 **[civika-diagramas.drawio](civika-diagramas.drawio)** es la fuente editable: un libro de draw.io con **6 páginas**.
 Cada página está exportada dos veces:
 
-- `.drawio.svg`: la ve GitHub y lleva dentro el diagrama editable (se abre con draw.io). Trae las fuentes de
-  `docs/diseno/direccion-visual.md` (Atkinson Hyperlegible Next y Bricolage Grotesque) incrustadas.
+- `.drawio.svg`: la ve GitHub y lleva dentro el diagrama editable (se abre con draw.io).
 - `.png` a 2x: para Word y PowerPoint, que no muestran bien el SVG con texto HTML.
 
 | # | Diagrama | Qué muestra |
@@ -19,8 +18,10 @@ Cada página está exportada dos veces:
 | 5 | [Estados del incidente](05-estados-incidente.drawio.svg) ([PNG](05-estados-incidente.png)) | Los 6 estados con su forma y color, quién hace cada transición (igual que `TransicionesEstado` y `cambiar_estado`) y la línea de tiempo del detalle |
 | 6 | [Modelo de datos](06-modelo-datos.drawio.svg) ([PNG](06-modelo-datos.png)) | Las 17 tablas con sus columnas clave y claves foráneas, los tipos enumerados y las reglas que no se ven en las flechas |
 
-Los diagramas 1 y 2 usan los logos de la biblioteca de íconos de draw.io (`icons.diagrams.net`); los demás, solo
-formas estándar. El detalle de cada decisión está en [arquitectura.md](../arquitectura.md). Las versiones
+Usan el estilo de color de los v2: relleno pastel y borde del mismo tono por tipo de pieza (personas, apps, código
+común, Supabase, datos, servicios externos, hosting), los mismos logos a color e íconos de los v2, leyenda de colores
+abajo y Helvetica. Los estados conservan su forma y su color de `docs/diseno/direccion-visual.md`.
+El detalle de cada decisión está en [arquitectura.md](../arquitectura.md). Las versiones
 anteriores siguen en [../diagramas-v2](../diagramas-v2/README.md) y [../diagramas](../diagramas/README.md).
 
 ## Cómo editarlos
