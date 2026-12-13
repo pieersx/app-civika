@@ -83,7 +83,8 @@ Convertir un archivo a base64 para un secreto de GitHub:
   activan; si alguna no estaba disponible, la migración deja un aviso y sigue: sin `pg_cron` la prioridad no se
   recalcula cada día, y sin `pg_net` no hay push.
 - [ ] **Storage:** bucket `fotos` **privado**, con `file_size_limit` de 2 MB y `allowed_mime_types` `image/jpeg` e
-  `image/webp`. En la nube el bucket no lo crea `config.toml`: créalo en *Storage → New bucket* con esos límites.
+  `image/webp`. En la nube el bucket no lo crea `config.toml`: lo crea la migración `20261213120000_bucket_fotos.sql`
+  con esos límites al hacer `supabase db push`. Compruébalo en *Storage* después del primer despliegue.
 - [x] **Auth → URL Configuration** (aplicado el 16-nov-2026 con `supabase config push` y verificado con
   `supabase config diff`, sección `[remotes.produccion]` de `config.toml`): *Site URL* con la URL de producción del
   panel; en *Redirect URLs*, la de producción y el patrón de vistas previas de Vercel
