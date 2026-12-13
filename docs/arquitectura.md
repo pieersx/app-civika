@@ -427,17 +427,20 @@ nunca usa la app.
    - Para las solicitudes por otro canal existe `eliminar_cuenta(usuario_id)`, ejecutable solo por `service_role` o
      `postgres` (el runbook de [despliegue.md](despliegue.md)), porque `auth.uid()` no sirve fuera de una sesión.
 
-**MFA:** los moderadores y el personal de entidad deben tener doble factor (TOTP). Se exige de dos formas:
+**MFA:** los moderadores y el personal de entidad pueden activar el doble factor (TOTP), y se les recomienda.
+Es **opcional hasta activarlo** (ADR-27): quien tiene un factor verificado solo entra con `aal2`; quien no tiene
+ninguno entra con `aal1`. `private.mfa_satisfecho()` devuelve si la sesión cumple esa regla y se exige de dos formas:
 - Una política **restrictiva** en las tablas que usan, con la condición
-  `private.rol_actual() = 'ciudadano' or auth.jwt()->>'aal' = 'aal2'`, para que no deje fuera a los ciudadanos.
-- Una comprobación de `aal2` **dentro** de `cambiar_estado` y de las RPC de moderación, porque una función
-  `security definer` no pasa por el RLS.
+  `private.rol_actual() = 'ciudadano' or private.mfa_satisfecho()`, para que no deje fuera a los ciudadanos.
+- Una comprobación de `private.mfa_satisfecho()` **dentro** de `cambiar_estado` y de las RPC del panel y de
+  moderación (`private.exigir_panel`), porque una función `security definer` no pasa por el RLS.
 
-La política está en la migración `20261022180000_mfa_restrictivo.sql` y se prueba en `supabase/tests/02_mfa.sql`.
+Las políticas nacieron en `20261022180000_mfa_restrictivo.sql`; la regla vigente está en
+`20261213130000_mfa_opcional.sql` y se prueba en `supabase/tests/02_mfa.sql`.
 `supabase/config.toml` activa TOTP solo en el entorno **local**: en Supabase Cloud el MFA se activa en el panel del
 proyecto (Authentication). El plan gratuito incluye el MFA básico (TOTP); solo el MFA por teléfono es de pago y no
-se usa (según <https://supabase.com/pricing>, comprobado el 2026-10-22). Sin MFA activo, moderación y entidad no
-pueden llegar a `aal2` y quedan sin acceso a las tablas internas.
+se usa (según <https://supabase.com/pricing>, comprobado el 2026-10-22). Sin TOTP activo en el proyecto, moderación
+y entidad no pueden activar el segundo factor y entran solo con contraseña.
 
 ### 7.3 Cómo se aplica
 
@@ -1014,6 +1017,25 @@ reemplace; no se borra la anterior.
   la lógica de ruteo de `crear_reporte` para no divergir. La lista pública devuelve el nombre corto de la entidad
   (columna `nombre_corto`). Los E2E y las pruebas pgTAP que asumían 5 pasos o 3 categorías se actualizan. El
   clasificador solo sugiere las categorías nuevas que tienen etiquetas fiables en el modelo base de ML Kit.
+
+### ADR-27. Segundo factor opcional hasta activarlo
+- **Contexto:** el panel exigía `aal2` a toda cuenta de entidad y de moderación, así que nadie entraba sin dar de alta
+  antes un TOTP. Eso frena la demo (cada cuenta nueva o restablecida pasa por el QR) y el uso real: el personal de
+  una entidad que no tiene a mano una app de autenticación se queda fuera del panel.
+- **Decisión:** se sigue el patrón de Supabase «enforce MFA only for users who have opted in». `private.mfa_satisfecho()`
+  (`security definer`, porque `authenticated` no lee `auth.mfa_factors`) devuelve verdadero si el JWT trae `aal2` o si
+  la persona no tiene ningún factor con `status = 'verified'`; un factor a medio activar no cuenta. Sustituye a
+  `private.aal2()` en las políticas restrictivas, en `cambiar_estado`, en `private.exigir_panel` y en la lectura de
+  fotos de moderación. El ciudadano no cambia. En el panel, la pantalla de activación ofrece **«Más tarde»**, que se
+  recuerda solo en la pestaña (`sessionStorage`) y se olvida al cerrar sesión; quien entró así ve «Activar segundo
+  factor» en la barra lateral. Con un factor verificado se pide el código y no hay «Más tarde».
+- **Consecuencias:** el panel deja de ser una barrera de seguridad sobre esto: la regla la aplica la base de datos.
+  Activar el factor es irreversible desde el panel (para quitarlo, el runbook de [despliegue.md](despliegue.md)).
+- **Riesgo aceptado:** con solo la contraseña, una cuenta de entidad o de moderación **sin factor** puede leer los
+  datos internos de su rol, cambiar estados y moderar (ocultar fotos, resolver denuncias, rechazar). El tech lead lo
+  aceptó para el MVP; se recomienda que todo el personal active el segundo factor, y la cuenta robada sigue en el
+  registro de riesgos. Quien roba esa contraseña también puede activar **su** factor y dejar fuera a la persona
+  legítima: se recupera con el runbook «Alguien perdió su segundo factor» y un cambio de contraseña.
 
 ## 13. Cambios respecto a los entregables
 

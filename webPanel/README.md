@@ -9,7 +9,7 @@ el RLS y las RPC (`supabase/migrations/20261113090300_panel.sql`); el panel solo
 
 ## Qué hace
 
-- **Sesión:** correo y contraseña, **segundo factor TOTP obligatorio** (alta con QR y desafío), «Olvidé mi contraseña» y
+- **Sesión:** correo y contraseña, **segundo factor TOTP** opcional hasta activarlo (alta con QR o «Más tarde», y desafío; ADR-27), «Olvidé mi contraseña» y
   cierre de sesión. Una cuenta de ciudadano o inactiva ve «Esta cuenta no tiene acceso al panel» y se cierra su sesión.
 - **Incidentes:** lista por prioridad con filtros (estado, categoría, vencidos), búsqueda, plazo en días de Lima,
   apoyos y denuncias. Detalle con fotos (URL firmadas de 10 minutos), mapa, historial y comentarios.
@@ -81,7 +81,7 @@ de arrancar. `.env.local` está ignorado por git.
    ```
 
 2. Carga los incidentes de ejemplo con `supabase/demo.sql` (ver `supabase/README.md`).
-3. En el primer inicio de sesión el panel pide activar el segundo factor. Si no tienes una app de autenticación a mano,
+3. En el primer inicio de sesión el panel ofrece activar el segundo factor («Más tarde» lo salta). Si no tienes una app de autenticación a mano,
    `node scripts/totp.mjs <CLAVE>` calcula el código a partir de la clave que aparece en «No puedo escanear el código».
    Es solo para pruebas locales.
 

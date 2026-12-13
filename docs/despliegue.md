@@ -86,7 +86,8 @@ Convertir un archivo a base64 para un secreto de GitHub:
   supabase_db_app-civika psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/demo.sql` y
   `node scripts/demo-fotos.mjs`.
 
-  La entidad y la moderación activan el segundo factor (TOTP) la primera vez que entran al panel.
+  La entidad y la moderación pueden activar el segundo factor (TOTP) al entrar al panel o dejarlo para «Más tarde»
+  (ADR-27); se recomienda activarlo.
 - [ ] Comprobar en *Database → Extensions* que están activas `postgis`, `pg_cron` y `pg_net`. Las migraciones las
   activan; si alguna no estaba disponible, la migración deja un aviso y sigue: sin `pg_cron` la prioridad no se
   recalcula cada día, y sin `pg_net` no hay push.
@@ -107,7 +108,8 @@ Convertir un archivo a base64 para un secreto de GitHub:
   (confirmación de correo apagada y `site_url` en 127.0.0.1), así que no lo uses sin ella. Ejecuta siempre
   `supabase config diff` antes de empujar y comprueba que solo cambie lo que esperas. El bloque solo se aplica si el
   proyecto enlazado es el de su `project_id`; `config push` no toca el límite de correos por hora (`rate_limit`).
-- [ ] **Auth → MFA:** TOTP activado. Sin él, moderación y entidad no pueden entrar al panel.
+- [ ] **Auth → MFA:** TOTP activado. Sin él, moderación y entidad no pueden activar el segundo factor y entran solo
+  con contraseña (ADR-27).
 - [ ] **SMTP propio** (un proveedor con plan gratuito): el correo integrado de Supabase tiene límites muy bajos y
   suele caer en spam.
 - [ ] **Edge Function `notificar`:** rellenar `supabase/functions/.env` y ejecutar
@@ -197,7 +199,8 @@ Convertir un archivo a base64 para un secreto de GitHub:
    -- o bien: set rol = 'moderador'
    ```
 
-3. La persona entra al panel, activa el MFA (TOTP) cuando el panel se lo pide y comprueba que solo ve lo de su entidad.
+3. La persona entra al panel, activa el MFA (TOTP) cuando el panel se lo ofrece (recomendado; puede dejarlo para
+   «Más tarde») y comprueba que solo ve lo de su entidad.
 
 ### Desactivar una cuenta (alguien sale de la entidad)
 1. En el SQL Editor: `activo = false` para ese usuario. **No se borra** la fila.
@@ -215,8 +218,9 @@ Convertir un archivo a base64 para un secreto de GitHub:
 
 ### Alguien perdió su segundo factor
 1. Verificar su identidad por un canal distinto del correo.
-2. En *Authentication → Users*, abrir el usuario y eliminar su factor MFA. Al volver a entrar, el panel le pedirá
-   dar de alta uno nuevo.
+2. En *Authentication → Users*, abrir el usuario y eliminar su factor MFA. Al volver a entrar, el panel le ofrecerá
+   dar de alta uno nuevo (hasta entonces entra solo con contraseña, ADR-27).
+3. Si el factor lo activó otra persona (contraseña robada, ADR-27), además se le pide restablecer la contraseña.
 
 ## 7. Plan de demo
 

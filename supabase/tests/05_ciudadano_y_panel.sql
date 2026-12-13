@@ -285,10 +285,16 @@ select is(
 );
 
 -- ---------------------------------------------------------------- Panel
+-- Con el segundo factor activado, aal1 no basta (ADR-27).
+insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, created_at, updated_at)
+values (
+    '00000000-0000-0000-0000-0000000005f6', '00000000-0000-0000-0000-000000000506',
+    'totp', 'totp', 'verified', now(), now()
+);
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-000000000506","role":"authenticated","aal":"aal1"}';
 select throws_ok(
-    $$select * from public.listar_incidentes_panel()$$, '42501', null, 'sin segundo factor el panel no responde'
+    $$select * from public.listar_incidentes_panel()$$, '42501', null, 'con el factor activado y aal1 el panel no responde'
 );
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-000000000502","role":"authenticated","aal":"aal2"}';
 select throws_ok(

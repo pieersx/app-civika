@@ -1,5 +1,5 @@
-// Segundo factor (TOTP), obligatorio para entidad y moderación: todas las RPC
-// del panel exigen una sesión aal2 (docs/arquitectura.md §7.2).
+// Segundo factor (TOTP) para entidad y moderación: opcional hasta activarlo; una vez
+// activado, las RPC del panel exigen una sesión aal2 (docs/arquitectura.md §7.2, ADR-27).
 
 import { LogOut, ShieldCheck } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
@@ -16,10 +16,12 @@ function soloDigitos(valor: string): string {
 interface FormularioCodigoProps {
   factorId: string
   etiquetaBoton: string
+  /** Solo en la activación: entra sin segundo factor («Más tarde»). */
+  alAplazar?: () => void
 }
 
 /** Pide el código de 6 dígitos y lo verifica. Si es correcto, la sesión pasa a aal2 y el proveedor cambia de pantalla. */
-function FormularioCodigo({ factorId, etiquetaBoton }: FormularioCodigoProps) {
+function FormularioCodigo({ factorId, etiquetaBoton, alAplazar }: FormularioCodigoProps) {
   const { cerrarSesion } = useSesion()
   const [codigo, setCodigo] = useState('')
   const [enviando, setEnviando] = useState(false)
@@ -55,6 +57,11 @@ function FormularioCodigo({ factorId, etiquetaBoton }: FormularioCodigoProps) {
       <Boton type="submit" variante="principal" grande ancho icono={ShieldCheck} cargando={enviando} disabled={codigo.length !== 6}>
         {etiquetaBoton}
       </Boton>
+      {alAplazar && (
+        <Boton grande ancho onClick={alAplazar}>
+          Más tarde
+        </Boton>
+      )}
       <Boton variante="texto" icono={LogOut} onClick={() => void cerrarSesion()}>
         Cerrar sesión
       </Boton>
@@ -100,7 +107,7 @@ async function crearFactor(): Promise<Alta> {
 }
 
 export function AltaMfa() {
-  const { cerrarSesion } = useSesion()
+  const { cerrarSesion, aplazarSegundoFactor } = useSesion()
   const [alta, setAlta] = useState<Alta | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [intento, setIntento] = useState(0)
@@ -126,6 +133,7 @@ export function AltaMfa() {
           >
             Reintentar
           </Boton>
+          <Boton onClick={aplazarSegundoFactor}>Más tarde</Boton>
           <Boton variante="texto" icono={LogOut} onClick={() => void cerrarSesion()}>
             Cerrar sesión
           </Boton>
@@ -159,7 +167,7 @@ export function AltaMfa() {
             </li>
             <li>Escribe el código de 6 dígitos.</li>
           </ol>
-          <FormularioCodigo factorId={alta.factorId} etiquetaBoton="Activar y entrar" />
+          <FormularioCodigo factorId={alta.factorId} etiquetaBoton="Activar y entrar" alAplazar={aplazarSegundoFactor} />
         </div>
       )}
     </MarcoAcceso>

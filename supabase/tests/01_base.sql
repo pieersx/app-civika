@@ -505,6 +505,9 @@ select throws_ok(
 );
 reset role;
 
+-- Con el segundo factor activado, aal1 no basta (ADR-27).
+insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, created_at, updated_at)
+values ('00000000-0000-0000-0000-0000000000f2', '00000000-0000-0000-0000-000000000002', 'totp', 'totp', 'verified', now(), now());
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-000000000002","role":"authenticated"}';
 select throws_ok(
@@ -517,7 +520,7 @@ select throws_ok(
     ),
     '42501',
     'Se requiere MFA para cambiar estados',
-    'cambiar_estado exige AAL2'
+    'cambiar_estado exige AAL2 con el factor activado'
 );
 reset role;
 

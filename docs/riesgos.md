@@ -42,7 +42,7 @@ Responsables: **P** Pieers · **E** Emily · **V** Valeria · **K** Keyla · **A
 | Borrar una cuenta borra sus reportes | Desaparecen incidentes e indicadores al eliminar una cuenta | `usuarios` queda como lápida anónima, sin clave foránea en cascada hacia `auth.users` (arquitectura §7.2) | P | 3 |
 | Sin auditoría | No se sabe quién rechazó, ocultó o cambió un rol | Tabla `auditoria` solo de inserción (arquitectura §6) | P | 2 |
 | Cuentas de entidad mal creadas | Personal con la entidad equivocada | Runbook de alta en despliegue.md y revisión de `auditoria` | P | 3 |
-| Cuenta de moderador robada | Alguien oculta o rechaza a su antojo | MFA obligatorio para moderadores y entidad (arquitectura §7.2) | P | 3 |
+| Cuenta de moderador robada | Alguien oculta o rechaza a su antojo | MFA para moderadores y entidad: opcional hasta activarlo y recomendado (arquitectura §7.2, ADR-27); sin factor, la contraseña basta e incluso permite activar un factor ajeno (se recupera con el runbook de despliegue.md) | P | 3 |
 | Moderación arbitraria | Se rechazan reportes sin criterio | Política de moderación escrita: motivos, plazo de respuesta y aviso al autor | E | 3 |
 | Comentarios ambiguos | La entidad escribe algo interno que ve el ciudadano | Tabla `comentarios` con visibilidad `publico` o `interno` | P, A | 2 |
 | Dos cambios de estado a la vez | El segundo pisa al primero | `version` y concurrencia optimista en `cambiar_estado` | P | 2 |

@@ -7,8 +7,8 @@ export type MotivoSinAcceso = 'ciudadano' | 'inactiva' | 'sin_perfil'
 
 /**
  * Fases de la sesión. El panel solo se muestra en `lista`: cuenta activa de
- * entidad o moderación y sesión con segundo factor (aal2), que es lo que exigen
- * todas las RPC del panel.
+ * entidad o moderación y, si activó el segundo factor, sesión aal2 (ADR-27).
+ * `sinSegundoFactor`: entró sin factor tras elegir «Más tarde».
  */
 export type EstadoSesion =
   | { fase: 'cargando' }
@@ -17,7 +17,7 @@ export type EstadoSesion =
   | { fase: 'error'; error: unknown }
   | { fase: 'mfa_alta'; usuario: UsuarioPanel }
   | { fase: 'mfa_desafio'; usuario: UsuarioPanel; factorId: string }
-  | { fase: 'lista'; usuario: UsuarioPanel }
+  | { fase: 'lista'; usuario: UsuarioPanel; sinSegundoFactor?: boolean }
 
 export interface SesionApi {
   estado: EstadoSesion
@@ -29,6 +29,10 @@ export interface SesionApi {
   /** `true` si la persona llegó con el enlace de «Olvidé mi contraseña» y falta que elija una nueva. */
   recuperacion: boolean
   terminarRecuperacion: () => void
+  /** «Más tarde»: entra al panel sin segundo factor durante esta sesión. */
+  aplazarSegundoFactor: () => void
+  /** Vuelve a la pantalla de activación del segundo factor. */
+  activarSegundoFactor: () => void
 }
 
 export const ContextoSesion = createContext<SesionApi | null>(null)

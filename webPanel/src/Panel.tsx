@@ -1,4 +1,4 @@
-import { ChartColumn, LogOut, Map as IconoMapa, ShieldAlert, TriangleAlert, type LucideIcon } from 'lucide-react'
+import { ChartColumn, LogOut, Map as IconoMapa, ShieldAlert, ShieldCheck, TriangleAlert, type LucideIcon } from 'lucide-react'
 import { useEffect } from 'react'
 import { Navigate, NavLink, Route, Routes, useLocation } from 'react-router'
 import { useAvisos } from './componentes/avisos'
@@ -51,7 +51,9 @@ function Navegacion({ secciones, movil }: { secciones: Seccion[]; movil: boolean
 
 export default function Panel() {
   const usuario = useUsuario()
-  const { cerrarSesion } = useSesion()
+  const { cerrarSesion, estado, activarSegundoFactor } = useSesion()
+  // Entró con «Más tarde» (ADR-27): se le ofrece activar el segundo factor.
+  const sinSegundoFactor = estado.fase === 'lista' && estado.sinSegundoFactor === true
   const { avisar } = useAvisos()
   const { pathname } = useLocation()
   const secciones = SECCIONES.filter((s) => !s.soloModeracion || usuario.rol === 'moderador')
@@ -91,6 +93,16 @@ export default function Panel() {
             </div>
             <ConmutadorTema abrirHacia="arriba" alinear="fin" />
           </div>
+          {sinSegundoFactor && (
+            <button
+              type="button"
+              onClick={activarSegundoFactor}
+              className="flex min-h-11 items-center gap-3 rounded-campo px-3 text-sm font-bold text-terracota-texto hover-tinta"
+            >
+              <ShieldCheck aria-hidden="true" className="size-5" />
+              Activar segundo factor
+            </button>
+          )}
           <button
             type="button"
             onClick={() => void salir()}
@@ -107,6 +119,9 @@ export default function Panel() {
           <Marca compacta />
           <div className="flex items-center">
             <span className="mr-1 max-w-[9rem] truncate text-sm text-tinta-suave">{usuario.nombre}</span>
+            {sinSegundoFactor && (
+              <BotonIcono icono={ShieldCheck} etiqueta="Activar segundo factor" onClick={activarSegundoFactor} />
+            )}
             <ConmutadorTema abrirHacia="abajo" alinear="fin" />
             <BotonIcono icono={LogOut} etiqueta="Cerrar sesión" onClick={() => void salir()} />
           </div>
