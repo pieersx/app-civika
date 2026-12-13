@@ -1,11 +1,19 @@
 package pe.civika.app.e2e
 
-import android.graphics.Bitmap
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
+import coil3.ImageLoader
+import coil3.SingletonImageLoader
+import coil3.asImage
+import coil3.decode.DataSource
+import coil3.intercept.Interceptor
+import coil3.request.ImageResult
+import coil3.request.SuccessResult
 import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasTestTag
+import org.junit.After
 import org.junit.Test
-import org.robolectric.annotation.GraphicsMode
 import pe.civika.app.R
 import pe.civika.app.RepoConPortadas
 import pe.civika.app.ui.components.TAG_MINIATURA_FOTO
@@ -17,6 +25,12 @@ import kotlin.test.assertTrue
 
 /** Las tarjetas de las listas muestran la foto del problema o, si no tiene, el ícono grande de su categoría. */
 class MiniaturasE2ETest : PruebaE2E() {
+
+    /** El cargador fijo de un test no debe quedar para los siguientes de la misma JVM. */
+    @After
+    fun restaurarCargadorDeImagenes() {
+        SingletonImageLoader.reset()
+    }
 
     @Test
     fun sinFotoLaTarjetaMuestraElIconoDeSuCategoria() {
@@ -30,14 +44,13 @@ class MiniaturasE2ETest : PruebaE2E() {
     }
 
     @Test
-    @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun conFotoLaTarjetaMuestraLaFotoYNoElIcono() {
-        // Una foto de verdad en disco: Coil la decodifica sin red (con los gráficos nativos de Robolectric).
-        val foto = File(app.cacheDir, "portada.png").apply {
-            outputStream().use { Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.PNG, 100, it) }
-        }
-        val url = "file:///" + foto.absolutePath.replace('\\', '/').trimStart('/')
-        val repo = RepoConPortadas(mundo.demo, fake = FakeIncidenteRepository(mundo.demo, firmarPortada = { url }))
+        // Coil entrega una imagen ya hecha para cualquier URL: sin red, sin decodificar y sin los gráficos nativos de
+        // Robolectric, que abortan la JVM en el CI de Linux.
+        SingletonImageLoader.setUnsafe(
+            ImageLoader.Builder(app).components { add(ImagenFija) }.build(),
+        )
+        val repo = RepoConPortadas(mundo.demo, fake = FakeIncidenteRepository(mundo.demo, firmarPortada = { "https://fotos.test/$it" }))
         mundo.incidentesDeLaApp = repo
 
         arrancarApp()
@@ -74,6 +87,12 @@ class MiniaturasE2ETest : PruebaE2E() {
         } catch (e: ComposeTimeoutException) {
             throw AssertionError("Tras $ESPERA_MS ms no apareció en pantalla: ${condicion.description}", e)
         }
+    }
+
+    /** Responde a cualquier petición con un color, como si la foto ya hubiera llegado. */
+    private object ImagenFija : Interceptor {
+        override suspend fun intercept(chain: Interceptor.Chain): ImageResult =
+            SuccessResult(image = ColorDrawable(Color.GRAY).asImage(), request = chain.request, dataSource = DataSource.MEMORY)
     }
 
     private companion object {
