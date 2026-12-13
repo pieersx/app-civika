@@ -49,6 +49,19 @@ Convertir un archivo a base64 para un secreto de GitHub:
 - [ ] Aplicar el esquema: `supabase login`, `supabase link --project-ref <ref>` y `supabase db push`. Después, cargar
   el seed (categorías, entidades, zonas y reglas de ruteo) pegando `supabase/seed.sql` en el SQL Editor.
   **No** cargues `supabase/demo.sql` en producción: son incidentes de ejemplo.
+- [ ] Solo en el proyecto de la demo: cargar los incidentes de ejemplo con `supabase db query --linked -f supabase/demo.sql`
+  y crear las 3 cuentas fijas con `node scripts/cuentas-demo.mjs`. El script genera contraseñas aleatorias y las
+  guarda solo en `.env.e2e`, que git ignora (las variables están en `.env.e2e.example`). Después, asignar los roles:
+
+  ```sql
+  update public.usuarios u set rol = 'entidad',
+    entidad_id = (select id from public.entidades where nombre = 'Universidad Nacional Mayor de San Marcos')
+  from auth.users a where a.id = u.id and a.email = 'unmsm.demo@civika.test';
+  update public.usuarios u set rol = 'moderador'
+  from auth.users a where a.id = u.id and a.email = 'moderacion.demo@civika.test';
+  ```
+
+  La entidad y la moderación activan el segundo factor (TOTP) la primera vez que entran al panel.
 - [ ] Comprobar en *Database → Extensions* que están activas `postgis`, `pg_cron` y `pg_net`. Las migraciones las
   activan; si alguna no estaba disponible, la migración deja un aviso y sigue: sin `pg_cron` la prioridad no se
   recalcula cada día, y sin `pg_net` no hay push.
