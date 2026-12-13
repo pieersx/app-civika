@@ -11,9 +11,10 @@
 //    mapa por un cambio de tema gastaría otra carga. El nuevo tema se aplica al reabrir la vista.
 
 import type { MarkerClusterer } from '@googlemaps/markerclusterer'
-import { MapPinOff } from 'lucide-react'
+import { ExternalLink, MapPinOff } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { configuracionMapa } from '../lib/config'
+import { huboFalloAutenticacion, marcarFalloAutenticacion } from '../lib/falloMapa'
 import type { LibreriasMapa } from '../lib/googleMaps'
 import { familiaDeEstado, etiquetaEstado } from '../lib/estados'
 import { svgMarcador } from '../lib/marcadores'
@@ -37,6 +38,16 @@ interface MapaProps {
   tamanoMarcador?: number
   className?: string
 }
+
+declare global {
+  interface Window {
+    /** Google Maps la llama si rechaza la clave o el dominio (referer). */
+    gm_authFailure?: () => void
+  }
+}
+
+/** `red`: no cargó el script. `autenticacion`: Google rechazó la clave o el dominio. */
+type Fallo = 'red' | 'autenticacion'
 
 const CENTRO_PILOTO = { lat: -12.0575, lng: -77.0845 } // Ciudad Universitaria, UNMSM
 
@@ -68,7 +79,7 @@ export function Mapa({ puntos, etiqueta, alElegir, zoom = 16, tamanoMarcador = 3
   const agrupador = useRef<MarkerClusterer | null>(null)
   const yaEncuadrado = useRef(false)
   const [instancia, setInstancia] = useState<Instancia | null>(null)
-  const [fallo, setFallo] = useState(false)
+  const [fallo, setFallo] = useState<Fallo | null>(() => (huboFalloAutenticacion() ? 'autenticacion' : null))
   const disponible = configuracionMapa.disponible
 
   useEffect(() => {
@@ -98,13 +109,27 @@ export function Mapa({ puntos, etiqueta, alElegir, zoom = 16, tamanoMarcador = 3
         setInstancia({ mapa, libs })
       })
       .catch(() => {
-        if (!cancelado) setFallo(true)
+        if (!cancelado) setFallo('red')
       })
     return () => {
       cancelado = true
       setInstancia(null)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- el zoom inicial se lee solo al crear el mapa
+  }, [disponible])
+
+  // Sin esto, un fallo de clave o de referer deja el aviso gris de Google (blanco en el tema oscuro).
+  useEffect(() => {
+    if (!disponible) return
+    const anterior = window.gm_authFailure
+    const alFallar = () => {
+      marcarFalloAutenticacion()
+      setFallo('autenticacion')
+    }
+    window.gm_authFailure = alFallar
+    return () => {
+      if (window.gm_authFailure === alFallar) window.gm_authFailure = anterior
+    }
   }, [disponible])
 
   // 2) Actualizar marcadores sin tocar la instancia del mapa.
@@ -177,10 +202,30 @@ export function Mapa({ puntos, etiqueta, alElegir, zoom = 16, tamanoMarcador = 3
     )
   }
   if (fallo) {
+    // Con un solo punto (el detalle), la ubicación sigue a mano: coordenadas y enlace a Google Maps.
+    const unico = puntos.length === 1 ? puntos[0] : undefined
     return (
       <div className={className} role="status">
-        <EstadoVacio icono={MapPinOff} titulo="No pudimos cargar el mapa" compacto>
-          Revisa tu conexión. La ubicación aparece como texto.
+        <EstadoVacio
+          icono={MapPinOff}
+          titulo="No pudimos cargar el mapa"
+          compacto
+          accion={
+            unico && (
+              <a
+                href={`https://www.google.com/maps/search/?api=1&query=${unico.lat},${unico.lon}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-terracota-texto underline underline-offset-2"
+              >
+                Abrir en Google Maps
+                <ExternalLink aria-hidden="true" className="size-4" />
+                <span className="sr-only">(se abre en otra pestaña)</span>
+              </a>
+            )
+          }
+        >
+          {unico ? `${unico.lat.toFixed(5)}, ${unico.lon.toFixed(5)}` : fallo === 'red' ? 'Revisa tu conexión.' : undefined}
         </EstadoVacio>
       </div>
     )

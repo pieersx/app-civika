@@ -130,6 +130,17 @@ describe('ordenarIncidentes', () => {
     expect(ids(ordenarIncidentes(empate, 'prioridad'))).toEqual(['alto', 'nuevo', 'viejo'])
   })
 
+  it('por prioridad: los cerrados al final y, entre los abiertos, primero los vencidos', () => {
+    const mezcla = [
+      incidente({ id: 'resuelto', estado: 'resuelto', prioridad: 99, creado_en: '2026-11-01T17:00:00Z', cerrado_en: '2026-11-03T17:00:00Z' }),
+      incidente({ id: 'rechazado', estado: 'rechazado', prioridad: 98, cerrado_en: '2026-11-12T17:00:00Z' }),
+      incidente({ id: 'alto', prioridad: 90 }),
+      incidente({ id: 'vencido', prioridad: 10, creado_en: '2026-11-01T17:00:00Z' }),
+      incidente({ id: 'bajo', prioridad: 20 }),
+    ]
+    expect(ids(ordenarIncidentes(mezcla, 'prioridad', AHORA))).toEqual(['vencido', 'alto', 'bajo', 'resuelto', 'rechazado'])
+  })
+
   it('por fecha y por apoyos, sin modificar la lista original', () => {
     expect(ids(ordenarIncidentes(lista, 'recientes'))).toEqual(['1', '2', '3'])
     expect(ids(ordenarIncidentes(lista, 'antiguos'))).toEqual(['3', '2', '1'])

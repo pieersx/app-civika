@@ -114,6 +114,25 @@ describe('Indicadores', () => {
     expect(plazo).toHaveTextContent('Plazo: 5 días')
   })
 
+  it('títulos cortos y singular en «1 resuelto»', async () => {
+    vi.mocked(api.leerIndicadores).mockResolvedValue({
+      ...DATOS,
+      por_categoria: [{ ...DATOS.por_categoria[0]!, resueltos: 1 }],
+    })
+    mostrar()
+    expect(await screen.findByRole('region', { name: 'Plazo por categoría' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Evolución semanal' })).toHaveTextContent('Sin datos en este periodo')
+    expect(screen.getByRole('list', { name: 'Incidentes por categoría' })).toHaveTextContent('1 resuelto')
+    expect(screen.getByRole('list', { name: 'Incidentes por categoría' })).not.toHaveTextContent('1 resueltos')
+  })
+
+  it('un periodo sin incidentes muestra una sola línea', async () => {
+    vi.mocked(api.leerIndicadores).mockResolvedValue({ ...DATOS, total: 0 })
+    mostrar()
+    expect(await screen.findByText('Sin datos en este periodo')).toBeInTheDocument()
+    expect(screen.queryByText(/Prueba con/)).not.toBeInTheDocument()
+  })
+
   it('«Descargar CSV» baja el archivo del periodo', async () => {
     // jsdom no implementa createObjectURL ni revokeObjectURL.
     const crear = vi.fn<(blob: Blob) => string>(() => 'blob:csv')

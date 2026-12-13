@@ -43,7 +43,8 @@ function Fila({ incidente, ahora }: { incidente: IncidentePanel; ahora: Date }) 
     <li>
       <Link
         to={`/incidentes/${incidente.id}`}
-        className={cx('flex flex-col gap-1.5 border-l-4 px-4 py-3 hover-tinta', COLUMNAS, plazo.vencido ? 'border-l-error' : 'border-l-transparent')}
+        // El foco va por dentro: la lista tiene overflow-hidden y recortaría el contorno exterior.
+        className={cx('flex flex-col gap-1.5 border-l-4 px-4 py-3 hover-tinta focus-visible:outline-offset-[-3px]', COLUMNAS, plazo.vencido ? 'border-l-error' : 'border-l-transparent')}
       >
         <EtiquetaEstado estado={incidente.estado} />
         <span className="min-w-0">
@@ -93,7 +94,7 @@ export function ListaIncidentes() {
 
   const datos = incidentes.data
   const visibles = useMemo(
-    () => (datos ? ordenarIncidentes(filtrarIncidentes(datos, filtros, ahora), orden) : []),
+    () => (datos ? ordenarIncidentes(filtrarIncidentes(datos, filtros, ahora), orden, ahora) : []),
     [datos, filtros, orden, ahora],
   )
   const conteo = useMemo(() => contarPorEstado(datos ?? []), [datos])
@@ -108,6 +109,8 @@ export function ListaIncidentes() {
           {[null, ...ESTADOS].map((estado) => {
             const activo = filtros.estado === estado
             const total = conteo[estado ?? 'todos']
+            // Un chip en 0 no lleva a nada: se oculta, salvo «Todos» y el que está activo.
+            if (estado !== null && datos && total === 0 && !activo) return null
             return (
               <button
                 key={estado ?? 'todos'}

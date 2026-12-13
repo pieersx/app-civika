@@ -2,17 +2,19 @@
 // de 44 px o más, radios de 8 (campos) y 12 (tarjetas) y foco visible.
 
 import { CircleAlert, Inbox, Info, LoaderCircle, RefreshCw, type LucideIcon } from 'lucide-react'
-import { useId, useState, type ButtonHTMLAttributes, type ComponentProps, type ReactNode } from 'react'
+import { useId, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type ComponentProps, type ReactNode } from 'react'
 import { cx } from '../lib/cx'
 import { interpretarError } from '../lib/errores'
 
-type Variante = 'principal' | 'secundario' | 'texto' | 'peligro'
+/** `peligro-secundario`: acción destructiva que no compite con la principal; el relleno rojo queda para confirmar. */
+type Variante = 'principal' | 'secundario' | 'texto' | 'peligro' | 'peligro-secundario'
 
 const VARIANTES: Record<Variante, string> = {
   principal: 'bg-terracota text-sobre-terracota hover:brightness-95 active:brightness-90',
   secundario: 'border border-borde-campo bg-superficie text-tinta hover-tinta',
   texto: 'text-terracota-texto hover-tinta',
   peligro: 'bg-error text-sobre-error hover:brightness-95 active:brightness-90',
+  'peligro-secundario': 'border border-borde-campo bg-superficie text-error hover-tinta',
 }
 
 interface BotonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -284,15 +286,39 @@ export function Dato({ icono: Icono, children, titulo }: { icono: LucideIcon; ch
  * cursor o al enfocarlo con el teclado. El texto sigue en el DOM y describe el botón para lectores de pantalla.
  * Cumple WCAG 1.4.13: se cierra con Escape y se puede pasar el cursor sobre el texto sin que desaparezca.
  */
+type Alineacion = 'centro' | 'inicio' | 'fin'
+
+/** Margen mínimo entre el globo y el borde de la ventana. */
+const MARGEN_GLOBO = 8
+
 export function Ayuda({ children, etiqueta = 'Más información' }: { children: ReactNode; etiqueta?: string }) {
   const id = useId()
+  const globo = useRef<HTMLSpanElement>(null)
   const [abierta, setAbierta] = useState(false)
+  const [alineacion, setAlineacion] = useState<Alineacion>('centro')
+
+  // Centrado bajo la «i», salvo que se salga de la ventana: entonces se pega al lado que tiene espacio.
+  useLayoutEffect(() => {
+    if (!abierta) return
+    const caja = globo.current?.getBoundingClientRect()
+    if (!caja) return
+    const anchoVentana = document.documentElement.clientWidth || window.innerWidth
+    if (caja.right > anchoVentana - MARGEN_GLOBO) setAlineacion('fin')
+    else if (caja.left < MARGEN_GLOBO) setAlineacion('inicio')
+  }, [abierta])
+
+  function abrir() {
+    if (abierta) return
+    setAlineacion('centro')
+    setAbierta(true)
+  }
+
   return (
     <span
       className="relative inline-flex align-middle"
-      onMouseEnter={() => setAbierta(true)}
+      onMouseEnter={abrir}
       onMouseLeave={() => setAbierta(false)}
-      onFocus={() => setAbierta(true)}
+      onFocus={abrir}
       onBlur={() => setAbierta(false)}
       onKeyDown={(e) => {
         if (e.key === 'Escape' && abierta) {
@@ -309,12 +335,17 @@ export function Ayuda({ children, etiqueta = 'Más información' }: { children: 
       >
         <Info aria-hidden="true" className="size-4" />
       </button>
+      {/* Cerrado va con `hidden` (no `invisible`): así no ensancha la página. aria-describedby lee el texto igual. */}
       <span
+        ref={globo}
         id={id}
         role="tooltip"
         className={cx(
-          'absolute left-1/2 top-full z-20 w-max max-w-64 -translate-x-1/2 rounded-campo border border-borde bg-superficie px-3 py-2 text-xs font-normal text-tinta shadow-panel',
-          !abierta && 'invisible',
+          'absolute top-full z-20 w-max max-w-[min(16rem,calc(100vw-1rem))] rounded-campo border border-borde bg-superficie px-3 py-2 text-xs font-normal text-tinta shadow-panel',
+          alineacion === 'centro' && 'left-1/2 -translate-x-1/2',
+          alineacion === 'inicio' && 'left-0',
+          alineacion === 'fin' && 'right-0',
+          !abierta && 'hidden',
         )}
       >
         {children}

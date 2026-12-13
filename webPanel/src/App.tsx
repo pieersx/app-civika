@@ -36,9 +36,9 @@ function Puerta() {
     case 'error':
       return <ErrorSesion error={estado.error} />
     case 'mfa_alta':
-      return <AltaMfa usuario={estado.usuario} />
+      return <AltaMfa />
     case 'mfa_desafio':
-      return <DesafioMfa usuario={estado.usuario} factorId={estado.factorId} />
+      return <DesafioMfa factorId={estado.factorId} />
     case 'lista':
       if (recuperacion) return <CambiarContrasena />
       return (

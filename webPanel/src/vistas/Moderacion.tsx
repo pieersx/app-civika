@@ -86,7 +86,8 @@ export function Moderacion() {
                       {incidente.denuncias_pendientes > 0 && (
                         <span className="inline-flex items-center gap-1 text-sm font-bold text-error">
                           <Flag aria-hidden="true" className="size-4" />
-                          {incidente.denuncias_pendientes} {incidente.denuncias_pendientes === 1 ? 'denuncia' : 'denuncias'}
+                          {incidente.denuncias_pendientes}{' '}
+                          {incidente.denuncias_pendientes === 1 ? 'denuncia pendiente' : 'denuncias pendientes'}
                         </span>
                       )}
                     </span>
@@ -139,15 +140,17 @@ function ListaDenuncias() {
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
                 <EtiquetaEstado estado={denuncia.estado} />
                 <Dato icono={Flag}>
-                  {denuncia.denuncias_incidente} {denuncia.denuncias_incidente === 1 ? 'denuncia' : 'denuncias'} en este incidente
+                  {denuncia.denuncias_incidente} {denuncia.denuncias_incidente === 1 ? 'denuncia pendiente' : 'denuncias pendientes'}
                 </Dato>
               </div>
-              <p className="text-base font-bold text-tinta">
-                <Link to={`/incidentes/${denuncia.incidente_id}`} className="text-terracota-texto underline underline-offset-2">
-                  {denuncia.codigo}
-                </Link>{' '}
-                · {denuncia.titulo}
-              </p>
+              {/* El enlace cubre código y título, como en «En revisión». */}
+              <Link
+                to={`/incidentes/${denuncia.incidente_id}`}
+                className="-mx-1 flex flex-col rounded-campo px-1 text-base font-bold text-tinta underline-offset-2 hover:underline"
+              >
+                <span>{denuncia.titulo}</span>
+                <span className="text-sm font-normal text-tinta-suave">{denuncia.codigo}</span>
+              </Link>
               <p className="whitespace-pre-wrap break-words text-sm text-tinta">
                 <span className="font-bold">Motivo: </span>
                 {denuncia.motivo}

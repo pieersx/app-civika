@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Aviso, Boton, Campo, Cargando, Esqueleto } from '../componentes/ui'
 import { mensajeDeError } from '../lib/errores'
 import { supabase } from '../lib/supabase'
-import { useSesion, type UsuarioPanel } from './contexto'
+import { useSesion } from './contexto'
 import { MarcoAcceso } from './MarcoAcceso'
 
 function soloDigitos(valor: string): string {
@@ -62,12 +62,9 @@ function FormularioCodigo({ factorId, etiquetaBoton }: FormularioCodigoProps) {
   )
 }
 
-export function DesafioMfa({ usuario, factorId }: { usuario: UsuarioPanel; factorId: string }) {
+export function DesafioMfa({ factorId }: { factorId: string }) {
   return (
-    <MarcoAcceso
-      titulo="Escribe tu código"
-      descripcion={`${usuario.nombre}, ábrelo en tu app de autenticación.`}
-    >
+    <MarcoAcceso titulo="Escribe tu código" descripcion="Abre tu app de autenticación.">
       <FormularioCodigo factorId={factorId} etiquetaBoton="Verificar código" />
     </MarcoAcceso>
   )
@@ -102,7 +99,7 @@ async function crearFactor(): Promise<Alta> {
   return { factorId: data.id, qr: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`, secreto: data.totp.secret }
 }
 
-export function AltaMfa({ usuario }: { usuario: UsuarioPanel }) {
+export function AltaMfa() {
   const { cerrarSesion } = useSesion()
   const [alta, setAlta] = useState<Alta | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -117,10 +114,7 @@ export function AltaMfa({ usuario }: { usuario: UsuarioPanel }) {
   }, [intento])
 
   return (
-    <MarcoAcceso
-      titulo="Activa el segundo factor"
-      descripcion={`${usuario.nombre}, el panel pide un código además de tu contraseña.`}
-    >
+    <MarcoAcceso titulo="Activa el segundo factor" descripcion="El panel pide un código además de tu contraseña.">
       {error ? (
         <div className="flex flex-col gap-4">
           <Aviso tono="error">{error}</Aviso>
@@ -146,7 +140,7 @@ export function AltaMfa({ usuario }: { usuario: UsuarioPanel }) {
           <ol className="flex list-decimal flex-col gap-3 pl-5 text-base text-tinta marker:font-bold">
             <li>Instala una app de autenticación (Google Authenticator, Aegis…).</li>
             <li>
-              Escanea este código QR con la app.
+              Escanea este código QR.
               {/* El QR va sobre blanco en los dos temas: así lo lee cualquier cámara. */}
               <img
                 src={alta.qr}
@@ -163,7 +157,7 @@ export function AltaMfa({ usuario }: { usuario: UsuarioPanel }) {
                 </code>
               </details>
             </li>
-            <li>Escribe el código de 6 dígitos que muestra la app.</li>
+            <li>Escribe el código de 6 dígitos.</li>
           </ol>
           <FormularioCodigo factorId={alta.factorId} etiquetaBoton="Activar y entrar" />
         </div>

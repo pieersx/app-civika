@@ -15,6 +15,7 @@ import {
   ErrorVista,
   EstadoVacio,
   Esqueleto,
+  Ayuda,
   Selector,
   Tarjeta,
 } from '../componentes/ui'
@@ -136,7 +137,8 @@ function Contenido({ incidente }: { incidente: IncidentePanel }) {
                 {acciones.map((accion) => (
                   <Boton
                     key={accion.hacia}
-                    variante={accion.tono === 'principal' ? 'principal' : accion.tono === 'peligro' ? 'peligro' : 'secundario'}
+                    // Lo destructivo no compite con la acción principal: el relleno rojo queda para confirmar en el diálogo.
+                    variante={accion.tono === 'principal' ? 'principal' : accion.tono === 'peligro' ? 'peligro-secundario' : 'secundario'}
                     onClick={() => setTransicion(accion)}
                   >
                     {accion.etiqueta}
@@ -170,11 +172,15 @@ function Contenido({ incidente }: { incidente: IncidentePanel }) {
             <dl className="mt-4 grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
               <Dato2 etiqueta="Categoría" valor={incidente.categoria} />
               <Dato2 etiqueta="Zona" valor={incidente.zona} />
-              <Dato2 etiqueta="Entidad" valor={incidente.entidad ?? 'Sin asignar'} />
+              <Dato2 etiqueta="Entidad" valor={incidente.entidad ?? 'Sin entidad'} />
               <Dato2 etiqueta="Reportado" valor={formatearFechaHora(incidente.creado_en)} />
               {incidente.cerrado_en && <Dato2 etiqueta="Cerrado" valor={formatearFechaHora(incidente.cerrado_en)} />}
               <Dato2 etiqueta="Plazo objetivo" valor={`${incidente.plazo_objetivo_dias} días`} />
-              <Dato2 etiqueta="Prioridad" valor={String(incidente.prioridad)} />
+              <Dato2
+                etiqueta="Prioridad"
+                valor={String(incidente.prioridad)}
+                ayuda="Sube con el peso de la categoría, los apoyos y los días abierto; suma 20 si se vence el plazo."
+              />
               {incidente.duplicado_de && <Dato2 etiqueta="Estado de duplicado" valor="Duplicado de otro incidente" />}
             </dl>
           </Tarjeta>
@@ -211,10 +217,13 @@ function Contenido({ incidente }: { incidente: IncidentePanel }) {
   )
 }
 
-function Dato2({ etiqueta, valor }: { etiqueta: string; valor: string }) {
+function Dato2({ etiqueta, valor, ayuda }: { etiqueta: string; valor: string; ayuda?: string }) {
   return (
     <div>
-      <dt className="text-tinta-suave">{etiqueta}</dt>
+      <dt className={ayuda ? '-my-3 flex items-center text-tinta-suave' : 'text-tinta-suave'}>
+        {etiqueta}
+        {ayuda && <Ayuda etiqueta={`Qué es «${etiqueta}»`}>{ayuda}</Ayuda>}
+      </dt>
       <dd className="font-bold text-tinta">{valor}</dd>
     </div>
   )
@@ -467,7 +476,7 @@ function Fotos({ incidente }: { incidente: IncidentePanel }) {
         </ul>
       )}
       {ampliada?.url && (
-        <Dialogo titulo="Foto del incidente" alCerrar={() => setAmpliada(null)}>
+        <Dialogo titulo="Foto del incidente" ancho="amplio" alCerrar={() => setAmpliada(null)}>
           <img src={ampliada.url} alt="Foto del incidente ampliada" className="max-h-[70dvh] w-full object-contain" />
         </Dialogo>
       )}

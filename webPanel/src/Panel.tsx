@@ -84,10 +84,10 @@ export default function Panel() {
         <Navegacion secciones={secciones} movil={false} />
         <div className="mt-auto flex flex-col gap-3">
           <div className="flex items-start gap-1 rounded-campo border border-borde py-1 pl-3 pr-1">
-            <div className="min-w-0 flex-1 py-2">
+            {/* El correo queda en el title: nombre y rol bastan para saber con qué cuenta se entró. */}
+            <div className="min-w-0 flex-1 py-2" title={usuario.correo}>
               <p className="truncate text-sm font-bold text-tinta">{usuario.nombre}</p>
               <p className="truncate text-sm text-tinta-suave">{rolTexto}</p>
-              <p className="truncate text-xs text-tinta-suave">{usuario.correo}</p>
             </div>
             <ConmutadorTema abrirHacia="arriba" alinear="fin" />
           </div>

@@ -3,6 +3,7 @@
 
 import { X } from 'lucide-react'
 import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { cx } from '../lib/cx'
 import { BotonIcono } from './ui'
 
 interface DialogoProps {
@@ -13,9 +14,11 @@ interface DialogoProps {
   children: ReactNode
   /** Impide cerrar (Escape, clic fuera) mientras se guarda. */
   bloqueado?: boolean
+  /** `amplio`: hasta 64 rem en pantallas medianas, para ver una foto. */
+  ancho?: 'normal' | 'amplio'
 }
 
-export function Dialogo({ titulo, descripcion, alCerrar, children, bloqueado = false }: DialogoProps) {
+export function Dialogo({ titulo, descripcion, alCerrar, children, bloqueado = false, ancho = 'normal' }: DialogoProps) {
   const ref = useRef<HTMLDialogElement>(null)
   const idTitulo = useId()
   const idDescripcion = useId()
@@ -45,7 +48,11 @@ export function Dialogo({ titulo, descripcion, alCerrar, children, bloqueado = f
         // Clic en el velo (fuera del contenido).
         if (evento.target === ref.current && !bloqueado) alCerrar()
       }}
-      className="fixed inset-x-0 bottom-0 top-auto m-0 max-h-[92dvh] w-full max-w-none animate-entrar overflow-hidden rounded-t-hoja bg-superficie p-0 text-tinta shadow-panel open:flex open:flex-col sm:inset-0 sm:m-auto sm:h-fit sm:max-h-[88dvh] sm:w-[min(32rem,calc(100vw-2rem))] sm:rounded-tarjeta"
+      className={cx(
+        // El borde separa el diálogo del velo en el tema oscuro, donde la sombra apenas se ve.
+        'fixed inset-x-0 bottom-0 top-auto m-0 max-h-[92dvh] w-full max-w-none animate-entrar overflow-hidden rounded-t-hoja border border-borde bg-superficie p-0 text-tinta shadow-panel open:flex open:flex-col sm:inset-0 sm:m-auto sm:h-fit sm:max-h-[88dvh] sm:rounded-tarjeta',
+        ancho === 'amplio' ? 'sm:w-[min(64rem,calc(100vw-2rem))]' : 'sm:w-[min(32rem,calc(100vw-2rem))]',
+      )}
     >
       <header className="flex shrink-0 items-start gap-2 border-b border-borde bg-superficie py-2 pl-4 pr-2 sm:pl-5">
         <div className="min-w-0 flex-1 py-2">

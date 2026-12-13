@@ -199,6 +199,8 @@
     background: var(--arena);
     color: var(--tinta);
     -webkit-text-size-adjust: 100%;
+    /* Reserva el canal de la barra de desplazamiento: abrir un diálogo no mueve el contenido. */
+    scrollbar-gutter: stable;
   }
 
   body {

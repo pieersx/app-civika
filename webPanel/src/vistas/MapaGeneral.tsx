@@ -1,6 +1,6 @@
 import { MapPin } from 'lucide-react'
 import { useMemo } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { useNavigate } from 'react-router'
 import { FormaEstado } from '../componentes/Estado'
 import { Mapa, type PuntoMapa } from '../componentes/Mapa'
 import { Ayuda, Cargando, ErrorVista, EstadoVacio, Esqueleto } from '../componentes/ui'
@@ -29,14 +29,7 @@ export function MapaGeneral() {
 
   return (
     <>
-      <Encabezado
-        titulo="Mapa"
-        acciones={
-          <Link to="/incidentes" className="inline-flex min-h-11 items-center text-sm font-bold text-terracota-texto underline underline-offset-2">
-            Ver como lista
-          </Link>
-        }
-      />
+      <Encabezado titulo="Mapa" />
       {incidentes.isPending ? (
         <Cargando texto="Cargando el mapa…">
           <Esqueleto className="h-[60dvh] w-full rounded-tarjeta" />
@@ -44,7 +37,7 @@ export function MapaGeneral() {
       ) : incidentes.isError ? (
         <ErrorVista error={incidentes.error} alReintentar={() => void incidentes.refetch()} />
       ) : puntos.length === 0 ? (
-        <EstadoVacio icono={MapPin} titulo="Aún no hay incidentes para ubicar" />
+        <EstadoVacio icono={MapPin} titulo="Sin incidentes para ubicar" />
       ) : (
         <>
           <Mapa

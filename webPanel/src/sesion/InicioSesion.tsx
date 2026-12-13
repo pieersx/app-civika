@@ -45,7 +45,7 @@ function Entrar({ correo, setCorreo, alRecuperar }: PropsCorreo & { alRecuperar:
   }
 
   return (
-    <MarcoAcceso titulo="Inicia sesión">
+    <MarcoAcceso titulo="Iniciar sesión">
       <form onSubmit={enviar} className="flex flex-col gap-4" noValidate>
         {caducado && !error && <Aviso tono="atencion">El enlace para cambiar la contraseña caducó o ya se usó. Pide uno nuevo.</Aviso>}
         {error && <Aviso tono="error">{error}</Aviso>}

@@ -17,7 +17,7 @@ describe('calcularPlazo', () => {
   it('abierto y dentro del plazo', () => {
     const plazo = calcularPlazo(incidente({}), AHORA)
     expect(plazo).toMatchObject({ situacion: 'en_plazo', dias: 3, restantes: 4, vencido: false })
-    expect(plazo.texto).toBe('3 de 7 días')
+    expect(plazo.texto).toBe('Quedan 4 días')
   })
 
   it('el día exacto del plazo todavía no está vencido (igual que indicadores_panel)', () => {
@@ -38,10 +38,10 @@ describe('calcularPlazo', () => {
     expect(plazo.texto).toBe('Vencido hace 3 días')
   })
 
-  it('usa el singular', () => {
+  it('usa el singular y el mínimo de «Quedan»', () => {
     expect(calcularPlazo(incidente({ creado_en: '2026-11-05T17:00:00Z' }), AHORA).texto).toBe('Vencido hace 1 día')
-    expect(calcularPlazo(incidente({ creado_en: '2026-11-12T17:00:00Z', plazo_objetivo_dias: 5 }), AHORA).texto).toBe(
-      '1 de 5 días',
+    expect(calcularPlazo(incidente({ creado_en: '2026-11-11T17:00:00Z', plazo_objetivo_dias: 4 }), AHORA).texto).toBe(
+      'Quedan 2 días',
     )
   })
 

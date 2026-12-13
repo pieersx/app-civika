@@ -71,5 +71,6 @@ export function calcularPlazo(incidente: DatosDePlazo, ahora: Date = new Date())
       texto: restantes === 0 ? 'Vence hoy' : 'Vence mañana',
     }
   }
-  return { ...base, situacion: 'en_plazo', dias: abiertos, restantes, texto: `${abiertos} de ${dias(objetivo)}` }
+  // Aquí quedan 2 días o más: con 1 o 0 ya dice «Vence mañana» o «Vence hoy».
+  return { ...base, situacion: 'en_plazo', dias: abiertos, restantes, texto: `Quedan ${restantes} días` }
 }

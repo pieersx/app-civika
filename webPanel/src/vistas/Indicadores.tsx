@@ -18,6 +18,10 @@ function dias(valor: number | null): string {
   return `${valor.toLocaleString('es-PE', { maximumFractionDigits: 1 })} ${valor === 1 ? 'día' : 'días'}`
 }
 
+function textoResueltos(n: number): string {
+  return n === 1 ? '1 resuelto' : `${n} resueltos`
+}
+
 function porcentaje(valor: number | null): string {
   return valor === null ? '–' : `${valor.toLocaleString('es-PE', { maximumFractionDigits: 1 })} %`
 }
@@ -111,36 +115,39 @@ function SerieSemanal({ serie }: { serie: PuntoSerie[] }) {
           Resueltos
         </li>
       </ul>
-      <svg viewBox={`0 0 ${ancho} ${alto}`} role="img" aria-label="Incidentes creados y resueltos por semana. Los datos están en la tabla de abajo." className="h-auto w-full">
-        <defs>
-          <pattern id="rayas" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-            <rect width="6" height="6" fill="var(--superficie)" />
-            <rect width="3" height="6" fill="var(--datos)" />
-          </pattern>
-        </defs>
-        {[0, tope / 2, tope].map((marca) => (
-          <g key={marca}>
-            <line x1={margenIzq} x2={ancho} y1={y(marca)} y2={y(marca)} stroke="var(--borde)" strokeWidth="1" />
-            <text x={margenIzq - 6} y={y(marca) + 4} textAnchor="end" fontSize="11" fill="var(--tinta-suave)">
-              {marca}
-            </text>
-          </g>
-        ))}
-        {serie.map((punto, i) => {
-          const x0 = margenIzq + i * paso + paso / 2
-          const creados = num(punto.creados)
-          const resueltos = num(punto.resueltos)
-          return (
-            <g key={punto.semana}>
-              <rect x={x0 - barra - 1} y={y(creados)} width={barra} height={alto - margenInf - y(creados)} rx="3" fill="var(--datos)" />
-              <rect x={x0 + 1} y={y(resueltos)} width={barra} height={alto - margenInf - y(resueltos)} rx="3" fill="url(#rayas)" stroke="var(--datos)" strokeWidth="1.5" />
-              <text x={x0} y={alto - 10} textAnchor="middle" fontSize="11" fill="var(--tinta-suave)">
-                {formatearSemana(punto.semana)}
+      {/* En pantallas estrechas el gráfico no se encoge hasta volverse ilegible: se desplaza dentro de su tarjeta. */}
+      <div tabIndex={0} role="group" aria-label="Gráfico semanal" className="overflow-x-auto rounded-campo">
+        <svg viewBox={`0 0 ${ancho} ${alto}`} role="img" aria-label="Incidentes creados y resueltos por semana. Los datos están en la tabla de abajo." className="h-auto w-full min-w-[32rem]">
+          <defs>
+            <pattern id="rayas" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <rect width="6" height="6" fill="var(--superficie)" />
+              <rect width="3" height="6" fill="var(--datos)" />
+            </pattern>
+          </defs>
+          {[0, tope / 2, tope].map((marca) => (
+            <g key={marca}>
+              <line x1={margenIzq} x2={ancho} y1={y(marca)} y2={y(marca)} stroke="var(--borde)" strokeWidth="1" />
+              <text x={margenIzq - 6} y={y(marca) + 4} textAnchor="end" fontSize="11" fill="var(--tinta-suave)">
+                {marca}
               </text>
             </g>
-          )
-        })}
-      </svg>
+          ))}
+          {serie.map((punto, i) => {
+            const x0 = margenIzq + i * paso + paso / 2
+            const creados = num(punto.creados)
+            const resueltos = num(punto.resueltos)
+            return (
+              <g key={punto.semana}>
+                <rect x={x0 - barra - 1} y={y(creados)} width={barra} height={alto - margenInf - y(creados)} rx="3" fill="var(--datos)" />
+                <rect x={x0 + 1} y={y(resueltos)} width={barra} height={alto - margenInf - y(resueltos)} rx="3" fill="url(#rayas)" stroke="var(--datos)" strokeWidth="1.5" />
+                <text x={x0} y={alto - 10} textAnchor="middle" fontSize="11" fill="var(--tinta-suave)">
+                  {formatearSemana(punto.semana)}
+                </text>
+              </g>
+            )
+          })}
+        </svg>
+      </div>
       <details className="mt-2">
         <summary className="inline-flex min-h-11 items-center text-sm font-bold text-terracota-texto">Ver los datos en una tabla</summary>
         <div className="overflow-x-auto">
@@ -188,9 +195,7 @@ function Contenido({ datos }: { datos: DatosIndicadores }) {
   if (total === 0) {
     return (
       <Tarjeta>
-        <EstadoVacio icono={ChartColumn} titulo="Todavía no hay datos en este periodo">
-          Prueba con un periodo más largo.
-        </EstadoVacio>
+        <EstadoVacio icono={ChartColumn} titulo="Sin datos en este periodo" />
       </Tarjeta>
     )
   }
@@ -226,14 +231,14 @@ function Contenido({ datos }: { datos: DatosIndicadores }) {
               clave: c.categoria_id,
               etiqueta: c.categoria,
               valor: num(c.total),
-              detalle: `${num(c.resueltos)} resueltos`,
+              detalle: textoResueltos(num(c.resueltos)),
             }))}
           />
         </Seccion>
         <Seccion
-          titulo="Resueltos dentro del plazo, por categoría"
+          titulo="Plazo por categoría"
           id="plazo-categoria"
-          ayuda="«–»: la categoría aún no tiene incidentes resueltos en el periodo."
+          ayuda="Porcentaje de resueltos dentro del plazo. «–»: la categoría aún no tiene resueltos en el periodo."
         >
           <Barras
             descripcion="Porcentaje de resueltos dentro del plazo, por categoría"
@@ -260,13 +265,13 @@ function Contenido({ datos }: { datos: DatosIndicadores }) {
             clave: z.zona_id,
             etiqueta: z.zona,
             valor: num(z.total),
-            detalle: `${num(z.resueltos)} resueltos · ${porcentaje(z.pct_dentro_plazo)} en plazo`,
+            detalle: `${textoResueltos(num(z.resueltos))} · ${porcentaje(z.pct_dentro_plazo)} en plazo`,
           }))}
         />
       </Seccion>
 
-      <Seccion titulo="Creados y resueltos por semana" id="serie">
-        {serie.length === 0 ? <EstadoVacio titulo="Sin semanas para mostrar" compacto /> : <SerieSemanal serie={serie} />}
+      <Seccion titulo="Evolución semanal" id="serie">
+        {serie.length === 0 ? <EstadoVacio titulo="Sin datos en este periodo" compacto /> : <SerieSemanal serie={serie} />}
       </Seccion>
     </div>
   )
