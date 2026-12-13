@@ -36,10 +36,14 @@ Las contraseñas están en `.env.e2e` (fuera de git): se escriben **fuera de cá
 
 | Cuenta | Para qué |
 |---|---|
-| `ciudadano.demo@civika.test` | La ciudadana que reporta y recibe el push (celular principal) |
-| `vecino1.demo@civika.test` | Apoya el reporte para mostrar el duplicado (segundo celular o emulador) |
+| `ciudadano.demo@civika.test` | La ciudadana que reporta y recibe el push (celular principal). Ya es autora de `DEMO-002`, `005`, `012` y `017`, apoya `003`, `007` y `019`, y tiene 9 notificaciones (3 sin leer) |
+| `vecino1.demo@civika.test` | Apoya el reporte para mostrar el duplicado (segundo celular o emulador). Ya apoya `003`, `009` y `017` |
 | `unmsm.demo@civika.test` | La entidad UNMSM en el panel, con MFA |
-| `moderacion.demo@civika.test` | Moderación en el panel, con MFA |
+| `moderacion.demo@civika.test` | Moderación en el panel, con MFA. En su cola: `DEMO-002` y `021` en revisión y 2 denuncias |
+
+Esos datos los crea `supabase/demo.sql` (ver su cabecera), ya cargado en producción. **No lo recargues entre una
+grabación y otra:** vuelve a crear los casos `DEMO-…` con fechas nuevas, y aborta si hay reportes que no son de
+demostración (por ejemplo, el que se hace en el video 2).
 
 ## Cómo grabar
 
@@ -133,7 +137,7 @@ scrcpy --record video.mp4 --max-size 1080 --show-touches --stay-awake
 | 6:10–6:40 | scrcpy: llega el **push** «Estado de reportes»; tocarlo: el detalle ya dice «En atención» | «Me llega el aviso al celular y la línea de tiempo avanza. Si el push fallara, el aviso queda en la campana». |
 | 6:40–7:00 | **Mapa** de la app: alejar para ver los grupos; acercar; tocar un marcador | «Google Maps con agrupación: de lejos los marcadores se juntan con un número; al acercarte se separan». |
 | 7:00–7:30 | **Modo avión**: Inicio dice «Sin conexión». Crear un reporte: «Guardado: se enviará al volver la señal». Quitar el modo avión | «Sin señal, la app muestra la última lista guardada. El reporte se guarda con Room y WorkManager lo envía solo». |
-| 7:30–7:50 | Un caso resuelto: «Resuelto en N días» y «¿Sigue arreglado?» | «Cuando se resuelve, quienes lo siguen confirman que sigue arreglado». |
+| 7:30–7:50 | `DEMO-007`, resuelto y apoyado por Ana: «Resuelto en N días», el mensaje de UNMSM y «¿Sigue arreglado?» | «Cuando se resuelve, quienes lo siguen confirman que sigue arreglado». |
 | 7:50–8:00 | Pantalla de inicio: el **widget**; tocar «Reportar» | «Y el widget, hecho con Glance: el estado de mi último reporte y un botón que abre la cámara». |
 
 ---

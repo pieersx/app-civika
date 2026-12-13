@@ -25,6 +25,16 @@ escriben fuera de cámara o con el gestor de contraseñas.
 | `unmsm.demo@civika.test` | Entidad (UNMSM) | Panel, ventana 1 | Cambia el caso a «En atención» |
 | `moderacion.demo@civika.test` | Moderación | Panel, ventana 2 (perfil o ventana privada aparte) | Revisa la cola y las denuncias |
 
+**Lo que cada cuenta ya trae** (lo crea `supabase/demo.sql`, cargado en producción; se reproduce igual en cada carga):
+
+| Cuenta | Datos de partida |
+|---|---|
+| `ciudadano.demo` | Autora de `DEMO-002` (en revisión), `005` (derivado), `012` (resuelto) y `017` (en atención). Apoya `003`, `007` y `019`. 9 notificaciones, 3 sin leer. |
+| `vecino1.demo` | Apoya `003`, `009` y `017`. Verificó `009` como «sigue arreglado». Denunció el reporte de `DEMO-023`. |
+| `vecino2.demo` | Apoya `012`, `013` y `017`. Verificó `013` como «sigue igual». Denunció `DEMO-021`. |
+| `unmsm.demo` | 3 comentarios públicos, en `007`, `015` y `017`. |
+| `moderacion.demo` | En su cola: `DEMO-002` y `021` en revisión, y las 2 denuncias pendientes. |
+
 - `unmsm.demo` y `moderacion.demo` tienen MFA obligatorio (TOTP en la app autenticadora del tech lead). Las dos
   sesiones se abren **antes** de empezar, cada una en su propio perfil del navegador: en la misma ventana, una sesión
   cierra la otra.
@@ -67,7 +77,8 @@ paso 10 (widget), paso 7 (resuelto), paso 9 (Transparencia; queda la lámina 8).
 
 - **Se muestra:** Inicio con la sesión ya abierta. Bajar despacio por «Problemas cerca»: cada tarjeta tiene la foto
   (o el ícono de su categoría), «Categoría · Entidad · a N m» y los apoyos con su ícono. Señalar la campana (la única
-  entrada a Notificaciones) y la tarjeta Transparencia (la única entrada a Transparencia).
+  entrada a Notificaciones, con 3 sin leer) y la tarjeta Transparencia (la única entrada a Transparencia). Si sobra
+  un segundo, «Mis reportes»: sus 4 casos, cada uno en un estado distinto.
 - **Se dice:** «En cada tarjeta se ve a quién le toca: UNMSM, la Municipalidad, Limpieza pública o Sedapal. Son
   entidades simuladas. Las fotos son reales, con licencia libre, y los casos están marcados DEMO».
 - **Plan B:** si Inicio muestra «Sin conexión», tocar reintentar; si sigue, pasar al video (tramo «Inicio»).
@@ -97,7 +108,7 @@ paso 10 (widget), paso 7 (resuelto), paso 9 (Transparencia; queda la lámina 8).
 - **Se dice:** «El código sirve para seguir el caso. El permiso se pide después del aviso, para no taparlo».
 - **Anota el código** `CVK-…` en un papel: se usa en el paso 5.
 - **Plan B:** si el envío queda «pendiente» (mala señal), decirlo como virtud: «queda en la cola y WorkManager lo
-  envía solo». Seguir con un caso `DEMO-…` derivado a UNMSM del campus (por ejemplo `DEMO-005`, residuos frente a
+  envía solo». Seguir con un caso `DEMO-…` derivado a UNMSM del campus: el suyo, `DEMO-005` (residuos frente a
   Medicina).
 
 ### Paso 4. Un vecino apoya: detección de duplicado (50 s) — `vecino1.demo`, segundo celular
@@ -129,20 +140,22 @@ paso 10 (widget), paso 7 (resuelto), paso 9 (Transparencia; queda la lámina 8).
 
 ### Paso 7. Un caso resuelto (40 s) — `ciudadano.demo`
 
-- **Se muestra:** un caso resuelto con fotos (por ejemplo `DEMO-007`, pista con grietas en el campus). En
-  «Seguimiento», «Resuelto en N días». Si Ana lo sigue, aparece «¿Sigue arreglado?».
+- **Se muestra:** `DEMO-007` (pista con grietas en el campus), que Ana apoya. En «Seguimiento», «Resuelto en N
+  días»; en «Mensajes de la entidad», el comentario de UNMSM; abajo, «¿Sigue arreglado?».
 - **Se dice:** «Cuando la entidad marca resuelto, quienes siguen el caso confirman. Si tres dicen que sigue igual, se
   reabre. Así se evitan cierres falsos».
-- **Plan B:** si «¿Sigue arreglado?» no aparece (Ana no sigue ese caso), mostrarlo en el segundo celular con
-  `vecino1.demo`, o solo contarlo.
+- **Plan B:** si «¿Sigue arreglado?» no aparece, abrir su propio caso resuelto, `DEMO-012`, o solo contarlo. Ojo:
+  no respondas en `DEMO-009` ni `DEMO-013`, que los vecinos ya verificaron.
 
 ### Paso 8. Panel: moderación (40 s) — `moderacion.demo`, panel ventana 2
 
 - **Se muestra:** cambiar a la ventana de moderación. «Moderación»: pestaña «En revisión» (por ejemplo `DEMO-002` y
-  `DEMO-021`) y pestaña «Denuncias pendientes». Luego «Mapa» (agrupación de Google Maps) e «Indicadores».
+  `DEMO-021`) y pestaña «Denuncias pendientes» (las 2 de los vecinos, sobre `DEMO-023` y `DEMO-021`). Luego «Mapa»
+  (agrupación de Google Maps) e «Indicadores».
 - **Se dice:** «La moderación es por excepción: lo que ninguna entidad reconoce o lo que los vecinos denuncian. Con 3
   denuncias un caso pasa solo a revisión».
-- **Plan B:** si no hay denuncias pendientes, decir que la pestaña se llena con la primera denuncia y seguir.
+- **Plan B:** si alguien ya resolvió las denuncias en el ensayo, decir que la pestaña se llena con la primera
+  denuncia y seguir. No las resuelvas en el ensayo.
 
 ### Paso 9. Transparencia sin cuenta (30 s) — segundo celular, sin sesión
 
@@ -188,7 +201,7 @@ scrcpy --record=demo.mp4 --show-touches --stay-awake --max-size=1600 --video-bit
 2. **Datos:** red de la sala probada abriendo el panel publicado; datos móviles activos en los celulares como
    respaldo. Modo avión **desactivado**.
 3. **Celular principal:** APK v1.2.0 instalado, sesión de `ciudadano.demo` abierta, ubicación con precisión alta.
-   En «Mis reportes» están sus casos y la campana tiene avisos (si no, decirlo así en la demo, sin improvisar).
+   «Mis reportes» muestra `DEMO-002`, `005`, `012` y `017`, y la campana tiene 3 sin leer (no los abras antes).
 4. **Segundo celular:** sesión de `vecino1.demo` abierta (o el emulador listo en la laptop).
 5. **Panel con MFA:** ventana 1 con `unmsm.demo` y ventana 2 (otro perfil o ventana privada) con
    `moderacion.demo`, las dos ya pasadas por el segundo factor. Una pestaña más con el panel local, por si acaso.
@@ -200,8 +213,9 @@ scrcpy --record=demo.mp4 --show-touches --stay-awake --max-size=1600 --video-bit
 10. **Respaldo:** video pausado en 0:00 en otra ventana, carpeta de capturas abierta y las láminas en la lámina 1 con
     el cronómetro listo.
 
-> **No recargues `supabase/demo.sql` el día de la demo:** cada carga borra los apoyos, comentarios y denuncias que las
-> cuentas reales dejaron en los casos `DEMO-…`. El mapa del panel tiene un tope de 300 cargas al día (ADR-22): no
+> **No recargues `supabase/demo.sql` el día de la exposición:** cada carga vuelve a crear los casos `DEMO-…` desde
+> cero, con fechas nuevas, y borra lo que se haya hecho sobre ellos en el ensayo. Además aborta si la base tiene
+> incidentes que no son `DEMO-…` (el reporte de la demo en vivo cuenta): así nunca borra reportes reales. El mapa del panel tiene un tope de 300 cargas al día (ADR-22): no
 > recargues el panel de más en el ensayo.
 
 ## Plan B general
@@ -221,7 +235,7 @@ Las **capturas** de respaldo (una por paso) están en la misma carpeta que el vi
 | Pregunta | Respuesta corta |
 |---|---|
 | ¿Por qué no hay categoría de robos? | Porque ningún actor del sistema puede resolverlo: ni UNMSM ni la Municipalidad atienden un delito, y Cívika no es un canal de emergencias. Por eso la app dice «¿Robo o peligro? Llama al 105.» (ADR-26). |
-| ¿Los datos son reales? | Son de demostración: 24 casos marcados `DEMO-001` a `DEMO-024`, en todas las categorías y estados, en las 2 zonas. Las fotos sí son reales, con licencia libre de Wikimedia Commons (créditos en `supabase/demo/fotos/ATRIBUCIONES.md`), pero no son del campus. Las entidades son simuladas (ADR-12). |
+| ¿Los datos son reales? | Son de demostración: 24 casos marcados `DEMO-001` a `DEMO-024`, en todas las categorías y estados, en las 2 zonas. Las fotos sí son reales, con licencia libre de Wikimedia Commons (créditos en `supabase/demo/fotos/ATRIBUCIONES.md`), pero no son del campus. Las entidades son simuladas (ADR-12). Los apoyos, verificaciones, denuncias, comentarios y avisos de las cuentas demo también son de demostración, y se reproducen igual con `supabase/demo.sql`. |
 | ¿Qué pasa sin señal? | Inicio y el mapa muestran la última lista guardada con «Sin conexión». El reporte se guarda en Room y WorkManager lo envía solo cuando vuelve la red (ADR-6 y ADR-24). |
 | ¿Cómo se evita el duplicado? | Dos capas. Antes de enviar, la app muestra los parecidos cercanos de la misma categoría para «Apoyar ese»; el radio va de 25 a 50 m según la categoría, en 30 días, medido con PostGIS. Y cada envío lleva un `cliente_id` del celular: tres reintentos son un solo reporte. |
 | ¿Qué hace ML Kit y por qué no decide solo? | Mira la primera foto en el celular, sin internet, y propone una categoría si está seguro al 60 % o más. Puede equivocarse, y la categoría decide a quién le llega: por eso es un chip que el ciudadano acepta con un toque. Guardamos lo que sugirió para medir cuánto acierta (ADR-13). |
