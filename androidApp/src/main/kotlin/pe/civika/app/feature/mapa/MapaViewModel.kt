@@ -12,6 +12,7 @@ import kotlinx.coroutines.launch
 import pe.civika.app.device.Conectividad
 import pe.civika.app.device.alVolverLaRed
 import pe.civika.shared.data.IncidenteRepository
+import pe.civika.shared.data.urlsDePortadasDe
 import pe.civika.shared.domain.Categoria
 import pe.civika.shared.domain.ErrorCivika
 import pe.civika.shared.domain.FiltroMapa
@@ -31,6 +32,8 @@ data class MapaUiState(
     val verComoLista: Boolean = false,
     /** Sin señal: los incidentes son la última copia guardada, de esta fecha (RNF-11). `null` si llegaron de la red. */
     val guardadaEn: Instant? = null,
+    /** URL firmadas de las miniaturas de la lista, por ruta: llegan después de los incidentes (ver `urlDe`). */
+    val portadas: Map<String, String> = emptyMap(),
 ) {
     val visibles: List<Incidente> get() = filtrar(todos, filtro)
     val seleccionado: Incidente? get() = visibles.firstOrNull { it.id == seleccionadoId }
@@ -71,6 +74,9 @@ class MapaViewModel(
                 _estado.update {
                     it.copy(cargando = false, todos = lista.incidentes, categorias = lista.categorias, guardadaEn = lista.guardadaEn)
                 }
+                // El mapa ya se ve; las miniaturas de la vista en lista llegan después, firmadas en un solo lote.
+                val urls = incidentes.urlsDePortadasDe(lista.incidentes)
+                if (urls.isNotEmpty()) _estado.update { it.copy(portadas = it.portadas + urls) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: ErrorCivika) {

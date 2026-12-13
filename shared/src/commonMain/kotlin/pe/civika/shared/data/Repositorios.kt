@@ -70,6 +70,13 @@ interface IncidenteRepository {
 
     suspend fun misIncidentes(): List<MiIncidente>
 
+    /**
+     * URL firmadas de las miniaturas ([Incidente.fotoPortada]) con el JWT de quien pregunta (ADR-19), por ruta. Firma
+     * en una sola llamada las que no tenga en memoria y reutiliza las demás hasta poco antes de que venzan. Se puede
+     * llamar sin sesión. Nunca lanza: las que no se pudieron firmar no aparecen (la tarjeta muestra el ícono).
+     */
+    suspend fun urlsDePortadas(rutas: Collection<String>): Map<String, String>
+
     suspend fun buscarDuplicados(latitud: Double, longitud: Double, categoriaId: Int): List<PosibleDuplicado>
 
     /**
@@ -90,6 +97,12 @@ interface IncidenteRepository {
 
     /** «¿Sigue arreglado?». Devuelve el estado en que quedó el incidente (puede reabrirse). */
     suspend fun verificarResolucion(incidenteId: String, sigueResuelto: Boolean): Estado
+}
+
+/** Las URL de las portadas de [incidentes] en un solo lote ([IncidenteRepository.urlsDePortadas]). Nunca lanza. */
+suspend fun IncidenteRepository.urlsDePortadasDe(incidentes: List<Incidente>): Map<String, String> {
+    val rutas = incidentes.mapNotNull { it.fotoPortada }
+    return if (rutas.isEmpty()) emptyMap() else sinFallar { urlsDePortadas(rutas) }.orEmpty()
 }
 
 /**

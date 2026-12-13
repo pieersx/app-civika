@@ -22,6 +22,10 @@ import pe.civika.shared.data.FakeAuthRepository
 import pe.civika.shared.data.FakeColaReportesRepository
 import pe.civika.shared.data.FakeIncidenteRepository
 import pe.civika.shared.data.FakeNotificacionRepository
+import pe.civika.shared.data.IncidenteRepository
+import pe.civika.shared.domain.Incidente
+import pe.civika.shared.domain.ListaPublica
+import pe.civika.shared.domain.MiIncidente
 import pe.civika.shared.domain.EtiquetaImagen
 import pe.civika.shared.domain.Usuario
 import pe.civika.shared.domain.ZonaPiloto
@@ -131,5 +135,32 @@ class FakeAjustes : AjustesApp {
 
     override suspend fun marcarNotificacionesPreguntadas() {
         _preguntadas.value = true
+    }
+}
+
+/**
+ * Los incidentes de ejemplo con foto de portada (salvo los de [sinFoto]) y un fake que las «firma»: las pruebas ven
+ * cuántos lotes se pidieron y con qué rutas.
+ */
+class RepoConPortadas(
+    demo: DatosDemo,
+    private val sinFoto: Set<String> = emptySet(),
+    private val fake: FakeIncidenteRepository = FakeIncidenteRepository(demo, firmarPortada = { "https://firmada/$it" }),
+) : IncidenteRepository by fake {
+
+    val lotes: List<List<String>> get() = fake.lotesDePortadas
+
+    private fun Incidente.conPortada() = if (id in sinFoto) this else copy(fotoPortada = rutaDe(id))
+
+    override suspend fun listar(): List<Incidente> = fake.listar().map { it.conPortada() }
+
+    override suspend fun listarConOrigen(): ListaPublica =
+        fake.listarConOrigen().let { lista -> lista.copy(incidentes = lista.incidentes.map { it.conPortada() }) }
+
+    override suspend fun misIncidentes(): List<MiIncidente> =
+        fake.misIncidentes().map { it.copy(incidente = it.incidente.conPortada()) }
+
+    companion object {
+        fun rutaDe(incidenteId: String) = "uid-autor/$incidenteId/0.jpg"
     }
 }

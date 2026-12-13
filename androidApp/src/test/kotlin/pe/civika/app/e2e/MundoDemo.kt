@@ -30,6 +30,7 @@ import pe.civika.shared.data.FakeGeocodificador
 import pe.civika.shared.data.FakeIncidenteRepository
 import pe.civika.shared.data.FakeNotificacionRepository
 import pe.civika.shared.data.FakeReporteRepository
+import pe.civika.shared.data.IncidenteRepository
 import pe.civika.shared.di.Repositorios
 import pe.civika.shared.domain.ZonaPiloto
 import kotlin.time.Clock
@@ -64,6 +65,9 @@ class MundoDemo(contexto: Context) {
 
     val auth = FakeAuthRepository(demo)
     val incidentes = FakeIncidenteRepository(demo)
+
+    /** El repositorio de incidentes que usa la app; cámbialo antes de [PruebaE2E.arrancarApp] (p. ej. con fotos). */
+    var incidentesDeLaApp: IncidenteRepository = incidentes
     val reportes = FakeReporteRepository(demo)
     val notificaciones = FakeNotificacionRepository(demo)
 
@@ -78,7 +82,7 @@ class MundoDemo(contexto: Context) {
         single {
             Repositorios(
                 auth = AuthConRed(auth, red),
-                incidentes = IncidentesConRed(incidentes, red),
+                incidentes = IncidentesConRed({ incidentesDeLaApp }, red),
                 reportes = ReportesConRed(reportes, red),
                 notificaciones = NotificacionesConRed(notificaciones, red),
                 geocodificador = GeocodificadorConRed(FakeGeocodificador(), red),

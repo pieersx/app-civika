@@ -151,6 +151,7 @@ private fun IncidenteDto.aIncidente(
         longitud = lon,
         creadoEn = creado,
         entidadCorta = entidadCorta,
+        fotoPortada = fotoPortada?.takeIf { it.isNotBlank() },
     )
 }
 

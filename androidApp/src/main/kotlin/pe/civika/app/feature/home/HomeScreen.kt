@@ -1,9 +1,7 @@
 package pe.civika.app.feature.home
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -19,7 +17,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Place
 import androidx.compose.material3.Badge
@@ -43,7 +40,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -57,15 +53,14 @@ import pe.civika.app.ui.components.ChipFiltro
 import pe.civika.app.ui.components.CivikaTextButton
 import pe.civika.app.ui.components.EstadoError
 import pe.civika.app.ui.components.EstadoVacio
-import pe.civika.app.ui.components.MetaIncidente
-import pe.civika.app.ui.components.descripcionIncidente
 import pe.civika.app.ui.components.SenalEstado
 import pe.civika.app.ui.components.TarjetaEnlace
+import pe.civika.app.ui.components.TarjetaIncidente
+import pe.civika.app.ui.components.urlDe
 import pe.civika.app.ui.components.encabezado
 import pe.civika.app.ui.components.mensaje
 import pe.civika.app.ui.theme.CivikaTheme
 import pe.civika.shared.domain.Incidente
-import pe.civika.shared.domain.IncidenteCercano
 
 /** Tablero `Inicio` del lienzo de mockups. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -176,7 +171,13 @@ private fun Contenido(
             }
         } else {
             items(cercanos, key = { it.incidente.id }) { cercano ->
-                TarjetaCercana(cercano, onClick = { onAbrirIncidente(cercano.incidente.id) }, Modifier.padding(horizontal = 16.dp))
+                TarjetaIncidente(
+                    cercano.incidente,
+                    onClick = { onAbrirIncidente(cercano.incidente.id) },
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    distanciaM = cercano.distanciaM,
+                    urlPortada = e.portadas.urlDe(cercano.incidente),
+                )
             }
         }
         item {
@@ -261,34 +262,6 @@ private fun TarjetaEnCurso(incidente: Incidente, onClick: () -> Unit, modifier: 
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-        }
-    }
-}
-
-/** Fila de «Cerca de ti»: miniatura, estado con su señal, título y «categoría · entidad · a X m» con los apoyos. */
-@Composable
-private fun TarjetaCercana(cercano: IncidenteCercano, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val incidente = cercano.incidente
-    val descripcion = descripcionIncidente(incidente, cercano.distanciaM)
-    Card(
-        onClick = onClick,
-        modifier = modifier.fillMaxWidth().semantics { contentDescription = descripcion },
-        shape = MaterialTheme.shapes.medium,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, CivikaTheme.colores.borde),
-    ) {
-        Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(
-                Modifier.size(72.dp).background(CivikaTheme.colores.borde, MaterialTheme.shapes.small),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(Icons.Rounded.Image, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                SenalEstado(incidente.estado)
-                Text(incidente.titulo, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                MetaIncidente(incidente, distanciaM = cercano.distanciaM)
-            }
         }
     }
 }

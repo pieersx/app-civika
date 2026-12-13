@@ -50,6 +50,7 @@ import pe.civika.app.ui.components.EstadoError
 import pe.civika.app.ui.components.EstadoVacio
 import pe.civika.app.ui.components.SinSesion
 import pe.civika.app.ui.components.TarjetaIncidente
+import pe.civika.app.ui.components.urlDe
 import pe.civika.app.ui.components.encabezado
 import pe.civika.app.ui.components.icono
 import pe.civika.app.ui.components.iconoDeCategoria
@@ -135,6 +136,7 @@ fun MisReportesScreen(
                                             TarjetaIncidente(
                                                 item.mi.incidente,
                                                 onClick = { onAbrirIncidente(item.mi.incidente.id) },
+                                                urlPortada = e.portadas.urlDe(item.mi.incidente),
                                                 descripcionExtra = relacion,
                                                 extra = {
                                                     Text(relacion, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary)

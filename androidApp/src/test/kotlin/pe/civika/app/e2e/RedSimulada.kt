@@ -66,7 +66,10 @@ class AuthConRed(private val real: AuthRepository, private val red: RedSimulada)
  * Como `SupabaseIncidenteRepository`, también `categorias()` necesita red: el repositorio real las vuelve a pedir
  * cada vez. Sin señal, la lista y las categorías las da la copia de `IncidentesConCache`, que va encima (ADR-24).
  */
-class IncidentesConRed(private val real: IncidenteRepository, private val red: RedSimulada) : IncidenteRepository {
+/** [actual] se consulta en cada llamada: una prueba puede cambiar el repositorio después de que Koin armó la app. */
+class IncidentesConRed(private val actual: () -> IncidenteRepository, private val red: RedSimulada) : IncidenteRepository {
+    private val real: IncidenteRepository get() = actual()
+
     override suspend fun listar() = red.exigir { real.listar() }
 
     override suspend fun categorias() = red.exigir { real.categorias() }
@@ -78,6 +81,10 @@ class IncidentesConRed(private val real: IncidenteRepository, private val red: R
     override suspend fun detalle(incidenteId: String) = red.exigir { real.detalle(incidenteId) }
 
     override suspend fun misIncidentes() = red.exigir { real.misIncidentes() }
+
+    /** Sin red no hay miniaturas, pero tampoco error: la tarjeta muestra el ícono de la categoría. */
+    override suspend fun urlsDePortadas(rutas: Collection<String>) =
+        if (red.conectada.value) real.urlsDePortadas(rutas) else emptyMap()
 
     override suspend fun buscarDuplicados(latitud: Double, longitud: Double, categoriaId: Int) =
         red.exigir { real.buscarDuplicados(latitud, longitud, categoriaId) }

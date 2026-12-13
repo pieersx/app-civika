@@ -20,6 +20,7 @@ import pe.civika.app.device.alVolverLaRed
 import pe.civika.shared.data.AuthRepository
 import pe.civika.shared.data.IncidenteRepository
 import pe.civika.shared.data.NotificacionRepository
+import pe.civika.shared.data.urlsDePortadasDe
 import pe.civika.shared.domain.Categoria
 import pe.civika.shared.domain.Coordenada
 import pe.civika.shared.domain.ErrorCivika
@@ -56,6 +57,8 @@ sealed interface HomeUiState {
         val refrescando: Boolean = false,
         /** Sin señal: la lista es la última copia guardada, de esta fecha (RNF-11). `null` si llegó de la red. */
         val guardadaEn: Instant? = null,
+        /** URL firmadas de las miniaturas, por ruta: llegan después de la lista (ver `urlDe`). */
+        val portadas: Map<String, String> = emptyMap(),
     ) : HomeUiState {
         val cercanos: List<IncidenteCercano> get() = cercaDeTi(incidentes, desde, filtro).take(MAX_CERCANOS)
 
@@ -80,6 +83,9 @@ class HomeViewModel(
 
     /** La carga en curso: una nueva la cancela, para que una respuesta vieja (p. ej. la copia) no pise a la nueva. */
     private var carga: Job? = null
+
+    /** La firma de miniaturas en curso. */
+    private var firma: Job? = null
 
     /** Se conserva entre recargas. */
     private var filtro: Int? = null
@@ -128,6 +134,15 @@ class HomeViewModel(
         carga = viewModelScope.launch { cargar(mostrarEsqueleto) }
     }
 
+    /** Aparte de la carga: un refresco no la deja a medias ni la carga espera a la red de Storage. */
+    private fun firmarPortadas(lista: List<Incidente>) {
+        firma?.cancel()
+        firma = viewModelScope.launch {
+            val urls = incidentes.urlsDePortadasDe(lista)
+            if (urls.isNotEmpty()) _estado.update { if (it is HomeUiState.Listo) it.copy(portadas = it.portadas + urls) else it }
+        }
+    }
+
     private suspend fun cargar(mostrarEsqueleto: Boolean) {
         if (mostrarEsqueleto) _estado.value = HomeUiState.Cargando
         val usuario = auth.sesion.value.usuario
@@ -140,6 +155,8 @@ class HomeViewModel(
                     if (usuario == null) 0 else sinFallar { notificaciones.listar().count { !it.leida } } ?: 0
                 }
                 val publica = lista.await()
+                // Las miniaturas que ya se veían se conservan al refrescar: no parpadean mientras se firman las nuevas.
+                val portadas = (_estado.value as? HomeUiState.Listo)?.portadas.orEmpty()
                 _estado.value = HomeUiState.Listo(
                     nombre = usuario?.nombre,
                     enCurso = enCurso.await(),
@@ -151,7 +168,10 @@ class HomeViewModel(
                     filtro = filtro,
                     noLeidas = noLeidas.await(),
                     guardadaEn = publica.guardadaEn,
+                    portadas = portadas,
                 )
+                // La lista ya se ve; las miniaturas llegan después, firmadas en un solo lote.
+                firmarPortadas(publica.incidentes)
             }
         } catch (e: CancellationException) {
             throw e

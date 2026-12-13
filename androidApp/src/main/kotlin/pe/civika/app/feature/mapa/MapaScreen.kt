@@ -49,6 +49,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -69,6 +70,8 @@ import pe.civika.app.ui.components.EstadoError
 import pe.civika.app.ui.components.EstadoVacio
 import pe.civika.app.ui.components.SenalEstado
 import pe.civika.app.ui.components.TarjetaIncidente
+import pe.civika.app.ui.components.MiniaturaIncidente
+import pe.civika.app.ui.components.urlDe
 import pe.civika.app.ui.components.glifo
 import pe.civika.app.ui.components.icono
 import pe.civika.app.ui.components.mensaje
@@ -140,6 +143,7 @@ fun MapaScreen(
             estado.error != null && estado.todos.isEmpty() -> EstadoError(estado.error!!.mensaje(), viewModel::cargar)
             estado.verComoLista -> ListaDelMapa(
                 incidentes = estado.visibles,
+                portadas = estado.portadas,
                 onAbrir = onAbrirIncidente,
                 onQuitarFiltros = viewModel::limpiarFiltros,
                 margenSuperior = altoSuperior + 8.dp,
@@ -190,7 +194,7 @@ fun MapaScreen(
             sheetState = rememberModalBottomSheetState(),
             containerColor = MaterialTheme.colorScheme.surface,
         ) {
-            ResumenIncidente(seleccionado) {
+            ResumenIncidente(seleccionado, estado.portadas.urlDe(seleccionado)) {
                 viewModel.seleccionar(null)
                 onAbrirIncidente(seleccionado.id)
             }
@@ -260,7 +264,13 @@ fun etiquetaFamilia(familia: Familia): String = stringResource(
 )
 
 @Composable
-private fun ListaDelMapa(incidentes: List<Incidente>, onAbrir: (String) -> Unit, onQuitarFiltros: () -> Unit, margenSuperior: Dp) {
+private fun ListaDelMapa(
+    incidentes: List<Incidente>,
+    portadas: Map<String, String>,
+    onAbrir: (String) -> Unit,
+    onQuitarFiltros: () -> Unit,
+    margenSuperior: Dp,
+) {
     if (incidentes.isEmpty()) {
         EstadoVacio(
             icono = Icons.Rounded.FilterAltOff,
@@ -276,16 +286,21 @@ private fun ListaDelMapa(incidentes: List<Incidente>, onAbrir: (String) -> Unit,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         items(incidentes, key = { it.id }) { incidente ->
-            TarjetaIncidente(incidente, onClick = { onAbrir(incidente.id) })
+            TarjetaIncidente(incidente, onClick = { onAbrir(incidente.id) }, urlPortada = portadas.urlDe(incidente))
         }
     }
 }
 
 @Composable
-private fun ResumenIncidente(incidente: Incidente, onVerDetalle: () -> Unit) {
+private fun ResumenIncidente(incidente: Incidente, urlPortada: String?, onVerDetalle: () -> Unit) {
     Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SenalEstado(incidente.estado)
-        Text(incidente.titulo, style = MaterialTheme.typography.titleLarge)
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            MiniaturaIncidente(incidente.categoria, incidente.fotoPortada, urlPortada)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SenalEstado(incidente.estado)
+                Text(incidente.titulo, style = MaterialTheme.typography.titleLarge, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            }
+        }
         Text(
             stringResource(R.string.tarjeta_meta_corta, incidente.categoria.nombre, textoDias(incidente.diasAbierto)),
             style = MaterialTheme.typography.bodyMedium,

@@ -4,6 +4,8 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.runTest
 import pe.civika.app.Mundo
 import pe.civika.app.PruebaViewModel
+import pe.civika.app.RepoConPortadas
+import pe.civika.app.ui.components.urlDe
 import pe.civika.app.device.UbicacionObtenida
 import pe.civika.shared.data.IncidenteRepository
 import pe.civika.shared.domain.CategoriasPiloto
@@ -236,6 +238,57 @@ class HomeViewModelTest : PruebaViewModel() {
         val listo = assertIs<HomeUiState.Listo>(vm.estado.value)
         assertEquals(0, listo.noLeidas)
         assertEquals(false, listo.refrescando)
+    }
+
+    @Test
+    fun lasMiniaturasSeFirmanEnUnSoloLoteConLasRutasDeLaLista() = runTest {
+        val mundo = Mundo()
+        val repo = RepoConPortadas(mundo.demo, sinFoto = setOf("demo-124"))
+
+        val listo = assertIs<HomeUiState.Listo>(crear(mundo, repo).estado.value)
+
+        val rutas = listo.incidentes.mapNotNull { it.fotoPortada }
+        assertEquals(1, repo.lotes.size)
+        assertEquals(rutas.toSet(), repo.lotes.single().toSet())
+        val conFoto = listo.incidentes.first { it.fotoPortada != null }
+        assertEquals("https://firmada/${conFoto.fotoPortada}", listo.portadas.urlDe(conFoto))
+        assertNull(listo.portadas.urlDe(listo.incidentes.first { it.id == "demo-124" }))
+    }
+
+    @Test
+    fun laListaSeMuestraSinEsperarALasMiniaturas() = runTest {
+        val mundo = Mundo()
+        val repo = RepoConPortadas(mundo.demo)
+        val firma = CompletableDeferred<Unit>()
+        val lento = object : IncidenteRepository by repo {
+            override suspend fun urlsDePortadas(rutas: Collection<String>): Map<String, String> {
+                firma.await()
+                return repo.urlsDePortadas(rutas)
+            }
+        }
+        val vm = crear(mundo, lento)
+
+        val antes = assertIs<HomeUiState.Listo>(vm.estado.value)
+        assertTrue(antes.incidentes.isNotEmpty())
+        assertTrue(antes.portadas.isEmpty())
+
+        firma.complete(Unit)
+
+        assertTrue(assertIs<HomeUiState.Listo>(vm.estado.value).portadas.isNotEmpty())
+    }
+
+    @Test
+    fun alRefrescarLasMiniaturasNoSeVuelvenAFirmarNiParpadean() = runTest {
+        val mundo = Mundo()
+        val repo = RepoConPortadas(mundo.demo)
+        val vm = crear(mundo, repo)
+        val antes = assertIs<HomeUiState.Listo>(vm.estado.value).portadas
+
+        vm.refrescar()
+
+        assertEquals(antes, assertIs<HomeUiState.Listo>(vm.estado.value).portadas)
+        // El segundo pedido lo responde la memoria del repositorio: no hay un segundo lote.
+        assertEquals(1, repo.lotes.size)
     }
 
     private fun crear(mundo: Mundo, incidentes: IncidenteRepository = mundo.incidentes) =

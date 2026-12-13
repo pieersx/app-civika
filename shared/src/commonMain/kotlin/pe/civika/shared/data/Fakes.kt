@@ -40,6 +40,7 @@ import kotlin.math.roundToLong
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 // Repositorios de ejemplo: sirven para las pruebas y para el «modo demostración» de la app (sin Supabase).
@@ -243,7 +244,22 @@ private const val UMBRAL_INDICADORES = 5
 class FakeIncidenteRepository(
     private val demo: DatosDemo = DatosDemo(),
     private val demoraMs: Long = 0,
+    /**
+     * «Firma» la ruta de una portada; `null` si no se puede. Los datos de ejemplo no traen fotos, así que por defecto
+     * no firma ninguna y las tarjetas muestran el ícono de la categoría.
+     */
+    private val firmarPortada: (String) -> String? = { null },
 ) : IncidenteRepository {
+
+    /** Cada lote que se mandó a firmar, en orden: así las pruebas ven que se firma en lote y que se reutiliza. */
+    val lotesDePortadas: List<List<String>> get() = lotes.toList()
+
+    private val lotes = mutableListOf<List<String>>()
+
+    private val portadas = UrlsFirmadas(10.minutes, 1.minutes, ahora = demo.ahora) { rutas ->
+        lotes += rutas
+        rutas.mapNotNull { ruta -> firmarPortada(ruta)?.let { ruta to it } }.toMap()
+    }
 
     /** Como la RPC pública: los rechazados no aparecen. */
     override suspend fun listar(): List<Incidente> {
@@ -334,6 +350,11 @@ class FakeIncidenteRepository(
             .filter { it.id in propios || (it.id in apoyados && it.estado != Estado.RECHAZADO) }
             .map { MiIncidente(it, if (it.id in propios) Relacion.AUTOR else Relacion.APOYO, it.creadoEn) }
             .sortedByDescending { it.desde }
+    }
+
+    override suspend fun urlsDePortadas(rutas: Collection<String>): Map<String, String> {
+        delay(demoraMs)
+        return portadas.urls(rutas)
     }
 
     override suspend fun buscarDuplicados(latitud: Double, longitud: Double, categoriaId: Int): List<PosibleDuplicado> {

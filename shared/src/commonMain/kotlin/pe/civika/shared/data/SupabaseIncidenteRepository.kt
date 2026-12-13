@@ -9,6 +9,8 @@ import io.github.jan.supabase.storage.storage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import io.github.jan.supabase.exceptions.RestException
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -36,6 +38,8 @@ class SupabaseIncidenteRepository(
 
     @Volatile
     private var categoriasEnCache: List<CategoriaDto>? = null
+
+    private val portadas = UrlsFirmadas(DURACION_URL_FIRMADA, MARGEN_URL_FIRMADA, firmar = ::firmarLote)
 
     override suspend fun listar(): List<Incidente> = traduciendoErrores {
         coroutineScope {
@@ -83,7 +87,7 @@ class SupabaseIncidenteRepository(
             cliente.storage.from(BUCKET_FOTOS)
                 .createSignedUrls(DURACION_URL_FIRMADA, rutas)
                 .mapNotNull { it.signedURL.takeIf { url -> it.error == null && url.isNotBlank() } }
-                .map { url -> if (url.startsWith("http")) url else config.url.trimEnd('/') + "/storage/v1" + url }
+                .map(::urlAbsoluta)
         }
     } catch (e: CancellationException) {
         throw e
@@ -91,6 +95,37 @@ class SupabaseIncidenteRepository(
         aviso("No se pudieron firmar las fotos del incidente $incidenteId: ${e.message}")
         emptyList()
     }
+
+    override suspend fun urlsDePortadas(rutas: Collection<String>): Map<String, String> = portadas.urls(rutas)
+
+    /**
+     * Una sola petición para todo el lote. Cada resultado trae su ruta: los que fallan se omiten. Si la respuesta no se
+     * puede leer (Storage manda `signedURL: null` para un objeto que no existe y supabase-kt lo espera no nulo), lanza:
+     * [UrlsFirmadas] parte el lote para aislar la ruta rota. Sin red o sin permiso devuelve vacío: partir no ayudaría.
+     */
+    private suspend fun firmarLote(rutas: List<String>): Map<String, String> = try {
+        cliente.storage.from(BUCKET_FOTOS)
+            .createSignedUrls(DURACION_URL_FIRMADA, rutas)
+            .mapNotNull { firmada ->
+                val ruta = firmada.path
+                if (firmada.error != null || ruta.isNullOrBlank() || firmada.signedURL.isBlank()) null
+                else ruta to urlAbsoluta(firmada.signedURL)
+            }
+            .toMap()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        if (e.esRespuestaIlegible() || (e is RestException && e.statusCode == 400)) throw e
+        aviso("No se pudieron firmar las miniaturas (${rutas.size}): ${e.message}")
+        emptyMap()
+    }
+
+    private fun Throwable.esRespuestaIlegible(): Boolean =
+        generateSequence(this) { it.cause }.take(5).any { it is SerializationException }
+
+    /** Storage puede devolver la URL firmada relativa a `/storage/v1`. */
+    private fun urlAbsoluta(url: String): String =
+        if (url.startsWith("http")) url else config.url.trimEnd('/') + "/storage/v1" + url
 
     override suspend fun misIncidentes(): List<MiIncidente> = traduciendoErrores {
         cliente.exigirUsuario()
@@ -192,5 +227,8 @@ class SupabaseIncidenteRepository(
     internal companion object {
         const val BUCKET_FOTOS = "fotos"
         val DURACION_URL_FIRMADA = 600.seconds
+
+        /** Una miniatura se vuelve a firmar si le queda menos que esto: la imagen alcanza a descargarse. */
+        val MARGEN_URL_FIRMADA = 60.seconds
     }
 }

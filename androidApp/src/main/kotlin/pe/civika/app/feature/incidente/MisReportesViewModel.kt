@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -22,6 +23,7 @@ import pe.civika.app.device.AlmacenFotos
 import pe.civika.shared.data.AuthRepository
 import pe.civika.shared.data.ColaReportesRepository
 import pe.civika.shared.data.IncidenteRepository
+import pe.civika.shared.data.urlsDePortadasDe
 import pe.civika.shared.domain.ErrorCivika
 import pe.civika.shared.domain.EstadoEnvio
 import pe.civika.shared.domain.EstadoSesion
@@ -54,6 +56,8 @@ sealed interface MisReportesUiState {
         val refrescando: Boolean = false,
         /** Sin señal: lo del servidor es lo de la última vez que hubo conexión (o no hay nada, solo la cola). */
         val sinConexion: Boolean = false,
+        /** URL firmadas de las miniaturas, por ruta: llegan después de la lista (ver `urlDe`). */
+        val portadas: Map<String, String> = emptyMap(),
     ) : MisReportesUiState
 }
 
@@ -74,14 +78,19 @@ class MisReportesViewModel(
     private val remotos = MutableStateFlow<Remotos>(Remotos.Cargando)
     private val filtro = MutableStateFlow(FiltroMisReportes.TODOS)
     private val refrescando = MutableStateFlow(false)
+    private val portadas = MutableStateFlow<Map<String, String>>(emptyMap())
+
+    /** La firma de miniaturas en curso: va aparte para que «refrescando» no la espere. */
+    private var firma: Job? = null
 
     val estado: StateFlow<MisReportesUiState> = auth.sesion
         .flatMapLatest { sesion ->
             when (sesion) {
                 EstadoSesion.Cargando -> flowOf(MisReportesUiState.Cargando)
                 EstadoSesion.SinSesion -> flowOf(MisReportesUiState.SinSesion)
-                is EstadoSesion.Activa -> combine(cola.observar(sesion.usuario.id), remotos, filtro, refrescando) { locales, r, f, ref ->
-                    armar(locales, r, f, ref)
+                is EstadoSesion.Activa -> combine(cola.observar(sesion.usuario.id), remotos, filtro, refrescando, portadas) {
+                        locales, r, f, ref, urls ->
+                    armar(locales, r, f, ref, urls)
                 }
             }
         }
@@ -133,7 +142,14 @@ class MisReportesViewModel(
 
     private suspend fun cargar() {
         try {
-            remotos.value = Remotos.Listo(incidentes.misIncidentes())
+            val lista = incidentes.misIncidentes()
+            remotos.value = Remotos.Listo(lista)
+            // La lista ya se ve; las miniaturas llegan después, firmadas en un solo lote.
+            firma?.cancel()
+            firma = viewModelScope.launch {
+                val urls = incidentes.urlsDePortadasDe(lista.map { it.incidente })
+                if (urls.isNotEmpty()) portadas.update { it + urls }
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: ErrorCivika) {
@@ -153,6 +169,7 @@ class MisReportesViewModel(
         remotos: Remotos,
         filtro: FiltroMisReportes,
         refrescando: Boolean,
+        portadas: Map<String, String>,
     ): MisReportesUiState {
         val lista = when (remotos) {
             Remotos.Cargando -> if (locales.isEmpty()) return MisReportesUiState.Cargando else emptyList()
@@ -172,6 +189,6 @@ class MisReportesViewModel(
         val total = visiblesLocales.size + lista.size
         val items = visiblesLocales.filter { filtro.aplica(it) }.map { ItemMiReporte.Local(it) } +
             lista.filter { filtro.aplica(it) }.map { ItemMiReporte.Remoto(it) }
-        return MisReportesUiState.Listo(items, filtro, total, refrescando, sinConexion)
+        return MisReportesUiState.Listo(items, filtro, total, refrescando, sinConexion, portadas)
     }
 }

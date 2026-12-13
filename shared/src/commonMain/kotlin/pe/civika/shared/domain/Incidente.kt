@@ -20,6 +20,12 @@ data class Incidente(
      * reportado o rechazado). Es la entidad actual: si se reasigna, cambia aquí y en todo el historial.
      */
     val entidadCorta: String? = null,
+    /**
+     * Ruta en Storage de la primera foto visible, para la miniatura de las tarjetas; `null` si no tiene ninguna (nunca
+     * una foto oculta ni la de un incidente rechazado). No es una URL: se firma con
+     * [pe.civika.shared.data.IncidenteRepository.urlsDePortadas].
+     */
+    val fotoPortada: String? = null,
 ) {
     /** La app ordena con esta fórmula e ignora el campo `prioridad` del servidor (docs/arquitectura.md §6). */
     val prioridad: Int

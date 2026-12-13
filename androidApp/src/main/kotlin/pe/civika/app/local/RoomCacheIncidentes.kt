@@ -17,7 +17,9 @@ import kotlin.time.Instant
 
 /**
  * Un incidente de la última lista pública cargada con red (ADR-24). Son los mismos datos que ve cualquiera sin cuenta:
- * sin descripción, fotos, historial ni nada del ciudadano. La categoría va copiada para no depender de otra tabla.
+ * sin descripción, fotos, historial ni nada del ciudadano. Tampoco la ruta de la portada: sin señal no se puede firmar
+ * y lleva el uid del autor; la copia se muestra con el ícono de la categoría. La categoría va copiada para no depender
+ * de otra tabla.
  */
 @Entity(tableName = "incidentes_guardados")
 data class IncidenteGuardadoEntity(

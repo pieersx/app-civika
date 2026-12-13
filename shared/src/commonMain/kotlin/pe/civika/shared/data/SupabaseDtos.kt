@@ -17,7 +17,10 @@ internal data class CategoriaDto(
     val activa: Boolean = true,
 )
 
-/** `listar_incidentes_publicos` y `mis_incidentes` (esta añade `relacion` y `desde`). Las dos traen `entidad_corta`. */
+/**
+ * `listar_incidentes_publicos` y `mis_incidentes` (esta añade `relacion` y `desde`). Las dos traen `entidad_corta` y
+ * `foto_portada`.
+ */
 @Serializable
 internal data class IncidenteDto(
     val id: String,
@@ -33,6 +36,7 @@ internal data class IncidenteDto(
     val relacion: String? = null,
     val desde: String? = null,
     @SerialName("entidad_corta") val entidadCorta: String? = null,
+    @SerialName("foto_portada") val fotoPortada: String? = null,
 )
 
 /** `detalle_incidente`. */

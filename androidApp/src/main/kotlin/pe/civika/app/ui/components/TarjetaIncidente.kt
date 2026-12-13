@@ -87,13 +87,18 @@ fun descripcionIncidente(incidente: Incidente, distanciaM: Double? = null, extra
     extra,
 ).joinToString(". ")
 
-/** Tarjeta de un problema: estado con su señal, título, categoría con su entidad y los apoyos. */
+/**
+ * Tarjeta de un problema, la misma en todas las listas (ADR-26): miniatura, estado con su señal, título, categoría con
+ * su entidad (y la distancia) y los apoyos.
+ */
 @Composable
 fun TarjetaIncidente(
     incidente: Incidente,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     distanciaM: Double? = null,
+    /** URL firmada de la portada; `null` mientras no llega o si no tiene foto (se ve el ícono de la categoría). */
+    urlPortada: String? = null,
     /** Lo que dice [extra] en palabras, para TalkBack. */
     descripcionExtra: String? = null,
     extra: @Composable (() -> Unit)? = null,
@@ -106,28 +111,41 @@ fun TarjetaIncidente(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, CivikaTheme.colores.borde),
     ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                SenalEstado(incidente.estado)
-                Spacer(Modifier.weight(1f))
-                if (incidente.plazoVencido) {
-                    Icon(
-                        Icons.Rounded.Schedule,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.size(16.dp),
-                    )
-                    Spacer(Modifier.width(4.dp))
-                    Text(
-                        stringResource(R.string.plazo_vencido),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
-            }
-            Text(incidente.titulo, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            MetaIncidente(incidente, distanciaM = distanciaM)
-            extra?.invoke()
+        Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            MiniaturaIncidente(incidente.categoria, incidente.fotoPortada, urlPortada)
+            ContenidoTarjeta(incidente, distanciaM, extra, Modifier.weight(1f))
         }
+    }
+}
+
+@Composable
+private fun ContenidoTarjeta(
+    incidente: Incidente,
+    distanciaM: Double?,
+    extra: @Composable (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            SenalEstado(incidente.estado)
+            Spacer(Modifier.weight(1f))
+            if (incidente.plazoVencido) {
+                Icon(
+                    Icons.Rounded.Schedule,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.size(16.dp),
+                )
+                Spacer(Modifier.width(4.dp))
+                Text(
+                    stringResource(R.string.plazo_vencido),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+        }
+        Text(incidente.titulo, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        MetaIncidente(incidente, distanciaM = distanciaM)
+        extra?.invoke()
     }
 }

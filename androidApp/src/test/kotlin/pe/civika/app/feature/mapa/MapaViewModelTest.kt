@@ -4,6 +4,8 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.runTest
 import pe.civika.app.Mundo
 import pe.civika.app.PruebaViewModel
+import pe.civika.app.RepoConPortadas
+import pe.civika.app.ui.components.urlDe
 import pe.civika.shared.data.IncidenteRepository
 import pe.civika.shared.domain.CategoriasPiloto
 import pe.civika.shared.domain.ErrorCivika
@@ -91,6 +93,17 @@ class MapaViewModelTest : PruebaViewModel() {
 
         assertEquals(CategoriasPiloto.todas.size, estado.categorias.size)
         assertEquals(1, pedidas)
+    }
+
+    @Test
+    fun lasMiniaturasDeLaListaSeFirmanEnUnSoloLote() = runTest {
+        val repo = RepoConPortadas(mundo.demo)
+
+        val estado = MapaViewModel(repo, mundo.conectividad).estado.value
+
+        assertEquals(1, repo.lotes.size)
+        assertEquals(estado.todos.mapNotNull { it.fotoPortada }.toSet(), repo.lotes.single().toSet())
+        assertTrue(estado.todos.all { estado.portadas.urlDe(it) == "https://firmada/${it.fotoPortada}" })
     }
 
     @Test

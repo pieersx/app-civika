@@ -212,6 +212,36 @@ class MapeoTest {
     }
 
     @Test
+    fun laListaTraeLaFotoDePortadaONula() {
+        val texto = """
+            [
+              {"id":"a","codigo":"CVK-000001","titulo":"Bache","categoria_id":1,"estado":"derivado","apoyos_count":0,
+               "zona":"Campus","lat":-12.05,"lon":-77.08,"creado_en":"2026-11-13T03:00:00+00:00",
+               "foto_portada":"uid-1/cliente/0.jpg"},
+              {"id":"b","codigo":"CVK-000002","titulo":"Bache","categoria_id":1,"estado":"en_revision","apoyos_count":0,
+               "zona":"Campus","lat":-12.05,"lon":-77.08,"creado_en":"2026-11-13T03:00:00+00:00","foto_portada":null}
+            ]
+        """.trimIndent()
+
+        val incidentes = construirIncidentes(filas(texto), categorias, ahora) {}
+
+        assertEquals(listOf("uid-1/cliente/0.jpg", null), incidentes.map { it.fotoPortada })
+        // Un servidor sin la columna (antes de la migración) no rompe la lista: sin portada.
+        assertNull(construirIncidentes(filas(), categorias, ahora) {}.first().fotoPortada)
+    }
+
+    @Test
+    fun misIncidentesTraeLaFotoDePortada() {
+        val mios = construirMisIncidentes(
+            listOf(fila().copy(relacion = "autor", fotoPortada = "uid-1/c/0.jpg")),
+            categorias,
+            ahora,
+        ) {}
+
+        assertEquals("uid-1/c/0.jpg", mios.single().incidente.fotoPortada)
+    }
+
+    @Test
     fun misIncidentesTraeElNombreCortoDeLaEntidad() {
         val mios = construirMisIncidentes(
             listOf(fila().copy(relacion = "autor", entidadCorta = "Sedapal")),

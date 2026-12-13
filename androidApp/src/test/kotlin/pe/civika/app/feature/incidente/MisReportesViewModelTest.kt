@@ -5,6 +5,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import pe.civika.app.Mundo
 import pe.civika.app.PruebaViewModel
+import pe.civika.app.RepoConPortadas
+import pe.civika.app.ui.components.urlDe
 import pe.civika.shared.data.IncidenteRepository
 import pe.civika.shared.domain.ErrorCivika
 import pe.civika.shared.domain.EstadoEnvio
@@ -150,6 +152,20 @@ class MisReportesViewModelTest : PruebaViewModel() {
         val estado = MisReportesViewModel(sinRed, mundo.cola, mundo.auth, mundo.fotos).estado.primeroEstado()
 
         assertIs<MisReportesUiState.Error>(estado)
+    }
+
+    @Test
+    fun lasMiniaturasDeMisReportesSeFirmanEnUnSoloLote() = runTest {
+        val mundo = Mundo()
+        val repo = RepoConPortadas(mundo.demo, sinFoto = setOf("demo-109"))
+        val modelo = MisReportesViewModel(repo, mundo.cola, mundo.auth, mundo.fotos)
+
+        val listo = modelo.estado.first { it is MisReportesUiState.Listo && it.portadas.isNotEmpty() } as MisReportesUiState.Listo
+
+        assertEquals(listOf(listOf(RepoConPortadas.rutaDe("demo-087"))), repo.lotes)
+        val incidentes = listo.items.map { (it as ItemMiReporte.Remoto).mi.incidente }
+        assertEquals("https://firmada/${RepoConPortadas.rutaDe("demo-087")}", listo.portadas.urlDe(incidentes.first { it.id == "demo-087" }))
+        assertEquals(null, listo.portadas.urlDe(incidentes.first { it.id == "demo-109" }))
     }
 
     private suspend fun StateFlow<MisReportesUiState>.primeroEstado(): MisReportesUiState =
