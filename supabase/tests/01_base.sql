@@ -21,7 +21,7 @@ where id = '00000000-0000-0000-0000-000000000002';
 
 update public.usuarios
 set rol = 'entidad',
-    entidad_id = (select id from public.entidades where nombre = 'Municipalidad de Lima (simulada)')
+    entidad_id = (select id from public.entidades where nombre = 'Municipalidad Metropolitana de Lima')
 where id = '00000000-0000-0000-0000-000000000003';
 
 update public.usuarios
@@ -140,7 +140,7 @@ reset role;
 -- ---------------------------------------------------------------------------
 select is((select count(*) from public.categorias), 7::bigint, 'seed: 7 categorías');
 select is((select count(*) from public.zonas), 2::bigint, 'seed: 2 zonas del piloto');
-select is((select count(*) from public.entidades), 4::bigint, 'seed: 4 entidades simuladas');
+select is((select count(*) from public.entidades), 4::bigint, 'seed: 4 entidades del piloto');
 select is((select count(*) from public.reglas_ruteo), 14::bigint, 'seed: 14 reglas de ruteo (7 categorías x 2 zonas)');
 select is((select count(*) from storage.buckets where id = 'fotos'), 1::bigint, 'bucket privado fotos');
 select is((select count(*) from public.usuarios where id in (
@@ -176,7 +176,7 @@ select is(
 select is((select estado from creados where nombre = 'distrito'), 'derivado'::public.estado, 'distrito vial se deriva');
 select is(
     (select entidad_id from creados where nombre = 'distrito'),
-    (select id from public.entidades where nombre = 'Municipalidad de Lima (simulada)'),
+    (select id from public.entidades where nombre = 'Municipalidad Metropolitana de Lima'),
     'distrito vial se rutea a la municipalidad'
 );
 select is((select estado from creados where nombre = 'simulado'), 'en_revision'::public.estado, 'ubicación simulada va a revisión');
@@ -580,7 +580,7 @@ select is(
         'derivado',
         0,
         'Se reasigna a la municipalidad',
-        (select id from public.entidades where nombre = 'Municipalidad de Lima (simulada)')
+        (select id from public.entidades where nombre = 'Municipalidad Metropolitana de Lima')
     )),
     1::bigint,
     'moderación deriva con entidad explícita'
@@ -588,7 +588,7 @@ select is(
 reset role;
 select is(
     (select entidad_id from public.incidentes where id = (select incidente_id from creados where nombre = 'simulado2')),
-    (select id from public.entidades where nombre = 'Municipalidad de Lima (simulada)'),
+    (select id from public.entidades where nombre = 'Municipalidad Metropolitana de Lima'),
     'la entidad asignada al derivar quedó persistida'
 );
 select is(

@@ -39,6 +39,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import pe.civika.app.R
+import pe.civika.app.ui.components.BotonAvisoPiloto
 import pe.civika.app.ui.components.encabezado
 import pe.civika.app.ui.components.rememberFecha
 import pe.civika.app.ui.theme.CivikaTheme
@@ -76,9 +77,28 @@ private fun FilaPaso(paso: PasoLinea, indice: Int, ultimo: Boolean) {
         EstadoPaso.PENDIENTE -> stringResource(R.string.linea_cd_pendiente, titulo)
     }
     val linea = CivikaTheme.colores.borde
+    // La «i» del aviso de piloto (ADR-12) va fuera de la fila con la semántica limpia, para que TalkBack la encuentre.
+    val entidad = paso.entidad.takeIf { paso.tipo == TipoPaso.DERIVADO }
+    Row(Modifier.fillMaxWidth()) {
+        FilaPasoContenido(paso, indice, ultimo, titulo, fecha, plazo, descripcion, linea, Modifier.weight(1f))
+        if (entidad != null) BotonAvisoPiloto(entidad, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun FilaPasoContenido(
+    paso: PasoLinea,
+    indice: Int,
+    ultimo: Boolean,
+    titulo: String,
+    fecha: String?,
+    plazo: String?,
+    descripcion: String,
+    linea: Color,
+    modifier: Modifier,
+) {
     Row(
-        Modifier
-            .fillMaxWidth()
+        modifier
             .height(IntrinsicSize.Min)
             .heightIn(min = 48.dp)
             // Una sola lectura por paso, con su estado en palabras; el título queda como texto para buscarlo.

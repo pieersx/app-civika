@@ -39,7 +39,8 @@ escriben fuera de cámara o con el gestor de contraseñas.
   sesiones se abren **antes** de empezar, cada una en su propio perfil del navegador: en la misma ventana, una sesión
   cierra la otra.
 - El reporte en vivo se hace **dentro del campus**: ahí la regla de ruteo lo deriva a UNMSM, que es la entidad de
-  `unmsm.demo`. En los alrededores lo atendería otra entidad simulada y el panel de UNMSM no lo vería.
+  `unmsm.demo`. En los alrededores lo atendería otra entidad (la Municipalidad de Lima, Pluz Energía o Sedapal) y el
+  panel de UNMSM no lo vería.
 
 ## Minuto a minuto
 
@@ -79,8 +80,9 @@ paso 10 (widget), paso 7 (resuelto), paso 9 (Transparencia; queda la lámina 8).
   (o el ícono de su categoría), «Categoría · Entidad · a N m» y los apoyos con su ícono. Señalar la campana (la única
   entrada a Notificaciones, con 3 sin leer) y la tarjeta Transparencia (la única entrada a Transparencia). Si sobra
   un segundo, «Mis reportes»: sus 4 casos, cada uno en un estado distinto.
-- **Se dice:** «En cada tarjeta se ve a quién le toca: UNMSM, la Municipalidad, Limpieza pública o Sedapal. Son
-  entidades simuladas. Las fotos son reales, con licencia libre, y los casos están marcados DEMO».
+- **Se dice:** «En cada tarjeta se ve a quién le toca: UNMSM, la Municipalidad de Lima, Pluz Energía o Sedapal. Son
+  las instituciones reales responsables, pero es un piloto académico: ninguna recibe todavía estos reportes, y la «i»
+  junto a su nombre, antes de enviar y en el seguimiento, lo aclara. Las fotos son reales, con licencia libre, y los casos están marcados DEMO».
 - **Plan B:** si Inicio muestra «Sin conexión», tocar reintentar; si sigue, pasar al video (tramo «Inicio»).
 
 ### Paso 2. Reporte en 3 pasos con foto real (90 s) — `ciudadano.demo`
@@ -235,7 +237,7 @@ Las **capturas** de respaldo (una por paso) están en la misma carpeta que el vi
 | Pregunta | Respuesta corta |
 |---|---|
 | ¿Por qué no hay categoría de robos? | Porque ningún actor del sistema puede resolverlo: ni UNMSM ni la Municipalidad atienden un delito, y Cívika no es un canal de emergencias. Por eso la app dice «¿Robo o peligro? Llama al 105.» (ADR-26). |
-| ¿Los datos son reales? | Son de demostración: 24 casos marcados `DEMO-001` a `DEMO-024`, en todas las categorías y estados, en las 2 zonas. Las fotos sí son reales, con licencia libre de Wikimedia Commons (créditos en `supabase/demo/fotos/ATRIBUCIONES.md`), pero no son del campus. Las entidades son simuladas (ADR-12). Los apoyos, verificaciones, denuncias, comentarios y avisos de las cuentas demo también son de demostración, y se reproducen igual con `supabase/demo.sql`. |
+| ¿Los datos son reales? | Son de demostración: 24 casos marcados `DEMO-001` a `DEMO-024`, en todas las categorías y estados, en las 2 zonas. Las fotos sí son reales, con licencia libre de Wikimedia Commons (créditos en `supabase/demo/fotos/ATRIBUCIONES.md`), pero no son del campus. Las entidades llevan el nombre de la institución real responsable, pero Cívika no tiene convenio con ninguna y no reciben los reportes: por eso la «i» de piloto junto a su nombre (ADR-12). Los apoyos, verificaciones, denuncias, comentarios y avisos de las cuentas demo también son de demostración, y se reproducen igual con `supabase/demo.sql`. |
 | ¿Qué pasa sin señal? | Inicio y el mapa muestran la última lista guardada con «Sin conexión». El reporte se guarda en Room y WorkManager lo envía solo cuando vuelve la red (ADR-6 y ADR-24). |
 | ¿Cómo se evita el duplicado? | Dos capas. Antes de enviar, la app muestra los parecidos cercanos de la misma categoría para «Apoyar ese»; el radio va de 25 a 50 m según la categoría, en 30 días, medido con PostGIS. Y cada envío lleva un `cliente_id` del celular: tres reintentos son un solo reporte. |
 | ¿Qué hace ML Kit y por qué no decide solo? | Mira la primera foto en el celular, sin internet, y propone una categoría si está seguro al 60 % o más. Puede equivocarse, y la categoría decide a quién le llega: por eso es un chip que el ciudadano acepta con un toque. Guardamos lo que sugirió para medir cuánto acierta (ADR-13). |
@@ -246,10 +248,11 @@ Las **capturas** de respaldo (una por paso) están en la misma carpeta que el vi
 | ¿Por qué el panel no es Kotlin? | Compose para web dibuja en un `<canvas>`: sin HTML real no hay accesibilidad. El panel es React; las reglas las hace cumplir el servidor (ADR-17). |
 | ¿Cómo evitan reportes falsos? | Límite anti-spam, denuncias y moderación: con 3 denuncias el caso pasa a revisión (ADR-21). |
 | ¿Y la privacidad? | Se borran los metadatos de la foto, las fotos se leen con URL firmada (ADR-19) y Transparencia no muestra zonas con menos de 5 casos. Ley 29733. |
+| ¿Por qué la Municipalidad de Lima atiende todos los alrededores? | Es una aproximación: la zona «Alrededores» cruza Cercado de Lima, San Miguel, Bellavista y Callao, y cada distrito tiene su municipalidad. La mejora es dividir la zona por distrito, con una regla por municipalidad; son datos, no código (ADR-12). |
 | ¿Sirve fuera de la UNMSM? | Sí: las zonas son polígonos y el ruteo (categoría + zona → entidad) son datos. Agregar un distrito es insertar su zona y sus reglas (ADR-12). |
 | ¿Cómo saben que funciona? | Pruebas automáticas en cada PR: dominio, app con flujos de punta a punta en Robolectric, base de datos con pgTAP, panel con Vitest y la función de push con Deno. Los números, abajo. |
 
 > **Números para citar sin inventar** (contados en `main`, commit `b66b7e8`, el 2026-12-13): 170 pruebas `@Test` en
 > `shared`, 214 en `androidApp` (con 9 archivos de flujos E2E en Robolectric), 13 archivos pgTAP, 86 casos Vitest en
 > el panel, 5 pruebas Deno de `notificar`, 18 migraciones SQL, 26 ADR y 40 PR fusionados. Datos de la demo: 24 casos,
-> 26 fotos, 7 categorías, 4 entidades simuladas y 2 zonas.
+> 26 fotos, 7 categorías, 4 entidades (instituciones reales, sin convenio) y 2 zonas.

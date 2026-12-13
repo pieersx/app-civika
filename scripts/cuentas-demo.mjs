@@ -1,5 +1,6 @@
 // Crea (o pone al día) las cuentas fijas de la demo en el proyecto Supabase enlazado: ciudadano, entidad y
-// moderación (#50), y dos vecinos más para apoyar o comentar en la demo. Las contraseñas se generan aquí con
+// moderación (#50), dos vecinos más para apoyar o comentar en la demo y el personal de la Municipalidad de Lima, Pluz
+// Energía y Sedapal. Las contraseñas se generan aquí con
 // `crypto`, se guardan solo en `.env.e2e` (ignorado por git) y nunca se imprimen. Es idempotente: si el archivo de
 // salida ya tiene una contraseña, la reutiliza y la vuelve a fijar.
 //
@@ -11,7 +12,7 @@
 // contraseñas siempre se leen y se guardan en `.env.e2e`, para no fijar en las cuentas unas que nadie conserva.
 //
 // La clave service_role se pide a la CLI en tiempo de ejecución y solo vive en memoria: no se escribe en ningún
-// archivo. Los roles (entidad y moderador) se asignan después con SQL; ver docs/despliegue.md §1.
+// archivo. Los roles (entidad y moderador) se asignan después con `supabase/roles-demo.sql`; ver docs/despliegue.md §1.
 
 import { spawnSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
@@ -27,6 +28,10 @@ const CUENTAS = [
   { clave: 'MODERADOR', correo: 'moderacion.demo@civika.test', nombre: 'Moderación (demo)' },
   { clave: 'VECINO1', correo: 'vecino1.demo@civika.test', nombre: 'Vecino demo 1' },
   { clave: 'VECINO2', correo: 'vecino2.demo@civika.test', nombre: 'Vecino demo 2' },
+  // Personal de las otras entidades del piloto (ADR-12): cada una ve en el panel solo lo suyo.
+  { clave: 'MUNICIPALIDAD', correo: 'municipalidad.demo@civika.test', nombre: 'Municipalidad de Lima (demo)' },
+  { clave: 'PLUZ', correo: 'pluz.demo@civika.test', nombre: 'Pluz Energía (demo)' },
+  { clave: 'SEDAPAL', correo: 'sedapal.demo@civika.test', nombre: 'Sedapal (demo)' },
 ]
 
 function leerArgumentos(argumentos) {

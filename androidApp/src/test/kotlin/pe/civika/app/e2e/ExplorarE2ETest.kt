@@ -26,6 +26,10 @@ class ExplorarE2ETest : PruebaE2E() {
 
         esperarTexto(texto(R.string.detalle_seguimiento))
         esperarTexto(texto(R.string.linea_derivado_a, RuteoDemo.UNMSM.nombreCorto))
+        // La «i» junto a la entidad aclara que es un piloto académico (ADR-12).
+        tocar(texto(R.string.aviso_piloto_cd, RuteoDemo.UNMSM.nombreCorto))
+        esperarTexto(texto(R.string.aviso_piloto_texto))
+        tocar(texto(R.string.aviso_piloto_entendido))
         // Los pasos que faltan también se ven, con su nombre.
         esperarTexto("En atención")
         esperarTexto("Resuelto")

@@ -49,22 +49,33 @@ Convertir un archivo a base64 para un secreto de GitHub:
 - [ ] Aplicar el esquema: `supabase login`, `supabase link --project-ref <ref>` y `supabase db push`. Después, cargar
   el seed (categorías, entidades, zonas y reglas de ruteo) pegando `supabase/seed.sql` en el SQL Editor. En un
   proyecto que ya tenía el seed, `supabase db push` basta: la migración `categorias_y_entidad_que_atiende` suma las
-  categorías nuevas, Sedapal, los nombres cortos y sus reglas de ruteo (el seed se puede volver a pegar sin duplicar).
+  categorías nuevas, Sedapal, los nombres cortos y sus reglas de ruteo, y `entidades_reales` pone los nombres de las
+  instituciones reales, crea Pluz Energía Perú y pasa a la Municipalidad Metropolitana de Lima las reglas, los
+  incidentes y el personal del servicio de limpieza pública simulado (ADR-12). El seed se puede volver a pegar sin
+  duplicar.
   **No** cargues `supabase/demo.sql` en producción: son incidentes de ejemplo.
 - [ ] Solo en el proyecto de la demo, en este orden (desde la raíz del repo, con el proyecto enlazado):
   1. `supabase db push` (el esquema al día).
-  2. `node scripts/cuentas-demo.mjs`: crea las 5 cuentas fijas (ciudadano, entidad, moderación y los vecinos
-     `vecino1.demo@civika.test` y `vecino2.demo@civika.test`). Genera contraseñas aleatorias y las guarda solo en
+  2. `node scripts/cuentas-demo.mjs`: crea las 8 cuentas fijas (ciudadano, entidad UNMSM, moderación, los vecinos
+     `vecino1.demo@civika.test` y `vecino2.demo@civika.test`, y el personal de las otras entidades:
+     `municipalidad.demo@civika.test`, `pluz.demo@civika.test` y `sedapal.demo@civika.test`). Genera contraseñas aleatorias y las guarda solo en
      `.env.e2e`, que git ignora (las variables están en `.env.e2e.example`). Para probar en local:
      `node scripts/cuentas-demo.mjs --local --salida <ruta>`, que escribe en otro archivo y nunca en `.env.e2e`.
-     Después, asignar los roles (el script no lo hace):
+     Después, asignar los roles (el script no lo hace) con `supabase/roles-demo.sql`, idempotente y sin
+     contraseñas: busca las cuentas por correo y las entidades por nombre, y deja unmsm.demo en la UNMSM,
+     municipalidad.demo en la Municipalidad Metropolitana de Lima, pluz.demo en Pluz Energía Perú, sedapal.demo en
+     Sedapal y moderacion.demo como moderador:
+
+     ```powershell
+     supabase db query --linked -f supabase/roles-demo.sql
+     ```
+
+     Para una cuenta suelta, el patrón es el mismo:
 
      ```sql
      update public.usuarios u set rol = 'entidad',
-       entidad_id = (select id from public.entidades where nombre = 'Universidad Nacional Mayor de San Marcos')
-     from auth.users a where a.id = u.id and a.email = 'unmsm.demo@civika.test';
-     update public.usuarios u set rol = 'moderador'
-     from auth.users a where a.id = u.id and a.email = 'moderacion.demo@civika.test';
+       entidad_id = (select id from public.entidades where nombre = 'Pluz Energía Perú')
+     from auth.users a where a.id = u.id and a.email = 'pluz.demo@civika.test';
      ```
   3. Cargar los 24 incidentes de ejemplo (DEMO-001..024, con su historial y las filas de sus fotos):
      `supabase db query --linked -f supabase/demo.sql`. Va después de las cuentas porque las busca por correo y, si
@@ -82,7 +93,8 @@ Convertir un archivo a base64 para un secreto de GitHub:
      conservarlos si se muestran fuera de la app.
 
   En local, el mismo orden es `supabase db reset`, `node scripts/cuentas-demo.mjs --local --salida <ruta>`, el SQL
-  de roles (`docker exec supabase_db_app-civika psql -U postgres -d postgres -c "…"`), `docker exec -i
+  de roles (`docker exec -i supabase_db_app-civika psql -U postgres -d postgres -v ON_ERROR_STOP=1 <
+  supabase/roles-demo.sql`), `docker exec -i
   supabase_db_app-civika psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/demo.sql` y
   `node scripts/demo-fotos.mjs`.
 

@@ -97,6 +97,7 @@ import pe.civika.app.device.AjustesApp
 import pe.civika.app.feature.mapa.MapaBase
 import pe.civika.app.feature.mapa.aLatLng
 import pe.civika.app.ui.components.BarraSuperior
+import pe.civika.app.ui.components.BotonAvisoPiloto
 import pe.civika.app.ui.components.BotonPrincipal
 import pe.civika.app.ui.components.BotonSecundario
 import pe.civika.app.ui.components.CampoTexto
@@ -699,7 +700,10 @@ private fun ResumenReporte(estado: ReporteUiState) {
     }
 }
 
-/** «Lo atenderá: X» o «Lo revisará moderación» (ADR-26). Si no se pudo saber, no se muestra nada. */
+/**
+ * «Lo atenderá: X» o «Lo revisará moderación» (ADR-26). Si no se pudo saber, no se muestra nada. Junto al nombre
+ * completo de la entidad va la «i» del aviso de piloto (ADR-12).
+ */
 @Composable
 private fun LineaAtencion(atencion: Atencion) {
     val texto = when (atencion) {
@@ -714,12 +718,20 @@ private fun LineaAtencion(atencion: Atencion) {
                 Modifier
                     .fillMaxWidth()
                     .background(MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.shapes.medium)
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                    .padding(start = 16.dp, end = if (atencion is Atencion.Entidad) 4.dp else 16.dp, top = 12.dp, bottom = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Icon(Icons.Rounded.Business, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
-                Text(texto, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                Text(
+                    texto,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                if (atencion is Atencion.Entidad) {
+                    BotonAvisoPiloto(atencion.entidad.nombre, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                }
             }
         }
     }

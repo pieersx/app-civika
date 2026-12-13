@@ -16,7 +16,7 @@ tener un incidente, quién puede hacer qué y por qué se decidió cada cosa. Cu
 | **Incidente** | El problema real en la calle. Agrupa uno o varios reportes del mismo problema |
 | **Apoyo** | Un ciudadano dice «yo también lo vi». Hay uno como máximo por usuario e incidente |
 | **Seguidores** | Los autores de los reportes de un incidente y los usuarios que lo apoyaron. Son quienes reciben las notificaciones (RF-11) |
-| **Entidad** | Organización responsable de atender: municipalidad, empresa prestadora, etc. |
+| **Entidad** | Organización responsable de atender: municipalidad, empresa prestadora, etc. En el piloto son las instituciones reales responsables, pero ninguna recibe todavía los reportes de Cívika (ADR-12) |
 | **Zona** | Área con polígono donde funciona Cívika: el campus de la UNMSM o un distrito. Reemplaza a «distrito» porque el piloto no es un distrito completo |
 | **Regla de ruteo** | La regla (categoría + zona) → entidad que decide a quién le toca un incidente |
 | **Plazo objetivo** | Días en que debería resolverse un incidente según su categoría (SLA). Sirve para la prioridad y los indicadores |
@@ -539,8 +539,8 @@ Reglas:
 | **Demo** | Presentaciones y pruebas con usuarios | Un proyecto de Supabase en la nube, que solo Pieers despliega con `supabase db push` |
 
 - Las migraciones de `supabase/migrations/` son la única forma de cambiar el esquema. Nadie lo edita a mano en el dashboard.
-- `supabase/seed.sql` carga las categorías (con radios y plazos), las entidades simuladas y los polígonos de las dos
-  zonas del piloto.
+- `supabase/seed.sql` carga las categorías (con radios y plazos), las entidades del piloto (ADR-12) y los polígonos de
+  las dos zonas del piloto.
 - **Keep-alive:** el plan gratis de Supabase pausa el proyecto tras 7 días sin actividad. Una GitHub Action semanal
   hace una consulta liviana al entorno demo, y antes de cada presentación se comprueba que esté activo (ADR-14).
 - La URL y la clave `anon` de Supabase no se suben al repo. Android las lee de `local.properties` (o de las variables
@@ -748,10 +748,26 @@ reemplace; no se borra la anterior.
 - **Contexto:** el entregable decía «una zona piloto de Lima» sin concretar, y para las pruebas de usabilidad hacen
   falta usuarios reales cerca.
 - **Decisión:** el piloto es el campus de la Ciudad Universitaria y sus alrededores, modelados como dos `zonas`. La
-  tabla `distritos` se generaliza a `zonas` (campus o distrito). Las entidades responsables son **simuladas** y no hay
-  integración real con la universidad ni con la municipalidad.
-- **Consecuencias:** los estudiantes pueden probar con problemas reales del campus. Para escalar a un distrito basta
-  con insertar su zona y sus reglas de ruteo (RNF-08). En el informe hay que aclarar que las entidades son simuladas.
+  tabla `distritos` se generaliza a `zonas` (campus o distrito). Las entidades llevan los **nombres de las
+  instituciones reales responsables**, investigados con fuentes oficiales (actualizado el 13-dic; antes eran
+  entidades «simuladas»):
+  - Campus, las 7 categorías: **Universidad Nacional Mayor de San Marcos** (corto «UNMSM»).
+  - Alrededores, pistas y veredas, residuos, accesibilidad, parques y señalización: **Municipalidad Metropolitana de
+    Lima** («Municipalidad de Lima»). El «Servicio de limpieza pública (simulado)» desaparece: sus reglas y sus
+    incidentes pasan a la municipalidad.
+  - Alrededores, alumbrado público: **Pluz Energía Perú** («Pluz Energía»), la distribuidora eléctrica de la zona.
+  - Alrededores, agua y desagüe: **Servicio de Agua Potable y Alcantarillado de Lima (Sedapal)** («Sedapal»).
+
+  Cívika **no tiene convenio** con ninguna y ninguna recibe los reportes: no hay integración real. Por eso, donde la
+  app muestra la entidad que atiende (paso 3 del reporte y detalle del problema), un ícono «i» abre el aviso «Piloto
+  académico: esta entidad aún no recibe los reportes de Cívika.». El panel no lleva el aviso: lo usa el personal.
+- **Consecuencias:** los estudiantes pueden probar con problemas reales del campus y ven a quién le correspondería
+  atenderlos, sin que la app prometa una atención que no existe. La Zona «Alrededores» cruza Cercado de Lima, San
+  Miguel, Bellavista y Callao, así que la entidad municipal es **aproximada**: la Municipalidad Metropolitana de Lima
+  no atiende todo ese territorio (Callao y Bellavista son de otra provincia, y cada distrito tiene su municipalidad).
+  Mejora futura: dividir la Zona por distrito, con una regla de ruteo por municipalidad distrital. Para escalar a un
+  distrito basta con insertar su zona y sus reglas de ruteo (RNF-08). Los nombres se cambian por migración
+  idempotente que busca las entidades por nombre, así que llega igual a local y a producción.
 
 ### ADR-13. Sugerencia de categoría con ML Kit en el celular
 - **Contexto:** el enunciado pide un proyecto disruptivo, y el RNF-01 pide reportar en menos de un minuto.
@@ -1003,8 +1019,8 @@ reemplace; no se borra la anterior.
     atenderá: X»** antes de enviar y, si hay un incidente parecido cerca, lo ofrece ahí para apoyarlo. No hay pantalla
     de confirmación: al enviar se abre el detalle con un aviso del código y del responsable.
   - **Siete categorías**: pistas y veredas, residuos, accesibilidad, alumbrado público, parques y áreas verdes, agua y
-    desagüe y señalización, cada una con regla de ruteo en las dos Zonas. «Sedapal (simulada)» se suma a las
-    entidades simuladas (ADR-12). Las nuevas entran por migración idempotente para llegar a producción.
+    desagüe y señalización, cada una con regla de ruteo en las dos Zonas. Sedapal se suma a las entidades del piloto
+    (ADR-12; desde el 13-dic con los nombres reales y Pluz Energía para el alumbrado de los alrededores). Las nuevas entran por migración idempotente para llegar a producción.
   - **Robos y otros delitos no son una categoría.** Ninguna entidad del sistema puede resolverlos y Cívika no es un
     canal de emergencias: el aviso de emergencias los deriva al 105.
   - La entidad responsable se ve **en las tarjetas** (nombre corto, por ejemplo «UNMSM»), antes de enviar y en una
@@ -1053,7 +1069,7 @@ sirve para justificar los cambios en el Entregable 3.
 | Panel web básico (tecnología sin definir) | Primero Compose Multiplatform (ADR-9); desde noviembre, React + TypeScript (ADR-17) | La app es Kotlin; el panel necesita HTML real, accesible y ligero |
 | Retrofit para consumir la API | supabase-kt sobre Ktor, multiplataforma | Funciona en Android y en web (ADR-11) |
 | «Funciones de servidor» para duplicados, ruteo y prioridad | Funciones RPC en PostgreSQL; Edge Functions solo para FCM | Atomicidad y PostGIS (ADR-2) |
-| Zona piloto en Lima, sin concretar | Ciudad Universitaria de la UNMSM y alrededores, con entidades simuladas | Hay usuarios reales para las pruebas (ADR-12) |
+| Zona piloto en Lima, sin concretar | Ciudad Universitaria de la UNMSM y alrededores, con las entidades reales responsables y un aviso de piloto (sin convenio) | Hay usuarios reales para las pruebas (ADR-12) |
 | Radio de duplicados de 50 m para todo | Radio y ventana por categoría | Una rampa a 50 m ya es otra rampa; un bache, no |
 | La IA queda como evolución futura | Sugerencia de categoría con ML Kit en el celular (extra) | Refuerza lo disruptivo sin costo ni riesgos de privacidad (ADR-13) |
 | Prioridad según apoyos, antigüedad y categoría | Además, +20 si se vence el plazo objetivo de la categoría | Da a la entidad un indicador de cumplimiento (SLA) |

@@ -189,10 +189,11 @@ class FakeAuthRepository(
 }
 
 /** La entidad de lo vial en los alrededores; es la misma que el seed (supabase/seed.sql). */
-const val ENTIDAD_PILOTO = "Municipalidad de Lima (simulada)"
+const val ENTIDAD_PILOTO = "Municipalidad Metropolitana de Lima"
 
 /**
- * Zonas, entidades y reglas de ruteo del modo demostración: las mismas de `supabase/seed.sql`. El campus se aproxima
+ * Zonas, entidades y reglas de ruteo del modo demostración: las mismas de `supabase/seed.sql` (las instituciones
+ * reales responsables, sin convenio con Cívika: ADR-12). El campus se aproxima
  * con el rectángulo que envuelve su contorno; en el servidor decide el polígono (`ST_Covers`).
  */
 object RuteoDemo {
@@ -200,9 +201,9 @@ object RuteoDemo {
     const val ALREDEDORES = "Alrededores de la Ciudad Universitaria"
 
     val UNMSM = EntidadResumen("Universidad Nacional Mayor de San Marcos", "UNMSM")
-    val MUNICIPALIDAD = EntidadResumen(ENTIDAD_PILOTO, "Municipalidad")
-    val LIMPIEZA_PUBLICA = EntidadResumen("Servicio de limpieza pública (simulado)", "Limpieza pública")
-    val SEDAPAL = EntidadResumen("Sedapal (simulada)", "Sedapal")
+    val MUNICIPALIDAD = EntidadResumen(ENTIDAD_PILOTO, "Municipalidad de Lima")
+    val PLUZ = EntidadResumen("Pluz Energía Perú", "Pluz Energía")
+    val SEDAPAL = EntidadResumen("Servicio de Agua Potable y Alcantarillado de Lima (Sedapal)", "Sedapal")
 
     private val campusLat = -12.061418..-12.051478
     private val campusLon = -77.088412..-77.079259
@@ -220,7 +221,7 @@ object RuteoDemo {
         return when (zona) {
             CAMPUS -> UNMSM
             ALREDEDORES -> when (serviceCode) {
-                "residuos" -> LIMPIEZA_PUBLICA
+                "alumbrado" -> PLUZ
                 "agua" -> SEDAPAL
                 else -> MUNICIPALIDAD
             }

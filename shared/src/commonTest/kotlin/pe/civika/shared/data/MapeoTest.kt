@@ -271,10 +271,10 @@ class MapeoTest {
     fun entidadQueAtiendeSeMapeaYSinFilaEsNula() {
         val filas = JsonSupabase.decodeFromString(
             ListSerializer(EntidadQueAtiendeDto.serializer()),
-            """[{"nombre":"Sedapal (simulada)","nombre_corto":"Sedapal"}]""",
+            """[{"nombre":"Servicio de Agua Potable y Alcantarillado de Lima (Sedapal)","nombre_corto":"Sedapal"}]""",
         )
 
-        assertEquals(EntidadResumen("Sedapal (simulada)", "Sedapal"), filas.aEntidadResumen())
+        assertEquals(EntidadResumen("Servicio de Agua Potable y Alcantarillado de Lima (Sedapal)", "Sedapal"), filas.aEntidadResumen())
         assertNull(emptyList<EntidadQueAtiendeDto>().aEntidadResumen())
     }
 

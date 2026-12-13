@@ -11,7 +11,7 @@
     <string name="contrasena_ayuda">Al menos %1$d caracteres.</string>
     <string name="nombre">Nombre</string>
     <string name="olvide_contrasena">Olvidé mi contraseña</string>
-    <string name="consentimiento_texto">Acepto la política de privacidad (versión %1$s). Incluye que la ubicación de tus reportes se envía a Nominatim (OpenStreetMap) para obtener la dirección aproximada.</string>
+    <string name="consentimiento_texto">Acepto la política de privacidad (versión %1$s). Los mapas son de Google; para obtener la dirección aproximada, la ubicación del reporte se envía a Nominatim (OpenStreetMap).</string>
     <string name="consentimiento_obligatorio">Para crear tu cuenta tienes que aceptar la política de privacidad.</string>
     <string name="leer_politica">Leer la política de privacidad</string>
     <string name="revisa_correo_titulo">Revisa tu correo</string>

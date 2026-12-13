@@ -25,23 +25,16 @@ set nombre = excluded.nombre,
     plazo_objetivo_dias = excluded.plazo_objetivo_dias,
     activa = true;
 
--- Renombra las entidades de la primera versión del seed (sin esto, el insert de abajo crearía filas nuevas y las
--- reglas de ruteo seguirían apuntando a las viejas). Los nombres llevan «(simulada)»: ninguna entidad real recibe estos
--- reportes (ADR-12). Solo renombra si el nombre nuevo no existe todavía; si alguien ya creó una entidad con ese nombre
--- a mano, hay que fusionarlas a mano.
-update public.entidades set nombre = 'Municipalidad de Lima (simulada)'
-where nombre = 'Municipalidad del distrito piloto'
-  and not exists (select 1 from public.entidades where nombre = 'Municipalidad de Lima (simulada)');
-update public.entidades set nombre = 'Servicio de limpieza pública (simulado)'
-where nombre = 'Concesionaria de residuos del distrito piloto'
-  and not exists (select 1 from public.entidades where nombre = 'Servicio de limpieza pública (simulado)');
-
+-- Entidades del piloto: las instituciones reales responsables (ADR-12). Cívika no tiene convenio con ninguna y
+-- ninguna recibe los reportes; la app lo aclara con el aviso «i» de piloto. Los nombres de versiones anteriores
+-- («… (simulada)», «… del distrito piloto») los renombra o fusiona la migración entidades_reales, que corre antes que
+-- este archivo; aquí solo se asegura el catálogo vigente.
 insert into public.entidades (nombre, tipo, nombre_corto)
 values
-    ('Municipalidad de Lima (simulada)', 'municipalidad', 'Municipalidad'),
+    ('Municipalidad Metropolitana de Lima', 'municipalidad', 'Municipalidad de Lima'),
     ('Universidad Nacional Mayor de San Marcos', 'universidad', 'UNMSM'),
-    ('Servicio de limpieza pública (simulado)', 'operador', 'Limpieza pública'),
-    ('Sedapal (simulada)', 'operador', 'Sedapal')
+    ('Servicio de Agua Potable y Alcantarillado de Lima (Sedapal)', 'operador', 'Sedapal'),
+    ('Pluz Energía Perú', 'operador', 'Pluz Energía')
 on conflict (nombre) do update set tipo = excluded.tipo, nombre_corto = excluded.nombre_corto;
 
 with campus as (
@@ -241,9 +234,9 @@ set tipo = excluded.tipo,
     ubigeo = excluded.ubigeo,
     geom = excluded.geom;
 
--- Ruteo: el campus va a la universidad; en los alrededores, los residuos van al servicio de limpieza pública, el agua
--- a Sedapal y el resto a la municipalidad (las tres simuladas). La migración categorias_y_entidad_que_atiende repite
--- estas reglas para las bases que ya tenían Zonas.
+-- Ruteo: el campus va a la universidad; en los alrededores, el alumbrado a Pluz Energía, el agua a Sedapal y el resto
+-- (también los residuos) a la Municipalidad Metropolitana de Lima. La migración entidades_reales repite las reglas de
+-- los alrededores para las bases que ya tenían Zonas.
 insert into public.reglas_ruteo (categoria_id, zona_id, entidad_id)
 select c.id, z.id, e.id
 from public.categorias c
@@ -254,27 +247,16 @@ on conflict (categoria_id, zona_id) do update set entidad_id = excluded.entidad_
 
 insert into public.reglas_ruteo (categoria_id, zona_id, entidad_id)
 select c.id, z.id, e.id
-from public.categorias c
-cross join public.zonas z
-join public.entidades e on e.nombre = 'Municipalidad de Lima (simulada)'
-where z.nombre = 'Alrededores de la Ciudad Universitaria'
-  and c.service_code in ('vial', 'accesibilidad', 'alumbrado', 'parques', 'senalizacion')
-on conflict (categoria_id, zona_id) do update set entidad_id = excluded.entidad_id;
-
-insert into public.reglas_ruteo (categoria_id, zona_id, entidad_id)
-select c.id, z.id, e.id
-from public.categorias c
-cross join public.zonas z
-join public.entidades e on e.nombre = 'Servicio de limpieza pública (simulado)'
-where z.nombre = 'Alrededores de la Ciudad Universitaria'
-  and c.service_code = 'residuos'
-on conflict (categoria_id, zona_id) do update set entidad_id = excluded.entidad_id;
-
-insert into public.reglas_ruteo (categoria_id, zona_id, entidad_id)
-select c.id, z.id, e.id
-from public.categorias c
-cross join public.zonas z
-join public.entidades e on e.nombre = 'Sedapal (simulada)'
-where z.nombre = 'Alrededores de la Ciudad Universitaria'
-  and c.service_code = 'agua'
+from (values
+    ('vial', 'Municipalidad Metropolitana de Lima'),
+    ('residuos', 'Municipalidad Metropolitana de Lima'),
+    ('accesibilidad', 'Municipalidad Metropolitana de Lima'),
+    ('parques', 'Municipalidad Metropolitana de Lima'),
+    ('senalizacion', 'Municipalidad Metropolitana de Lima'),
+    ('alumbrado', 'Pluz Energía Perú'),
+    ('agua', 'Servicio de Agua Potable y Alcantarillado de Lima (Sedapal)')
+) as v(service_code, entidad)
+join public.zonas z on z.nombre = 'Alrededores de la Ciudad Universitaria'
+join public.categorias c on c.service_code = v.service_code
+join public.entidades e on e.nombre = v.entidad
 on conflict (categoria_id, zona_id) do update set entidad_id = excluded.entidad_id;

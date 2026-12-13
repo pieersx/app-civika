@@ -41,17 +41,22 @@ select results_eq(
 );
 select results_eq(
     $$select nombre, nombre_corto from public.entidad_que_atiende(-12.0560, -77.0960, 'agua')$$,
-    $$values ('Sedapal (simulada)'::text, 'Sedapal'::text)$$,
+    $$values ('Servicio de Agua Potable y Alcantarillado de Lima (Sedapal)'::text, 'Sedapal'::text)$$,
     'en los alrededores el agua la atiende Sedapal'
 );
 select results_eq(
-    $$select nombre_corto from public.entidad_que_atiende(-12.0560, -77.0960, 'residuos')$$,
-    $$values ('Limpieza pública'::text)$$,
-    'en los alrededores los residuos los atiende limpieza pública'
+    $$select nombre, nombre_corto from public.entidad_que_atiende(-12.0560, -77.0960, 'residuos')$$,
+    $$values ('Municipalidad Metropolitana de Lima'::text, 'Municipalidad de Lima'::text)$$,
+    'en los alrededores los residuos los atiende la Municipalidad Metropolitana de Lima'
+);
+select results_eq(
+    $$select nombre, nombre_corto from public.entidad_que_atiende(-12.0560, -77.0960, 'alumbrado')$$,
+    $$values ('Pluz Energía Perú'::text, 'Pluz Energía'::text)$$,
+    'en los alrededores el alumbrado lo atiende Pluz Energía'
 );
 select results_eq(
     $$select nombre_corto from public.entidad_que_atiende(-12.0560, -77.0960, 'senalizacion')$$,
-    $$values ('Municipalidad'::text)$$,
+    $$values ('Municipalidad de Lima'::text)$$,
     'en los alrededores la señalización la atiende la municipalidad'
 );
 select is_empty(

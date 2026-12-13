@@ -72,21 +72,18 @@ select is(
     'ningún punto pegado al borde del campus queda sin zona'
 );
 
--- Catálogo del piloto: entidades simuladas y reglas de ruteo (ADR-12).
+-- Catálogo del piloto: entidades reales y reglas de ruteo (ADR-12).
 select is(
-    (select array_agg(nombre order by nombre) from public.entidades
-     where nombre in ('Municipalidad de Lima (simulada)', 'Sedapal (simulada)',
-                      'Servicio de limpieza pública (simulado)', 'Universidad Nacional Mayor de San Marcos')),
-    array['Municipalidad de Lima (simulada)', 'Sedapal (simulada)', 'Servicio de limpieza pública (simulado)',
-          'Universidad Nacional Mayor de San Marcos'],
-    'las cuatro entidades del piloto existen con sus nombres, marcadas como simuladas'
+    (select array_agg(nombre || ' | ' || nombre_corto order by nombre) from public.entidades),
+    array['Municipalidad Metropolitana de Lima | Municipalidad de Lima', 'Pluz Energía Perú | Pluz Energía',
+          'Servicio de Agua Potable y Alcantarillado de Lima (Sedapal) | Sedapal',
+          'Universidad Nacional Mayor de San Marcos | UNMSM'],
+    'las cuatro entidades del piloto existen con su nombre real y su nombre corto'
 );
 select is(
-    (select array_agg(nombre_corto order by nombre) from public.entidades
-     where nombre in ('Municipalidad de Lima (simulada)', 'Sedapal (simulada)',
-                      'Servicio de limpieza pública (simulado)', 'Universidad Nacional Mayor de San Marcos')),
-    array['Municipalidad', 'Sedapal', 'Limpieza pública', 'UNMSM'],
-    'cada entidad del piloto tiene su nombre corto'
+    (select count(*) from public.entidades where nombre ilike '%simulad%' or nombre ilike '%limpieza%'),
+    0::bigint,
+    'ninguna entidad se llama «simulada» ni queda el servicio de limpieza pública'
 );
 select is(
     (select array_agg(service_code || ':' || plazo_objetivo_dias order by service_code) from public.categorias
@@ -120,17 +117,34 @@ select is(
      join public.categorias c on c.id = r.categoria_id
      join public.zonas z on z.id = r.zona_id and z.nombre = 'Alrededores de la Ciudad Universitaria'
      join public.entidades e on e.id = r.entidad_id),
-    array['accesibilidad:Municipalidad', 'agua:Sedapal', 'alumbrado:Municipalidad', 'parques:Municipalidad',
-          'residuos:Limpieza pública', 'senalizacion:Municipalidad', 'vial:Municipalidad'],
-    'en los alrededores: el agua va a Sedapal, los residuos a limpieza pública y el resto a la municipalidad'
+    array['accesibilidad:Municipalidad de Lima', 'agua:Sedapal', 'alumbrado:Pluz Energía',
+          'parques:Municipalidad de Lima', 'residuos:Municipalidad de Lima', 'senalizacion:Municipalidad de Lima',
+          'vial:Municipalidad de Lima'],
+    'en los alrededores: el alumbrado va a Pluz, el agua a Sedapal y el resto a la municipalidad'
 );
 select is(
     (select e.nombre from public.reglas_ruteo r
      join public.categorias c on c.id = r.categoria_id and c.service_code = 'residuos'
      join public.zonas z on z.id = r.zona_id and z.nombre = 'Alrededores de la Ciudad Universitaria'
      join public.entidades e on e.id = r.entidad_id),
-    'Servicio de limpieza pública (simulado)',
-    'los residuos de los alrededores van al servicio de limpieza pública'
+    'Municipalidad Metropolitana de Lima',
+    'los residuos de los alrededores van a la Municipalidad Metropolitana de Lima'
+);
+select is(
+    (select e.nombre from public.reglas_ruteo r
+     join public.categorias c on c.id = r.categoria_id and c.service_code = 'alumbrado'
+     join public.zonas z on z.id = r.zona_id and z.nombre = 'Alrededores de la Ciudad Universitaria'
+     join public.entidades e on e.id = r.entidad_id),
+    'Pluz Energía Perú',
+    'el alumbrado de los alrededores va a Pluz Energía Perú'
+);
+select is(
+    (select e.nombre from public.reglas_ruteo r
+     join public.categorias c on c.id = r.categoria_id and c.service_code = 'agua'
+     join public.zonas z on z.id = r.zona_id and z.nombre = 'Alrededores de la Ciudad Universitaria'
+     join public.entidades e on e.id = r.entidad_id),
+    'Servicio de Agua Potable y Alcantarillado de Lima (Sedapal)',
+    'el agua de los alrededores va a Sedapal'
 );
 select is(
     (select e.nombre from public.reglas_ruteo r

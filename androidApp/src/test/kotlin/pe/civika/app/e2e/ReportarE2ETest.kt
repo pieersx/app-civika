@@ -20,6 +20,11 @@ class ReportarE2ETest : PruebaE2E() {
 
         // Antes de enviar ya se sabe a quién llega: el centro de la zona piloto es el campus.
         esperarTexto(texto(R.string.revisar_atendera, RuteoDemo.UNMSM.nombre))
+        // Junto al nombre, la «i» aclara que es un piloto académico: la entidad aún no recibe los reportes (ADR-12).
+        tocar(texto(R.string.aviso_piloto_cd, RuteoDemo.UNMSM.nombre))
+        esperarTexto(texto(R.string.aviso_piloto_texto))
+        tocar(texto(R.string.aviso_piloto_entendido))
+        esperarQueDesaparezca(texto(R.string.aviso_piloto_texto))
         tocar(texto(R.string.revisar_enviar))
 
         // Sin pantalla de confirmación: el detalle del reporte, con el aviso del código y del responsable.

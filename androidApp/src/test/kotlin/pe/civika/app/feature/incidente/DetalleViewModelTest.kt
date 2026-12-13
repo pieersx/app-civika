@@ -27,9 +27,9 @@ class DetalleViewModelTest : PruebaViewModel() {
         assertEquals("CVK-000109", detalle.incidente.codigo)
         assertTrue(detalle.historial.isNotEmpty())
         assertTrue(detalle.comentarios.isNotEmpty())
-        // demo-109 son residuos en los alrededores: los atiende el servicio de limpieza pública (seed).
-        assertEquals(RuteoDemo.LIMPIEZA_PUBLICA.nombre, detalle.entidad)
-        assertEquals(RuteoDemo.LIMPIEZA_PUBLICA.nombreCorto, detalle.incidente.entidadCorta)
+        // demo-109 son residuos en los alrededores: los atiende la Municipalidad Metropolitana de Lima (seed).
+        assertEquals(RuteoDemo.MUNICIPALIDAD.nombre, detalle.entidad)
+        assertEquals(RuteoDemo.MUNICIPALIDAD.nombreCorto, detalle.incidente.entidadCorta)
     }
 
     @Test

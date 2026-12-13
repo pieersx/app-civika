@@ -204,8 +204,19 @@ class FakesTest {
             incidentes.entidadQueAtiende(-12.0575, -77.0845, "agua"),
         )
         assertEquals("Sedapal", incidentes.entidadQueAtiende(-12.0560, -77.0960, "agua")?.nombreCorto)
-        assertEquals("Limpieza pública", incidentes.entidadQueAtiende(-12.0560, -77.0960, "residuos")?.nombreCorto)
-        assertEquals("Municipalidad", incidentes.entidadQueAtiende(-12.0560, -77.0960, "alumbrado")?.nombreCorto)
+        assertEquals(
+            EntidadResumen("Servicio de Agua Potable y Alcantarillado de Lima (Sedapal)", "Sedapal"),
+            incidentes.entidadQueAtiende(-12.0560, -77.0960, "agua"),
+        )
+        assertEquals(
+            EntidadResumen("Municipalidad Metropolitana de Lima", "Municipalidad de Lima"),
+            incidentes.entidadQueAtiende(-12.0560, -77.0960, "residuos"),
+        )
+        assertEquals(
+            EntidadResumen("Pluz Energía Perú", "Pluz Energía"),
+            incidentes.entidadQueAtiende(-12.0560, -77.0960, "alumbrado"),
+        )
+        assertEquals("Municipalidad de Lima", incidentes.entidadQueAtiende(-12.0560, -77.0960, "vial")?.nombreCorto)
         assertNull(incidentes.entidadQueAtiende(-12.0464, -77.0428, "vial"))
         assertNull(incidentes.entidadQueAtiende(-12.0575, -77.0845, "no_existe"))
     }
@@ -215,10 +226,16 @@ class FakesTest {
         val lista = incidentes.listar()
 
         assertEquals("UNMSM", lista.first { it.id == "demo-127" }.entidadCorta) // campus
-        assertEquals("Limpieza pública", lista.first { it.id == "demo-109" }.entidadCorta) // alrededores, residuos
+        assertEquals("Municipalidad de Lima", lista.first { it.id == "demo-109" }.entidadCorta) // alrededores, residuos
         assertNull(lista.first { it.id == "demo-118" }.entidadCorta) // en revisión
-        assertEquals("Limpieza pública", incidentes.detalle("demo-109")?.incidente?.entidadCorta)
-        assertEquals("Servicio de limpieza pública (simulado)", incidentes.detalle("demo-109")?.entidad)
+        assertEquals("Municipalidad de Lima", incidentes.detalle("demo-109")?.incidente?.entidadCorta)
+        assertEquals("Municipalidad Metropolitana de Lima", incidentes.detalle("demo-109")?.entidad)
+    }
+
+    @Test
+    fun ningunaEntidadDelDemoSeLlamaSimulada() {
+        val entidades = listOf(RuteoDemo.UNMSM, RuteoDemo.MUNICIPALIDAD, RuteoDemo.PLUZ, RuteoDemo.SEDAPAL)
+        assertTrue(entidades.none { "simulad" in it.nombre.lowercase() })
     }
 
     @Test

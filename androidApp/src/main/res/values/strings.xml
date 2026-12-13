@@ -16,6 +16,10 @@
     <string name="cd_estado">Estado: %1$s</string>
     <string name="modo_demostracion">Modo demostración: datos de ejemplo</string>
     <string name="modo_demostracion_detalle">Datos de ejemplo: se pierden al cerrar la app.</string>
+    <!-- Aviso de piloto junto al nombre de la entidad (ADR-12): Cívika no tiene convenio con las entidades. -->
+    <string name="aviso_piloto_cd">Más información sobre %1$s</string>
+    <string name="aviso_piloto_texto">Piloto académico: esta entidad aún no recibe los reportes de Cívika.</string>
+    <string name="aviso_piloto_entendido">Entendido</string>
     <string name="sin_emergencias">Cívika no es un canal de emergencias. Si hay peligro inmediato, llama al 105 o al 116.</string>
 
     <!-- Tarjeta de incidente -->

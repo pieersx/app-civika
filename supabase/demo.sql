@@ -118,6 +118,8 @@ from (
 
 -- Con entidad solo si el incidente sigue en manos de una (igual que crear_reporte con una regla de ruteo). Los que están
 -- en revisión o rechazados la perdieron cuando la entidad dijo que no le correspondía.
+-- La entidad sale de las reglas de ruteo del seed, no de un nombre fijo: en los alrededores, el alumbrado va a Pluz
+-- Energía Perú, el agua a Sedapal y el resto (también los residuos) a la Municipalidad Metropolitana de Lima (ADR-12).
 insert into public.incidentes (id, codigo, categoria_id, zona_id, entidad_id, geom, status, creado_en)
 select
     ('00000000-0000-0000-0000-0000000e' || lpad(d.n::text, 4, '0'))::uuid,
