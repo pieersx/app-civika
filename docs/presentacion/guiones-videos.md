@@ -12,7 +12,7 @@ Entregable 4 de Desarrollo de Sistemas Móviles (UNMSM, 2026-II). El enunciado p
 La columna «Qué se dice» trae ideas en frases cortas. No hay que leerlas palabra por palabra: dilas con tus palabras.
 Para la demo en vivo está el [guion de la demo](guion-demo.md); este documento es solo para los videos.
 
-Todo se graba con el producto **actual**: la app **v1.2.0** (GitHub Releases, con miniaturas), el panel publicado
+Todo se graba con el producto **actual**: la app **v1.3.1** (GitHub Releases), el panel publicado
 (https://civika-panel.vercel.app) y producción con los 24 casos de demostración `DEMO-001` a `DEMO-024`.
 
 ## Quién narra cada video
@@ -114,7 +114,7 @@ scrcpy --record video.mp4 --max-size 1080 --show-touches --stay-awake
 
 - **Duración objetivo:** 7 a 8 minutos.
 - **Narra:** propuesta, Valeria de 0:00 a 3:50 y Keyla de 3:50 al final.
-- **Prepara antes de grabar:** APK v1.2.0 con la sesión de `ciudadano.demo`, ubicación con precisión alta, el widget
+- **Prepara antes de grabar:** APK v1.3.1 con la sesión de `ciudadano.demo`, ubicación con precisión alta, el widget
   de Cívika en la pantalla de inicio, una foto impresa (basura, vereda rota o escalera), el segundo celular con
   `vecino1.demo` y el panel abierto con `unmsm.demo` (MFA ya ingresado). El reporte se hace **dentro del campus**, para
   que lo atienda UNMSM.
@@ -144,7 +144,7 @@ scrcpy --record video.mp4 --max-size 1080 --show-touches --stay-awake
 
 ## Video 3. Librerías: configuración, funcionamiento y dificultades
 
-- **Duración objetivo:** 7 a 8 minutos.
+- **Duración objetivo:** 8 a 9 minutos.
 - **Abre antes de grabar** (en el IDE, con letra grande):
   - [`gradle/libs.versions.toml`](../../gradle/libs.versions.toml): el catálogo con todas las versiones fijas.
   - [`shared/build.gradle.kts`](../../shared/build.gradle.kts) y [`androidApp/build.gradle.kts`](../../androidApp/build.gradle.kts).
@@ -165,8 +165,10 @@ scrcpy --record video.mp4 --max-size 1080 --show-touches --stay-awake
 | 4:50–5:40 | `supabase/migrations/20261213120000_bucket_fotos.sql`; en la terminal, `git show --stat b66b7e8` | «**Dificultad 6: el bucket que no existía.** En local, `config.toml` crea el bucket `fotos` al arrancar Supabase. Pero `db push` no aplica eso en la nube: en producción no se podía subir ninguna foto». «Lo resolvimos con una migración que crea el bucket con los mismos límites, y una prueba pgTAP que lo comprueba (commit `b66b7e8`)». |
 | 5:40–6:30 | `androidApp/src/test/kotlin/pe/civika/app/e2e/MiniaturasE2ETest.kt`; `git show --stat 1261f71` | «**Dificultad 7: gráficos nativos en el CI.** La prueba de la miniatura decodificaba una foto con los gráficos nativos de Robolectric, y en el CI de Linux eso abortaba la JVM». «La solución: un interceptor de Coil que entrega una imagen ya hecha, sin red ni decodificar (commit `1261f71`)». |
 | 6:30–7:10 | `androidApp/src/main/kotlin/pe/civika/app/navigation/CivikaNavegacion.kt`, el bloque del permiso; `git show --stat df17158` | «**Dificultad 8: el aviso tapado.** Al enviar, el diálogo de permiso de notificaciones tapaba el aviso con el código». «Ahora el permiso espera a que no haya aviso a la vista, a seguir en el detalle y a que la app esté en primer plano (commit `df17158`)». |
-| 7:10–7:30 | ADR-24 y ADR-14 | «Además: cada cambio de Room sube la versión con su migración, nunca borrando la base, porque se perdería la cola. Y una Action semanal evita que el plan gratis de Supabase se pause». |
-| 7:30–8:00 | Terminal con `git log --oneline -12` | «Cada problema quedó escrito como una decisión (ADR) y resuelto en un commit. Así cualquiera entiende por qué el proyecto es como es». |
+| 7:10–7:40 | `androidApp/src/main/kotlin/pe/civika/app/feature/mapa/MapaBase.kt` (`MapViewQueRetieneGestos`); `git show --stat 07a1b82` | «**Dificultad 9: el pin y el mapa.** El mapa del paso 2 estaba dentro de una pantalla desplazable, y el desplazamiento le quitaba el gesto al dedo: el pin no se movía bien. El mapa ahora retiene sus gestos». «Y el reporte recién enviado no aparecía en el mapa porque la pestaña nunca recargaba: ahora Inicio, Mapa y Mis reportes se avisan cuando algo cambia (commit `07a1b82`)». |
+| 7:40–8:00 | `webPanel/src/sesion/retornoAuth.ts`; ADR-12 | «**Dificultad 10: el correo de confirmación** abría el panel con un error: ahora lleva a una página «Correo confirmado» (`d7456f9`)». «Y las entidades pasaron a ser las **reales** (UNMSM, Municipalidad de Lima, Pluz Energía y Sedapal), con un aviso «i» de piloto académico (`00d0cc8`, ADR-12)». |
+| 8:00–8:20 | ADR-24 y ADR-14 | «Además: cada cambio de Room sube la versión con su migración, nunca borrando la base, porque se perdería la cola. Y una Action semanal evita que el plan gratis de Supabase se pause». |
+| 8:20–8:50 | Terminal con `git log --oneline -12` | «Cada problema quedó escrito como una decisión (ADR) y resuelto en un commit. Así cualquiera entiende por qué el proyecto es como es». |
 
 ---
 
